@@ -173,6 +173,8 @@ private struct SettingsToggleRow: View {
 
             Toggle("", isOn: $isOn)
                 .labelsHidden()
+                .accessibilityLabel(title)
+                .accessibilityHint(subtitle)
         }
         .frame(minHeight: 52)
     }

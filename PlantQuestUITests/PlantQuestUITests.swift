@@ -49,6 +49,41 @@ final class PlantQuestUITests: XCTestCase {
         }
     }
 
+    func testAudioAndHapticsAreGroupedInsideSettings() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        XCTAssertFalse(app.switches["操作音效"].exists)
+        tap("打开调查员设置", in: app)
+
+        XCTAssertTrue(app.switches["操作音效"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.switches["自然环境声"].exists)
+        XCTAssertTrue(app.switches["触觉反馈"].exists)
+        XCTAssertTrue(app.staticTexts["隐私与数据"].exists)
+    }
+
+    func testJournalShowsAllSixAchievementBadges() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        tap("手账", in: app)
+
+        for title in [
+            "第一份证据",
+            "叶片侦探",
+            "对照观察",
+            "季节记录者",
+            "细节发现者",
+            "校园博物家"
+        ] {
+            let badge = app.buttons.matching(
+                NSPredicate(format: "label CONTAINS %@", title)
+            ).firstMatch
+            scrollUntilHittable(badge, in: app, attempts: 8)
+            XCTAssertTrue(badge.exists)
+        }
+    }
+
     private func tap(_ label: String, in app: XCUIApplication) {
         let element = app.buttons[label]
         scrollUntilHittable(element, in: app)
