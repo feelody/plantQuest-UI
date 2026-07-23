@@ -305,7 +305,10 @@ private struct PlantLibraryView: View {
                 }
             }
             .sheet(item: $selectedPlant) { plant in
-                PlantDetailView(plant: plant)
+                PlantDetailView(
+                    plant: plant,
+                    evidencePhotoPaths: appState.evidencePhotoPaths
+                )
             }
         }
     }
@@ -313,6 +316,7 @@ private struct PlantLibraryView: View {
 
 private struct PlantDetailView: View {
     let plant: PlantProfile
+    let evidencePhotoPaths: [String: String]
 
     @Environment(\.dismiss) private var dismiss
 
@@ -343,12 +347,19 @@ private struct PlantDetailView: View {
                             }
                         }
 
+                        PlantTraitGrid(plant: plant)
+                        PlantObservationGallery(
+                            plant: plant,
+                            evidencePhotoPaths: evidencePhotoPaths
+                        )
                         PlantFactSection(title: "叶片", symbol: "leaf.fill", text: plant.leaf)
                         PlantFactSection(title: "树皮", symbol: "tree.fill", text: plant.bark)
+                        PlantFactSection(title: "花与果实", symbol: "camera.macro", text: plant.flowerFruit)
                         PlantFactSection(title: "季节变化", symbol: "calendar", text: plant.season)
                         PlantFactSection(title: "校园生境", symbol: "location.fill", text: plant.habitat)
                         PlantFactSection(title: "相似植物比较", symbol: "square.on.square", text: plant.comparison)
-                        PlantFactSection(title: "观察建议", symbol: "eye.fill", text: plant.observationTip)
+                        ObservationTipCard(text: plant.observationTip)
+                        RelatedQuestSection(questIDs: plant.relatedQuestIDs)
                     }
                     .padding(PQSpacing.lg)
                 }
@@ -359,6 +370,179 @@ private struct PlantDetailView: View {
                 }
             }
         }
+    }
+}
+
+private struct PlantTraitGrid: View {
+    let plant: PlantProfile
+
+    private var traits: [(String, String, String)] {
+        [
+            ("叶形", plant.leafShape, "leaf.fill"),
+            ("叶缘", plant.leafMargin, "waveform.path"),
+            ("叶序", plant.leafArrangement, "point.3.connected.trianglepath.dotted"),
+            ("叶脉", plant.leafVein, "lines.measurement.horizontal")
+        ]
+    }
+
+    var body: some View {
+        LazyVGrid(
+            columns: [GridItem(.flexible()), GridItem(.flexible())],
+            spacing: 10
+        ) {
+            ForEach(Array(traits.enumerated()), id: \.offset) { _, trait in
+                HStack(spacing: 10) {
+                    Image(systemName: trait.2)
+                        .font(.headline)
+                        .foregroundStyle(PQColor.forest)
+                        .frame(width: 36, height: 36)
+                        .background(PQColor.sprout.opacity(0.16), in: Circle())
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(trait.0)
+                            .font(.caption2.bold())
+                            .foregroundStyle(PQColor.moss)
+                        Text(trait.1)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(PQColor.ink)
+                            .lineLimit(2)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, minHeight: 66, alignment: .leading)
+                .background(PQColor.parchment.opacity(0.78), in: RoundedRectangle(cornerRadius: 16))
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
+private struct PlantObservationGallery: View {
+    let plant: PlantProfile
+    let evidencePhotoPaths: [String: String]
+
+    private var relatedEvidence: [Evidence] {
+        plant.relatedQuestIDs
+            .compactMap(SampleContent.quest)
+            .flatMap(\.evidence)
+    }
+
+    private var capturedEvidence: [(Evidence, String)] {
+        relatedEvidence.compactMap { evidence in
+            guard let path = evidencePhotoPaths[evidence.id] else { return nil }
+            return (evidence, path)
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("我的观察照片", systemImage: "photo.on.rectangle.angled")
+                    .font(.headline)
+                    .foregroundStyle(PQColor.forest)
+                Spacer()
+                Text("\(capturedEvidence.count) 张")
+                    .font(.caption.bold().monospacedDigit())
+                    .foregroundStyle(PQColor.mutedInk)
+            }
+
+            if capturedEvidence.isEmpty {
+                HStack(spacing: 12) {
+                    Image(systemName: "camera.fill")
+                        .foregroundStyle(PQColor.terracotta)
+                        .frame(width: 40, height: 40)
+                        .background(PQColor.terracotta.opacity(0.10), in: Circle())
+                    Text("完成真实镜头观察后，你拍下的相关证据会自动出现在这里。")
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(Array(capturedEvidence.enumerated()), id: \.element.0.id) { _, item in
+                            if let image = UIImage(contentsOfFile: item.1) {
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Image(uiImage: image)
+                                        .resizable()
+                                        .scaledToFill()
+                                        .frame(width: 156, height: 112)
+                                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                                    Text(item.0.title)
+                                        .font(.caption.bold())
+                                        .foregroundStyle(PQColor.ink)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .paperCard()
+    }
+}
+
+private struct ObservationTipCard: View {
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 13) {
+            Image(systemName: "eye.fill")
+                .font(.title3)
+                .foregroundStyle(.white)
+                .frame(width: 44, height: 44)
+                .background(PQColor.terracotta, in: Circle())
+            VStack(alignment: .leading, spacing: 4) {
+                Text("小叶的观察提示")
+                    .font(.headline)
+                    .foregroundStyle(PQColor.ink)
+                Text(text)
+                    .font(.body)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .lineSpacing(4)
+            }
+            Spacer()
+        }
+        .padding(PQSpacing.md)
+        .background(PQColor.sunlight.opacity(0.13), in: RoundedRectangle(cornerRadius: 22))
+        .overlay {
+            RoundedRectangle(cornerRadius: 22)
+                .stroke(PQColor.terracotta.opacity(0.16), lineWidth: 1)
+        }
+    }
+}
+
+private struct RelatedQuestSection: View {
+    let questIDs: [String]
+
+    private var quests: [Quest] {
+        questIDs.compactMap(SampleContent.quest)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("关联案件", systemImage: "folder.fill")
+                .font(.headline)
+                .foregroundStyle(PQColor.forest)
+
+            ForEach(quests) { quest in
+                HStack(spacing: 12) {
+                    Image(systemName: quest.symbol)
+                        .foregroundStyle(PQColor.forest)
+                        .frame(width: 38, height: 38)
+                        .background(PQColor.sprout.opacity(0.16), in: Circle())
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(quest.title)
+                            .font(.subheadline.bold())
+                            .foregroundStyle(PQColor.ink)
+                        Text("\(quest.caseNumber) · \(quest.location)")
+                            .font(.caption)
+                            .foregroundStyle(PQColor.mutedInk)
+                    }
+                    Spacer()
+                }
+            }
+        }
+        .paperCard()
     }
 }
 

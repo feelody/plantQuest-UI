@@ -4,6 +4,7 @@ struct HomeView: View {
     @EnvironmentObject private var appState: AppState
     @State private var activeQuest: Quest?
     @State private var isSettingsPresented = false
+    @State private var isMapPresented = false
 
     private let quest = SampleContent.flagshipQuest
 
@@ -58,6 +59,7 @@ struct HomeView: View {
                         header
                         heroCaseFile
                         investigationPrinciple
+                        explorationMapEntry
                         secondaryCases
                     }
                     .frame(maxWidth: 720)
@@ -79,6 +81,16 @@ struct HomeView: View {
             }
             .sheet(isPresented: $isSettingsPresented) {
                 SettingsView()
+            }
+            .sheet(isPresented: $isMapPresented) {
+                CampusMapExplorerView { selectedQuest in
+                    appState.accept(selectedQuest.id)
+                    isMapPresented = false
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(320))
+                        activeQuest = selectedQuest
+                    }
+                }
             }
         }
     }
@@ -238,6 +250,42 @@ struct HomeView: View {
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
+    }
+
+    private var explorationMapEntry: some View {
+        Button {
+            isMapPresented = true
+        } label: {
+            HStack(spacing: 15) {
+                Image(systemName: "map.fill")
+                    .font(.title2)
+                    .foregroundStyle(.white)
+                    .frame(width: 52, height: 52)
+                    .background(PQColor.forest, in: RoundedRectangle(cornerRadius: 16))
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("校园探索地图")
+                        .font(.headline)
+                        .foregroundStyle(PQColor.ink)
+                    Text("4 个调查点 · 状态随案件进度更新")
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(PQColor.moss)
+            }
+            .padding(14)
+            .background(PQColor.parchment.opacity(0.76), in: RoundedRectangle(cornerRadius: 20))
+            .overlay {
+                RoundedRectangle(cornerRadius: 20)
+                    .stroke(PQColor.forest.opacity(0.10), lineWidth: 1)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("查看校园调查点和案件状态")
     }
 
     private var secondaryCases: some View {

@@ -81,13 +81,19 @@ struct PlantProfile: Identifiable, Hashable, Codable {
     let name: String
     let scientificName: String
     let summary: String
+    let leafShape: String
+    let leafMargin: String
+    let leafArrangement: String
+    let leafVein: String
     let leaf: String
     let bark: String
+    let flowerFruit: String
     let season: String
     let habitat: String
     let comparison: String
     let observationTip: String
     let symbol: String
+    let relatedQuestIDs: [String]
 }
 
 struct QuestSession: Equatable, Codable {

@@ -28,10 +28,9 @@ enum QuestPointStatus: String, Hashable {
 struct CampusQuestPoint: Identifiable, Hashable {
     let id: String
     let name: String
-    let subtitle: String
+    let questID: String
     let latitude: Double
     let longitude: Double
-    let status: QuestPointStatus
 
     var coordinate: CLLocationCoordinate2D {
         CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
@@ -41,34 +40,30 @@ struct CampusQuestPoint: Identifiable, Hashable {
         CampusQuestPoint(
             id: "gingko-walk",
             name: "银杏道调查点",
-            subtitle: "当前案件：叶缘失踪案",
+            questID: "case-leaf-edge",
             latitude: 31.28216,
-            longitude: 121.50655,
-            status: .available
+            longitude: 121.50655
         ),
         CampusQuestPoint(
             id: "library-garden",
             name: "图书馆花园",
-            subtitle: "已发现：香樟与桂花",
+            questID: "case-lookalike-leaves",
             latitude: 31.28305,
-            longitude: 121.50558,
-            status: .completed
+            longitude: 121.50558
         ),
         CampusQuestPoint(
             id: "biology-corner",
             name: "生物馆前",
-            subtitle: "春季任务：提前到来的春天",
+            questID: "case-early-spring",
             latitude: 31.28141,
-            longitude: 121.50745,
-            status: .seasonal
+            longitude: 121.50745
         ),
         CampusQuestPoint(
             id: "north-grove",
             name: "北侧林地",
-            subtitle: "待解锁：长得很像的陌生人",
+            questID: "case-lookalike-leaves",
             latitude: 31.28362,
-            longitude: 121.50768,
-            status: .seasonal
+            longitude: 121.50768
         )
     ]
 }
@@ -133,8 +128,9 @@ final class CampusLocationService: NSObject, ObservableObject, CLLocationManager
 }
 
 struct CampusQuestMap: View {
+    @EnvironmentObject private var appState: AppState
     @StateObject private var locationService = CampusLocationService()
-    @State private var selectedPointID: String? = CampusQuestPoint.demoPoints[0].id
+    @State private var selectedPointID: String?
     @State private var cameraPosition: MapCameraPosition = .region(
         MKCoordinateRegion(
             center: CLLocationCoordinate2D(latitude: 31.2824, longitude: 121.5066),
@@ -145,13 +141,25 @@ struct CampusQuestMap: View {
     @State private var showLocationDenied = false
 
     private let points = CampusQuestPoint.demoPoints
+    private let onOpenQuest: ((Quest) -> Void)?
+
+    init(
+        initialQuestID: String? = nil,
+        onOpenQuest: ((Quest) -> Void)? = nil
+    ) {
+        self.onOpenQuest = onOpenQuest
+        let initialPoint = CampusQuestPoint.demoPoints.first {
+            $0.questID == initialQuestID
+        } ?? CampusQuestPoint.demoPoints[0]
+        _selectedPointID = State(initialValue: initialPoint.id)
+    }
 
     var body: some View {
         ZStack(alignment: .bottom) {
             Map(position: $cameraPosition, selection: $selectedPointID) {
                 ForEach(points) { point in
                     Marker(point.name, systemImage: markerSymbol(for: point), coordinate: point.coordinate)
-                        .tint(point.status.color)
+                        .tint(status(for: point).color)
                         .tag(point.id)
                 }
 
@@ -245,32 +253,51 @@ struct CampusQuestMap: View {
     }
 
     private var selectedPointCard: some View {
-        HStack(spacing: PQSpacing.sm) {
-            Image(systemName: markerSymbol(for: selectedPoint))
-                .font(.title3)
-                .foregroundStyle(.white)
-                .frame(width: 44, height: 44)
-                .background(selectedPoint.status.color, in: RoundedRectangle(cornerRadius: 14))
+        let pointStatus = status(for: selectedPoint)
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(selectedPoint.name)
-                    .font(.headline)
-                    .foregroundStyle(PQColor.ink)
-                Text(distanceAndStatusText(for: selectedPoint))
-                    .font(.caption)
-                    .foregroundStyle(PQColor.mutedInk)
-                    .lineLimit(2)
+        return Button {
+            guard
+                let onOpenQuest,
+                let quest = SampleContent.quest(id: selectedPoint.questID)
+            else { return }
+            onOpenQuest(quest)
+        } label: {
+            HStack(spacing: PQSpacing.sm) {
+                Image(systemName: markerSymbol(for: selectedPoint))
+                    .font(.title3)
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(pointStatus.color, in: RoundedRectangle(cornerRadius: 14))
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(selectedPoint.name)
+                        .font(.headline)
+                        .foregroundStyle(PQColor.ink)
+                    Text(distanceAndStatusText(for: selectedPoint))
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text(pointStatus.label)
+                        .font(.caption2.bold())
+                        .foregroundStyle(pointStatus.color)
+                    if onOpenQuest != nil {
+                        Image(systemName: "arrow.right.circle.fill")
+                            .foregroundStyle(PQColor.forest)
+                    }
+                }
             }
-            Spacer()
-            Text(selectedPoint.status.label)
-                .font(.caption2.bold())
-                .foregroundStyle(selectedPoint.status.color)
+            .paperCard(padding: 12)
         }
-        .paperCard(padding: 12)
+        .buttonStyle(.plain)
+        .disabled(onOpenQuest == nil)
     }
 
     private func markerSymbol(for point: CampusQuestPoint) -> String {
-        switch point.status {
+        switch status(for: point) {
         case .available: "magnifyingglass"
         case .completed: "checkmark"
         case .seasonal: "sparkles"
@@ -278,8 +305,9 @@ struct CampusQuestMap: View {
     }
 
     private func distanceAndStatusText(for point: CampusQuestPoint) -> String {
+        let detail = pointDetail(for: point)
         guard let location = locationService.location else {
-            return point.subtitle
+            return detail
         }
 
         let destination = CLLocation(
@@ -287,7 +315,30 @@ struct CampusQuestMap: View {
             longitude: point.longitude
         )
         let distance = Int(location.distance(from: destination).rounded())
-        return "距离约 \(distance) 米 · \(point.subtitle)"
+        return "距离约 \(distance) 米 · \(detail)"
+    }
+
+    private func status(for point: CampusQuestPoint) -> QuestPointStatus {
+        guard let quest = SampleContent.quest(id: point.questID) else {
+            return .available
+        }
+        if appState.hasCompleted(quest.id) {
+            return .completed
+        }
+        return quest.template == .seasonalRevisit ? .seasonal : .available
+    }
+
+    private func pointDetail(for point: CampusQuestPoint) -> String {
+        guard let quest = SampleContent.quest(id: point.questID) else {
+            return "自然观察点"
+        }
+        if appState.hasCompleted(quest.id) {
+            return "已完成：\(quest.title)"
+        }
+        if appState.activeSession(for: quest.id) != nil {
+            return "继续调查：\(quest.title)"
+        }
+        return "当前可调查：\(quest.title)"
     }
 
     private func handleLocationButton() {
@@ -298,5 +349,71 @@ struct CampusQuestMap: View {
         } else {
             showLocationExplanation = true
         }
+    }
+}
+
+struct CampusMapExplorerView: View {
+    let onOpenQuest: (Quest) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                PaperBackground()
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: PQSpacing.lg) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            SectionEyebrow(text: "CAMPUS FIELD MAP")
+                            Text("校园探索地图")
+                                .font(.system(.largeTitle, design: .serif, weight: .bold))
+                                .foregroundStyle(PQColor.ink)
+                            Text("发现附近案件点。定位不是必需条件，所有案件均可使用预置现场。")
+                                .font(.subheadline)
+                                .foregroundStyle(PQColor.mutedInk)
+                        }
+
+                        CampusQuestMap(onOpenQuest: onOpenQuest)
+                            .frame(minHeight: 520)
+
+                        HStack(spacing: 12) {
+                            MapLegendItem(status: .available)
+                            MapLegendItem(status: .completed)
+                            MapLegendItem(status: .seasonal)
+                        }
+                        .frame(maxWidth: .infinity)
+
+                        Label(
+                            "当前为演示点位，正式参赛点位将在校园实地踏勘后替换。",
+                            systemImage: "mappin.and.ellipse"
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(PQColor.mutedInk)
+                        .paperCard()
+                    }
+                    .frame(maxWidth: 760)
+                    .frame(maxWidth: .infinity)
+                    .padding(PQSpacing.md)
+                    .padding(.bottom, PQSpacing.xl)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("关闭") { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+private struct MapLegendItem: View {
+    let status: QuestPointStatus
+
+    var body: some View {
+        Label(status.label, systemImage: "circle.fill")
+            .font(.caption2.bold())
+            .foregroundStyle(status.color)
+            .frame(maxWidth: .infinity)
     }
 }

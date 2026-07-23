@@ -273,4 +273,37 @@ struct PlantQuestTests {
         #expect(!session.isTemplateWorkbenchCompleted)
         #expect(session.reviewedComparisonKeys == ["same-species", "light-direction"])
     }
+
+    @Test func plantArchiveContainsCompleteTraitsAndReciprocalQuestLinks() {
+        #expect(SampleContent.plants.count == 8)
+
+        for plant in SampleContent.plants {
+            #expect(!plant.leafShape.isEmpty)
+            #expect(!plant.leafMargin.isEmpty)
+            #expect(!plant.leafArrangement.isEmpty)
+            #expect(!plant.leafVein.isEmpty)
+            #expect(!plant.bark.isEmpty)
+            #expect(!plant.flowerFruit.isEmpty)
+            #expect(!plant.habitat.isEmpty)
+            #expect(!plant.comparison.isEmpty)
+            #expect(!plant.observationTip.isEmpty)
+            #expect(!plant.relatedQuestIDs.isEmpty)
+
+            for questID in plant.relatedQuestIDs {
+                let relatedQuest = SampleContent.quest(id: questID)
+                #expect(relatedQuest != nil)
+                #expect(relatedQuest?.plantIDs.contains(plant.id) == true)
+            }
+        }
+    }
+
+    @Test func campusMapHasOnlyValidQuestBackedDemoPoints() {
+        #expect((3...5).contains(CampusQuestPoint.demoPoints.count))
+        #expect(Set(CampusQuestPoint.demoPoints.map(\.id)).count == CampusQuestPoint.demoPoints.count)
+        #expect(
+            CampusQuestPoint.demoPoints.allSatisfy {
+                SampleContent.quest(id: $0.questID) != nil
+            }
+        )
+    }
 }

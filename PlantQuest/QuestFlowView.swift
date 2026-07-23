@@ -231,7 +231,7 @@ struct QuestFlowView: View {
                         .foregroundStyle(PQColor.mutedInk)
                 }
 
-                CampusQuestMap()
+                CampusQuestMap(initialQuestID: quest.id)
                     .frame(height: 390)
 
                 VStack(alignment: .leading, spacing: PQSpacing.sm) {
