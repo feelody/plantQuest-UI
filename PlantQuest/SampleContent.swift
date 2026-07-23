@@ -47,6 +47,32 @@ enum SampleContent {
             Suspect(id: "slug", name: "蜗牛或蛞蝓", subtitle: "偏好湿润环境，缺口常较平滑", symbol: "circle.hexagongrid.fill"),
             Suspect(id: "mechanical", name: "机械损伤", subtitle: "风折或踩踏常伴随撕裂痕迹", symbol: "wind")
         ],
+        inferences: [
+            EvidenceInference(
+                evidenceID: "edge",
+                suspectID: "slug",
+                expectedRelation: .supports,
+                feedback: "平滑而连续的缺口与软体动物取食相符，但还需要环境证据共同支持。"
+            ),
+            EvidenceInference(
+                evidenceID: "underside",
+                suspectID: "slug",
+                expectedRelation: .uncertain,
+                feedback: "没有发现虫卵不能直接证明是软体动物，这条证据目前只能帮助排查其他可能。"
+            ),
+            EvidenceInference(
+                evidenceID: "ground",
+                suspectID: "slug",
+                expectedRelation: .supports,
+                feedback: "近地损伤与湿润环境同时出现，使软体动物取食的解释更合理。"
+            ),
+            EvidenceInference(
+                evidenceID: "control",
+                suspectID: "slug",
+                expectedRelation: .supports,
+                feedback: "完整对照叶说明缺口不是这种植物原本的叶形，支持“后来发生取食”的判断。"
+            )
+        ],
         reasoningPrompt: "谁最可能留下这些痕迹？",
         recommendedSuspectID: "slug",
         confidence: "较高",
@@ -106,6 +132,32 @@ enum SampleContent {
             Suspect(id: "watering", name: "浇水更多", subtitle: "水分会影响生长，但需要现场痕迹支持", symbol: "drop.fill"),
             Suspect(id: "damage", name: "枝条受损", subtitle: "损伤通常会延迟而不是提前萌芽", symbol: "bolt.fill")
         ],
+        inferences: [
+            EvidenceInference(
+                evidenceID: "bud-position",
+                suspectID: "sunlight",
+                expectedRelation: .supports,
+                feedback: "新芽集中在向南一侧，方向分布与光照差异相符。"
+            ),
+            EvidenceInference(
+                evidenceID: "bud-scale",
+                suspectID: "sunlight",
+                expectedRelation: .uncertain,
+                feedback: "芽鳞张开能确认植株已经萌动，但单凭这一点不能判断触发萌芽的原因。"
+            ),
+            EvidenceInference(
+                evidenceID: "sun-direction",
+                suspectID: "sunlight",
+                expectedRelation: .supports,
+                feedback: "无遮挡位置日照更久，是支持光照差异的直接现场证据。"
+            ),
+            EvidenceInference(
+                evidenceID: "spring-control",
+                suspectID: "sunlight",
+                expectedRelation: .supports,
+                feedback: "同种植物在遮阴处仍未萌芽，排除了“只是物种不同”的解释。"
+            )
+        ],
         reasoningPrompt: "什么最能解释萌芽时间的差异？",
         recommendedSuspectID: "sunlight",
         confidence: "较高",
@@ -164,6 +216,32 @@ enum SampleContent {
             Suspect(id: "same-camphor", name: "都是香樟", subtitle: "若为同种，叶序和叶脉应基本一致", symbol: "equal.circle.fill"),
             Suspect(id: "same-osmanthus", name: "都是桂花", subtitle: "桂花通常对生，叶缘特征也应接近", symbol: "equal.circle"),
             Suspect(id: "privet-loquat", name: "女贞与枇杷", subtitle: "叶片质感相近，但叶序与叶脉并不吻合", symbol: "questionmark.diamond.fill")
+        ],
+        inferences: [
+            EvidenceInference(
+                evidenceID: "leaf-arrangement",
+                suspectID: "camphor-osmanthus",
+                expectedRelation: .supports,
+                feedback: "香樟通常互生、桂花通常对生，这项差异支持它们来自两个物种。"
+            ),
+            EvidenceInference(
+                evidenceID: "leaf-margin",
+                suspectID: "camphor-osmanthus",
+                expectedRelation: .supports,
+                feedback: "近全缘与细锯齿的差异，符合香樟和桂花的常见叶缘特征。"
+            ),
+            EvidenceInference(
+                evidenceID: "leaf-vein",
+                suspectID: "camphor-osmanthus",
+                expectedRelation: .supports,
+                feedback: "样本 A 的三出脉是香樟的重要线索，使这组身份更可信。"
+            ),
+            EvidenceInference(
+                evidenceID: "leaf-texture",
+                suspectID: "camphor-osmanthus",
+                expectedRelation: .supports,
+                feedback: "两片叶的厚度与卷曲程度不同，与前面的叶序和叶脉差异相互印证。"
+            )
         ],
         reasoningPrompt: "哪一组身份最符合全部对照证据？",
         recommendedSuspectID: "camphor-osmanthus",

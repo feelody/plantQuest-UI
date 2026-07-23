@@ -29,6 +29,25 @@ struct ConclusionEvidence: Hashable, Codable {
     let isSupporting: Bool
 }
 
+enum EvidenceRelation: String, Codable, CaseIterable, Hashable {
+    case supports
+    case conflicts
+    case uncertain
+}
+
+enum SuspectDisposition: String, Codable, CaseIterable, Hashable {
+    case retained
+    case excluded
+    case needsMoreEvidence
+}
+
+struct EvidenceInference: Hashable, Codable {
+    let evidenceID: String
+    let suspectID: String
+    let expectedRelation: EvidenceRelation
+    let feedback: String
+}
+
 struct Suspect: Identifiable, Hashable, Codable {
     let id: String
     let name: String
@@ -48,6 +67,7 @@ struct Quest: Identifiable, Hashable, Codable {
     let duration: Int
     let evidence: [Evidence]
     let suspects: [Suspect]
+    let inferences: [EvidenceInference]
     let reasoningPrompt: String
     let recommendedSuspectID: String
     let confidence: String
@@ -70,13 +90,15 @@ struct PlantProfile: Identifiable, Hashable, Codable {
     let symbol: String
 }
 
-struct QuestSession: Equatable {
+struct QuestSession: Equatable, Codable {
     let questID: String
     var stage: QuestStage = .briefing
     var evidenceIndex = 0
     var collectedEvidenceIDs: Set<String> = []
     var evidencePhotoPaths: [String: String] = [:]
     var selectedSuspectID: String?
+    var evidenceJudgements: [String: EvidenceRelation] = [:]
+    var suspectDispositions: [String: SuspectDisposition] = [:]
     var startedAt: Date?
     var completedAt: Date?
 
@@ -113,13 +135,52 @@ struct QuestSession: Equatable {
         selectedSuspectID = suspect.id
     }
 
+    mutating func assess(
+        evidenceID: String,
+        suspectID: String,
+        as relation: EvidenceRelation
+    ) {
+        evidenceJudgements[Self.judgementKey(evidenceID: evidenceID, suspectID: suspectID)] = relation
+    }
+
+    func assessment(evidenceID: String, suspectID: String) -> EvidenceRelation? {
+        evidenceJudgements[Self.judgementKey(evidenceID: evidenceID, suspectID: suspectID)]
+    }
+
+    mutating func setDisposition(
+        _ disposition: SuspectDisposition,
+        for suspectID: String
+    ) {
+        suspectDispositions[suspectID] = disposition
+        if disposition == .retained {
+            selectedSuspectID = suspectID
+        }
+    }
+
+    func disposition(for suspectID: String) -> SuspectDisposition {
+        suspectDispositions[suspectID] ?? .needsMoreEvidence
+    }
+
+    func assessedEvidenceCount(for suspectID: String, evidenceIDs: [String]) -> Int {
+        evidenceIDs.filter {
+            assessment(evidenceID: $0, suspectID: suspectID) != nil
+        }.count
+    }
+
     mutating func conclude() {
-        guard selectedSuspectID != nil else { return }
+        guard
+            let selectedSuspectID,
+            disposition(for: selectedSuspectID) == .retained
+        else { return }
         stage = .conclusion
     }
 
     mutating func complete() {
         stage = .completed
         completedAt = .now
+    }
+
+    private static func judgementKey(evidenceID: String, suspectID: String) -> String {
+        "\(evidenceID)::\(suspectID)"
     }
 }

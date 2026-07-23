@@ -312,7 +312,7 @@ struct QuickStartView: View {
                         .fill(index == currentPage ? PQColor.forest : PQColor.forest.opacity(0.16))
                         .frame(width: index == currentPage ? 28 : 8, height: 7)
                         .animation(
-                            reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.82),
+                            reduceMotion ? nil : PQMotion.selection,
                             value: currentPage
                         )
                 }
@@ -320,7 +320,7 @@ struct QuickStartView: View {
 
             Button {
                 if currentPage < pageCount - 1 {
-                    withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.86)) {
+                    withAnimation(reduceMotion ? nil : PQMotion.page) {
                         currentPage += 1
                     }
                 } else {
@@ -441,7 +441,7 @@ private struct OnboardingStoryPage: View {
                         .animation(
                             reduceMotion
                                 ? nil
-                                : .spring(response: 0.58, dampingFraction: 0.84)
+                                : PQMotion.page
                                     .delay(0.10 + Double(index) * 0.08),
                             value: animationToken
                         )
@@ -455,7 +455,7 @@ private struct OnboardingStoryPage: View {
         }
         .scrollIndicators(.hidden)
         .animation(
-            reduceMotion ? nil : .spring(response: 0.62, dampingFraction: 0.86),
+            reduceMotion ? nil : PQMotion.page,
             value: animationToken
         )
         .accessibilityElement(children: .contain)

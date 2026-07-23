@@ -68,6 +68,30 @@ final class AppState: ObservableObject {
         discoveredPlantIDs.contains(plantID)
     }
 
+    func activeSession(for questID: String) -> QuestSession? {
+        guard
+            let data = defaults.data(forKey: activeSessionKey(for: questID)),
+            let session = try? JSONDecoder().decode(QuestSession.self, from: data),
+            session.stage != .completed
+        else {
+            return nil
+        }
+        return session
+    }
+
+    func saveActiveSession(_ session: QuestSession) {
+        guard session.stage != .completed else {
+            clearActiveSession(for: session.questID)
+            return
+        }
+        guard let data = try? JSONEncoder().encode(session) else { return }
+        defaults.set(data, forKey: activeSessionKey(for: session.questID))
+    }
+
+    func clearActiveSession(for questID: String) {
+        defaults.removeObject(forKey: activeSessionKey(for: questID))
+    }
+
     func accept(_ questID: String) {
         guard acceptedQuestIDs.insert(questID).inserted else { return }
         persist()
@@ -102,5 +126,9 @@ final class AppState: ObservableObject {
         defaults.set(Array(discoveredPlantIDs).sorted(), forKey: Key.discoveredPlantIDs)
         defaults.set(discoveredPlantCount, forKey: Key.discoveredPlantCount)
         defaults.set(seasonalRevisitCount, forKey: Key.seasonalRevisitCount)
+    }
+
+    private func activeSessionKey(for questID: String) -> String {
+        "activeQuestSession.\(questID)"
     }
 }

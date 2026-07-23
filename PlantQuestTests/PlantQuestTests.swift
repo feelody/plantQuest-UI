@@ -37,6 +37,7 @@ struct PlantQuestTests {
         #expect(session.stage == .reasoning)
 
         session.selectSuspect(quest.suspects[2])
+        session.setDisposition(.retained, for: quest.suspects[2].id)
         session.conclude()
         #expect(session.stage == .conclusion)
     }
@@ -170,6 +171,16 @@ struct PlantQuestTests {
             #expect(!quest.briefing.isEmpty)
             #expect(!quest.reasoningPrompt.isEmpty)
             #expect(!quest.conclusionEvidence.isEmpty)
+            #expect(quest.inferences.count == quest.evidence.count)
+            #expect(
+                Set(quest.inferences.map(\.evidenceID))
+                    == Set(quest.evidence.map(\.id))
+            )
+            #expect(
+                quest.inferences.allSatisfy {
+                    $0.suspectID == quest.recommendedSuspectID
+                }
+            )
             #expect(
                 quest.plantIDs.allSatisfy { plantID in
                     SampleContent.plants.contains { $0.id == plantID }
@@ -200,5 +211,43 @@ struct PlantQuestTests {
                     .map(state.isUnlocked) == true
             }
         )
+    }
+
+    @Test func evidenceReasoningIsReversibleAndPersisted() {
+        let suiteName = "PlantQuestActiveSession.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let state = AppState(defaults: defaults)
+        let suspect = quest.suspects.first { $0.id == quest.recommendedSuspectID }!
+        var session = QuestSession(questID: quest.id)
+        session.stage = .reasoning
+        session.selectSuspect(suspect)
+        session.setDisposition(.needsMoreEvidence, for: suspect.id)
+        session.assess(
+            evidenceID: quest.evidence[0].id,
+            suspectID: suspect.id,
+            as: .uncertain
+        )
+        session.assess(
+            evidenceID: quest.evidence[0].id,
+            suspectID: suspect.id,
+            as: .supports
+        )
+        state.saveActiveSession(session)
+
+        let restored = AppState(defaults: defaults).activeSession(for: quest.id)
+        #expect(restored?.stage == .reasoning)
+        #expect(restored?.selectedSuspectID == suspect.id)
+        #expect(
+            restored?.assessment(
+                evidenceID: quest.evidence[0].id,
+                suspectID: suspect.id
+            ) == .supports
+        )
+        #expect(restored?.disposition(for: suspect.id) == .needsMoreEvidence)
+
+        state.clearActiveSession(for: quest.id)
+        #expect(state.activeSession(for: quest.id) == nil)
     }
 }

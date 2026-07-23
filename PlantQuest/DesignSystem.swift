@@ -26,6 +26,33 @@ enum PQSpacing {
     static let xl: CGFloat = 32
 }
 
+enum PQMotion {
+    static let press = Animation.easeOut(duration: 0.14)
+    static let selection = Animation.spring(
+        response: 0.38,
+        dampingFraction: 0.88,
+        blendDuration: 0.08
+    )
+    static let page = Animation.spring(
+        response: 0.52,
+        dampingFraction: 0.90,
+        blendDuration: 0.12
+    )
+    static let reveal = Animation.smooth(duration: 0.30)
+    static let emphasis = Animation.spring(
+        response: 0.46,
+        dampingFraction: 0.78,
+        blendDuration: 0.10
+    )
+
+    static func respectingReduceMotion(
+        _ reduceMotion: Bool,
+        preferred: Animation
+    ) -> Animation {
+        reduceMotion ? .easeOut(duration: 0.16) : preferred
+    }
+}
+
 struct PaperBackground: View {
     var body: some View {
         ZStack {
@@ -88,7 +115,7 @@ struct PrimaryActionButtonStyle: ButtonStyle {
                 in: RoundedRectangle(cornerRadius: 18)
             )
             .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .animation(.easeOut(duration: 0.16), value: configuration.isPressed)
+            .animation(PQMotion.press, value: configuration.isPressed)
     }
 }
 
@@ -115,7 +142,7 @@ struct CommissionButtonStyle: ButtonStyle {
                 y: configuration.isPressed ? 2 : 7
             )
             .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
+            .animation(PQMotion.press, value: configuration.isPressed)
     }
 }
 
@@ -185,7 +212,7 @@ struct ProgressPips: View {
                     .fill(index <= current ? PQColor.forest : PQColor.forest.opacity(0.14))
                     .frame(maxWidth: index == current ? 30 : 10)
                     .frame(height: 7)
-                    .animation(.snappy, value: current)
+                    .animation(PQMotion.selection, value: current)
             }
         }
         .accessibilityElement(children: .ignore)

@@ -26,6 +26,9 @@ struct HomeView: View {
         if hasCompletedQuest {
             return "\(quest.evidence.count) 条现场证据已形成完整证据链，可再次调查验证。"
         }
+        if let session = appState.activeSession(for: quest.id) {
+            return "进度已保存：\(session.stage.resumeDescription)。可以从上次离开的地方继续。"
+        }
         if hasAcceptedQuest {
             return "委托已登记。前往\(quest.location)，从叶缘、叶背和地面寻找证据。"
         }
@@ -35,6 +38,9 @@ struct HomeView: View {
     private var actionTitle: String {
         if hasCompletedQuest {
             return "再次调查"
+        }
+        if appState.activeSession(for: quest.id) != nil {
+            return "继续调查"
         }
         return hasAcceptedQuest ? "开始调查" : "接受委托"
     }
@@ -261,6 +267,20 @@ struct HomeView: View {
                     .buttonStyle(.plain)
                 }
             }
+        }
+    }
+}
+
+private extension QuestStage {
+    var resumeDescription: String {
+        switch self {
+        case .briefing: "案件档案尚未阅读完成"
+        case .locating: "正在前往调查现场"
+        case .investigating: "现场证据尚未收集完成"
+        case .reviewingEvidence: "证据正在等待复核"
+        case .reasoning: "推理工作台尚未完成"
+        case .conclusion: "调查结论等待归档"
+        case .completed: "案件已经完成"
         }
     }
 }

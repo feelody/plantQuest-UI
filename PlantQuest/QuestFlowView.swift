@@ -47,7 +47,10 @@ struct QuestFlowView: View {
                     removal: .move(edge: .leading).combined(with: .opacity)
                 ))
         }
-        .animation(.easeInOut(duration: reduceMotion ? 0.18 : 0.34), value: session.stage)
+        .animation(
+            PQMotion.respectingReduceMotion(reduceMotion, preferred: PQMotion.page),
+            value: session.stage
+        )
         .confirmationDialog("暂时离开调查？", isPresented: $showExitConfirmation) {
             Button("保存进度并离开") {
                 dismiss()
@@ -90,6 +93,14 @@ struct QuestFlowView: View {
             TraceComparisonView(photoPath: pendingTracePhotoPath) {
                 finishTraceComparison()
             }
+        }
+        .onAppear {
+            if let savedSession = appState.activeSession(for: quest.id) {
+                session = savedSession
+            }
+        }
+        .onChange(of: session) {
+            appState.saveActiveSession(session)
         }
     }
 
@@ -425,7 +436,7 @@ struct QuestFlowView: View {
                     Text(quest.reasoningPrompt)
                         .font(.system(.largeTitle, design: .serif, weight: .bold))
                         .foregroundStyle(PQColor.ink)
-                    Text("结合全部证据，选择当前最合理的解释。你随时可以修改判断。")
+                    Text("先选择一个嫌疑对象，再判断每条证据是支持、冲突，还是暂时无法判断。所有判断都可以修改。")
                         .font(.subheadline)
                         .foregroundStyle(PQColor.mutedInk)
                 }
@@ -434,7 +445,13 @@ struct QuestFlowView: View {
                     ForEach(quest.suspects) { suspect in
                         SuspectCard(
                             suspect: suspect,
-                            isSelected: session.selectedSuspectID == suspect.id
+                            isSelected: session.selectedSuspectID == suspect.id,
+                            disposition: session.disposition(for: suspect.id),
+                            assessedCount: session.assessedEvidenceCount(
+                                for: suspect.id,
+                                evidenceIDs: quest.evidence.map(\.id)
+                            ),
+                            evidenceCount: quest.evidence.count
                         ) {
                             session.selectSuspect(suspect)
                             HapticFeedback.hypothesisChanged()
@@ -442,25 +459,55 @@ struct QuestFlowView: View {
                     }
                 }
 
-                if session.selectedSuspectID != nil {
-                    Label(
-                        session.selectedSuspectID == quest.recommendedSuspectID
-                            ? "这项假设能够同时解释目前收集到的多条证据。"
-                            : "这个解释仍有可能。再与每条证据核对一次。",
-                        systemImage: "lightbulb.fill"
-                    )
-                    .font(.subheadline)
-                    .foregroundStyle(PQColor.forest)
-                    .paperCard()
+                if let selectedSuspect {
+                    VStack(alignment: .leading, spacing: PQSpacing.md) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            SectionEyebrow(text: "当前检验")
+                            Text(selectedSuspect.name)
+                                .font(.title2.bold())
+                                .foregroundStyle(PQColor.ink)
+                            Text("先标记当前状态，再逐条连接证据。")
+                                .font(.caption)
+                                .foregroundStyle(PQColor.mutedInk)
+                        }
+
+                        SuspectDispositionPicker(
+                            selection: session.disposition(for: selectedSuspect.id)
+                        ) { disposition in
+                            session.setDisposition(disposition, for: selectedSuspect.id)
+                            HapticFeedback.hypothesisChanged()
+                        }
+
+                        ForEach(quest.evidence) { evidence in
+                            EvidenceAssessmentCard(
+                                evidence: evidence,
+                                selection: session.assessment(
+                                    evidenceID: evidence.id,
+                                    suspectID: selectedSuspect.id
+                                ),
+                                feedback: assessmentFeedback(
+                                    for: evidence,
+                                    suspect: selectedSuspect
+                                )
+                            ) { relation in
+                                session.assess(
+                                    evidenceID: evidence.id,
+                                    suspectID: selectedSuspect.id,
+                                    as: relation
+                                )
+                                HapticFeedback.selection()
+                            }
+                        }
+                    }
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
                 }
 
-                Button("提交推理") {
+                Button(submitReasoningTitle) {
                     session.conclude()
                 }
                 .buttonStyle(PrimaryActionButtonStyle())
-                .disabled(session.selectedSuspectID == nil)
-                .opacity(session.selectedSuspectID == nil ? 0.48 : 1)
+                .disabled(!isReasoningReady)
+                .opacity(isReasoningReady ? 1 : 0.48)
             }
         }
     }
@@ -508,16 +555,15 @@ struct QuestFlowView: View {
                 .frame(height: 290)
 
                 VStack(alignment: .leading, spacing: PQSpacing.md) {
-                    Text("你的证据链")
+                    Text("证据链回放")
                         .font(.title3.bold())
                         .foregroundStyle(PQColor.ink)
 
-                    ForEach(Array(quest.conclusionEvidence.enumerated()), id: \.offset) { _, evidence in
-                        EvidenceChainRow(
-                            text: evidence.text,
-                            isSupporting: evidence.isSupporting
-                        )
-                    }
+                    ConclusionEvidenceAssembly(
+                        evidence: quest.conclusionEvidence,
+                        conclusion: conclusionTitle,
+                        reduceMotion: reduceMotion
+                    )
                 }
                 .paperCard()
 
@@ -530,6 +576,7 @@ struct QuestFlowView: View {
                     let wasUnlocked = appState.isUnlocked(completionAchievement)
                     session.complete()
                     onQuestCompleted(session)
+                    appState.clearActiveSession(for: quest.id)
                     unlockedAchievementDuringCompletion =
                         !wasUnlocked && appState.isUnlocked(completionAchievement)
                     HapticFeedback.investigationCompleted()
@@ -592,6 +639,70 @@ struct QuestFlowView: View {
 
     private var conclusionTitle: String {
         quest.suspects.first(where: { $0.id == session.selectedSuspectID })?.name ?? "仍需调查"
+    }
+
+    private var selectedSuspect: Suspect? {
+        quest.suspects.first(where: { $0.id == session.selectedSuspectID })
+    }
+
+    private var selectedAssessmentCount: Int {
+        guard let suspectID = session.selectedSuspectID else { return 0 }
+        return session.assessedEvidenceCount(
+            for: suspectID,
+            evidenceIDs: quest.evidence.map(\.id)
+        )
+    }
+
+    private var isReasoningReady: Bool {
+        guard let suspectID = session.selectedSuspectID else { return false }
+        return session.disposition(for: suspectID) == .retained
+            && selectedAssessmentCount == quest.evidence.count
+    }
+
+    private var submitReasoningTitle: String {
+        guard let suspectID = session.selectedSuspectID else {
+            return "先选择一个嫌疑对象"
+        }
+        if session.disposition(for: suspectID) != .retained {
+            return "将最终假设标记为“保留嫌疑”"
+        }
+        let remaining = quest.evidence.count - selectedAssessmentCount
+        return remaining == 0 ? "提交证据链" : "还需判断 \(remaining) 条证据"
+    }
+
+    private func assessmentFeedback(
+        for evidence: Evidence,
+        suspect: Suspect
+    ) -> String? {
+        guard
+            let selection = session.assessment(
+                evidenceID: evidence.id,
+                suspectID: suspect.id
+            )
+        else {
+            return nil
+        }
+
+        guard
+            let inference = quest.inferences.first(where: {
+                $0.evidenceID == evidence.id && $0.suspectID == suspect.id
+            })
+        else {
+            return "这项联系已记录。单条证据通常不足以结案，请继续与其他观察交叉核对。"
+        }
+
+        if selection == inference.expectedRelation {
+            return "这个联系合理。\(inference.feedback)"
+        }
+
+        switch inference.expectedRelation {
+        case .supports:
+            return "再看一遍这条观察：它更可能支持这项假设。\(inference.feedback)"
+        case .conflicts:
+            return "这条观察与当前假设存在冲突，但你可以继续保留并寻找更多证据。\(inference.feedback)"
+        case .uncertain:
+            return "单凭这条证据还无法确定支持或冲突。\(inference.feedback)"
+        }
     }
 
     private var completionAchievement: Achievement {
@@ -916,6 +1027,9 @@ private struct ObservationReticle: View {
 private struct SuspectCard: View {
     let suspect: Suspect
     let isSelected: Bool
+    let disposition: SuspectDisposition
+    let assessedCount: Int
+    let evidenceCount: Int
     let action: () -> Void
 
     var body: some View {
@@ -937,8 +1051,18 @@ private struct SuspectCard: View {
                     .foregroundStyle(isSelected ? .white.opacity(0.82) : PQColor.mutedInk)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 2)
+                HStack(spacing: 5) {
+                    Image(systemName: disposition.symbol)
+                    Text(disposition.title)
+                    Spacer()
+                    Text("\(assessedCount)/\(evidenceCount)")
+                        .monospacedDigit()
+                }
+                .font(.caption2.bold())
+                .foregroundStyle(isSelected ? .white.opacity(0.9) : disposition.color)
             }
-            .frame(maxWidth: .infinity, minHeight: 138, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 168, alignment: .topLeading)
             .padding(PQSpacing.md)
             .background(
                 isSelected ? PQColor.forest : PQColor.parchment.opacity(0.92),
@@ -952,6 +1076,154 @@ private struct SuspectCard: View {
         .buttonStyle(.plain)
         .accessibilityLabel("\(suspect.name)，\(suspect.subtitle)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+private struct SuspectDispositionPicker: View {
+    let selection: SuspectDisposition
+    let onSelect: (SuspectDisposition) -> Void
+
+    var body: some View {
+        HStack(spacing: 7) {
+            ForEach(SuspectDisposition.allCases, id: \.self) { disposition in
+                Button {
+                    onSelect(disposition)
+                } label: {
+                    VStack(spacing: 5) {
+                        Image(systemName: disposition.symbol)
+                            .font(.headline)
+                        Text(disposition.title)
+                            .font(.caption2.bold())
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(
+                        selection == disposition ? Color.white : disposition.color
+                    )
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: 58)
+                    .background(
+                        selection == disposition
+                            ? disposition.color
+                            : disposition.color.opacity(0.09),
+                        in: RoundedRectangle(cornerRadius: 14)
+                    )
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selection == disposition ? .isSelected : [])
+            }
+        }
+    }
+}
+
+private struct EvidenceAssessmentCard: View {
+    let evidence: Evidence
+    let selection: EvidenceRelation?
+    let feedback: String?
+    let onSelect: (EvidenceRelation) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 11) {
+                Image(systemName: evidence.symbol)
+                    .font(.headline)
+                    .foregroundStyle(PQColor.forest)
+                    .frame(width: 40, height: 40)
+                    .background(PQColor.sprout.opacity(0.18), in: RoundedRectangle(cornerRadius: 12))
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(evidence.title)
+                        .font(.headline)
+                        .foregroundStyle(PQColor.ink)
+                    Text(evidence.finding)
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            HStack(spacing: 7) {
+                ForEach(EvidenceRelation.allCases, id: \.self) { relation in
+                    Button {
+                        onSelect(relation)
+                    } label: {
+                        Label(relation.title, systemImage: relation.symbol)
+                            .font(.caption2.bold())
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: 38)
+                            .foregroundStyle(selection == relation ? .white : relation.color)
+                            .background(
+                                selection == relation
+                                    ? relation.color
+                                    : relation.color.opacity(0.08),
+                                in: RoundedRectangle(cornerRadius: 11)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selection == relation ? .isSelected : [])
+                }
+            }
+
+            if let feedback {
+                Label(feedback, systemImage: "lightbulb.fill")
+                    .font(.caption)
+                    .foregroundStyle(PQColor.forest)
+                    .lineSpacing(3)
+                    .transition(.opacity)
+            }
+        }
+        .paperCard(padding: 14)
+    }
+}
+
+private extension EvidenceRelation {
+    var title: String {
+        switch self {
+        case .supports: "支持"
+        case .conflicts: "冲突"
+        case .uncertain: "无法判断"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .supports: "checkmark.circle.fill"
+        case .conflicts: "arrow.left.arrow.right.circle.fill"
+        case .uncertain: "questionmark.circle.fill"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .supports: PQColor.moss
+        case .conflicts: PQColor.terracotta
+        case .uncertain: PQColor.mutedInk
+        }
+    }
+}
+
+private extension SuspectDisposition {
+    var title: String {
+        switch self {
+        case .retained: "保留嫌疑"
+        case .excluded: "排除"
+        case .needsMoreEvidence: "需要证据"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .retained: "pin.fill"
+        case .excluded: "pencil.line"
+        case .needsMoreEvidence: "questionmark"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .retained: PQColor.moss
+        case .excluded: PQColor.mutedInk
+        case .needsMoreEvidence: PQColor.terracotta
+        }
     }
 }
 
@@ -971,5 +1243,78 @@ private struct EvidenceChainRow: View {
                 .font(.caption.bold())
                 .foregroundStyle(isSupporting ? PQColor.moss : PQColor.terracotta)
         }
+    }
+}
+
+private struct ConclusionEvidenceAssembly: View {
+    let evidence: [ConclusionEvidence]
+    let conclusion: String
+    let reduceMotion: Bool
+
+    @State private var revealedCount = 0
+    @State private var isConclusionVisible = false
+
+    var body: some View {
+        VStack(spacing: 9) {
+            ForEach(Array(evidence.enumerated()), id: \.offset) { index, item in
+                VStack(spacing: 7) {
+                    EvidenceChainRow(
+                        text: item.text,
+                        isSupporting: item.isSupporting
+                    )
+                    .opacity(index < revealedCount ? 1 : 0)
+                    .offset(y: reduceMotion || index < revealedCount ? 0 : 15)
+
+                    if index < evidence.count - 1 {
+                        Image(systemName: "arrow.down")
+                            .font(.caption.bold())
+                            .foregroundStyle(PQColor.moss.opacity(0.48))
+                            .opacity(index + 1 < revealedCount ? 1 : 0)
+                    }
+                }
+            }
+
+            HStack(spacing: 10) {
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.title2)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("当前最合理的解释")
+                        .font(.caption2.bold())
+                        .opacity(0.72)
+                    Text(conclusion)
+                        .font(.headline)
+                }
+                Spacer()
+            }
+            .foregroundStyle(.white)
+            .padding(14)
+            .background(PQColor.forest, in: RoundedRectangle(cornerRadius: 16))
+            .opacity(isConclusionVisible ? 1 : 0)
+            .scaleEffect(reduceMotion || isConclusionVisible ? 1 : 0.94)
+        }
+        .task {
+            revealedCount = 0
+            isConclusionVisible = false
+            if reduceMotion {
+                revealedCount = evidence.count
+                isConclusionVisible = true
+                return
+            }
+
+            for count in 1...evidence.count {
+                try? await Task.sleep(for: .milliseconds(170))
+                guard !Task.isCancelled else { return }
+                withAnimation(PQMotion.reveal) {
+                    revealedCount = count
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(140))
+            guard !Task.isCancelled else { return }
+            withAnimation(PQMotion.emphasis) {
+                isConclusionVisible = true
+            }
+            HapticFeedback.investigationCompleted()
+        }
+        .accessibilityElement(children: .contain)
     }
 }
