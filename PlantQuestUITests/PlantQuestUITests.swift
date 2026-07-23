@@ -21,7 +21,10 @@ final class PlantQuestUITests: XCTestCase {
             tap("使用预置现场", in: app)
         }
 
-        for _ in 0..<4 {
+        tap("收集这条证据", in: app)
+        tap("吻合并收集", in: app)
+
+        for _ in 0..<3 {
             tap("收集这条证据", in: app)
         }
 

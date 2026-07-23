@@ -23,6 +23,9 @@ struct QuestFlowView: View {
     @State private var isCapturing = false
     @State private var showCameraDenied = false
     @State private var captureError: String?
+    @State private var showTraceComparison = false
+    @State private var pendingTraceEvidenceID: String?
+    @State private var pendingTracePhotoPath: String?
 
     init(
         quest: Quest,
@@ -79,6 +82,11 @@ struct QuestFlowView: View {
             }
         } message: {
             Text(captureError ?? "请重新拍摄，或先记录文字观察。")
+        }
+        .sheet(isPresented: $showTraceComparison) {
+            TraceComparisonView(photoPath: pendingTracePhotoPath) {
+                finishTraceComparison()
+            }
         }
     }
 
@@ -339,7 +347,11 @@ struct QuestFlowView: View {
 
                     Button {
                         if investigationMode == .demo {
-                            session.collect(evidence, totalEvidence: quest.evidence.count)
+                            if evidence.id == "edge" {
+                                presentTraceComparison(for: evidence, photoPath: nil)
+                            } else {
+                                session.collect(evidence, totalEvidence: quest.evidence.count)
+                            }
                         } else {
                             isCapturing = true
                             captureRequestToken += 1
@@ -593,16 +605,44 @@ struct QuestFlowView: View {
                 questID: quest.id,
                 evidenceID: evidence.id
             )
-            session.collect(
-                evidence,
-                photoPath: path,
-                totalEvidence: quest.evidence.count
-            )
             isCapturing = false
+            if evidence.id == "edge" {
+                presentTraceComparison(for: evidence, photoPath: path)
+            } else {
+                session.collect(
+                    evidence,
+                    photoPath: path,
+                    totalEvidence: quest.evidence.count
+                )
+            }
         } catch {
             isCapturing = false
             captureError = "照片无法写入本地手账：\(error.localizedDescription)"
         }
+    }
+
+    private func presentTraceComparison(
+        for evidence: Evidence,
+        photoPath: String?
+    ) {
+        pendingTraceEvidenceID = evidence.id
+        pendingTracePhotoPath = photoPath
+        showTraceComparison = true
+    }
+
+    private func finishTraceComparison() {
+        guard
+            let pendingTraceEvidenceID,
+            let evidence = quest.evidence.first(where: { $0.id == pendingTraceEvidenceID })
+        else { return }
+
+        session.collect(
+            evidence,
+            photoPath: pendingTracePhotoPath,
+            totalEvidence: quest.evidence.count
+        )
+        self.pendingTraceEvidenceID = nil
+        pendingTracePhotoPath = nil
     }
 }
 
