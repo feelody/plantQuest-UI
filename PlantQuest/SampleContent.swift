@@ -6,6 +6,9 @@ enum SampleContent {
         caseNumber: "案件 01",
         title: "叶缘失踪案",
         hook: "谁咬了这片叶子？",
+        template: .identityAndDamage,
+        symbol: "leaf.fill",
+        briefing: "今天上午，林荫道旁发现了一片边缘残缺的叶子。没有目击者，只留下了几处不完整的痕迹。",
         location: "林荫道",
         duration: 5,
         evidence: [
@@ -43,19 +46,252 @@ enum SampleContent {
             Suspect(id: "beetle", name: "甲虫", subtitle: "可能形成孔洞或参差缺刻", symbol: "ladybug.fill"),
             Suspect(id: "slug", name: "蜗牛或蛞蝓", subtitle: "偏好湿润环境，缺口常较平滑", symbol: "circle.hexagongrid.fill"),
             Suspect(id: "mechanical", name: "机械损伤", subtitle: "风折或踩踏常伴随撕裂痕迹", symbol: "wind")
-        ]
+        ],
+        reasoningPrompt: "谁最可能留下这些痕迹？",
+        recommendedSuspectID: "slug",
+        confidence: "较高",
+        conclusionEvidence: [
+            ConclusionEvidence(text: "缺口边缘相对平滑", isSupporting: true),
+            ConclusionEvidence(text: "损伤集中在近地叶片", isSupporting: true),
+            ConclusionEvidence(text: "周围环境较湿润", isSupporting: true),
+            ConclusionEvidence(text: "未发现明显虫粪", isSupporting: false)
+        ],
+        plantIDs: ["chinese-elm", "plane-tree"],
+        completionAchievementID: "leaf-detective"
     )
 
-    static let journalEntries = [
-        ("第一份证据", "今天", "checkmark.seal.fill"),
-        ("叶片侦探", "等待解锁", "leaf.fill"),
-        ("对照观察", "等待解锁", "square.on.square")
+    static let springQuest = Quest(
+        id: "case-early-spring",
+        caseNumber: "案件 02",
+        title: "提前到来的春天",
+        hook: "为什么只有一棵树先发芽？",
+        template: .seasonalRevisit,
+        symbol: "sun.max.fill",
+        briefing: "同一条路上的两棵植物，一棵已经抽出新芽，另一棵却仍在休眠。它们的春天为什么不同步？",
+        location: "科学楼南侧",
+        duration: 3,
+        evidence: [
+            Evidence(
+                id: "bud-position",
+                title: "芽的位置",
+                instruction: "观察新芽位于枝条顶端还是侧面，并记录分布。",
+                finding: "新芽集中在向南一侧的枝条末端。",
+                symbol: "camera.macro"
+            ),
+            Evidence(
+                id: "bud-scale",
+                title: "芽鳞状态",
+                instruction: "靠近观察芽鳞是否松开，避免触碰嫩芽。",
+                finding: "芽鳞已经张开，内部嫩叶清晰可见。",
+                symbol: "viewfinder"
+            ),
+            Evidence(
+                id: "sun-direction",
+                title: "光照方向",
+                instruction: "比较两棵树上午和中午获得阳光的位置。",
+                finding: "先发芽的植株南侧无遮挡，日照时间更长。",
+                symbol: "sun.max.fill"
+            ),
+            Evidence(
+                id: "spring-control",
+                title: "同种对照",
+                instruction: "寻找附近同种植物，对照芽鳞和枝条状态。",
+                finding: "遮阴处的同种植株芽鳞仍紧闭。",
+                symbol: "square.on.square"
+            )
+        ],
+        suspects: [
+            Suspect(id: "sunlight", name: "光照差异", subtitle: "朝南且无遮挡的位置升温更快", symbol: "sun.max.fill"),
+            Suspect(id: "different-species", name: "植物种类不同", subtitle: "不同物种的萌芽时间可能不同", symbol: "leaf.fill"),
+            Suspect(id: "watering", name: "浇水更多", subtitle: "水分会影响生长，但需要现场痕迹支持", symbol: "drop.fill"),
+            Suspect(id: "damage", name: "枝条受损", subtitle: "损伤通常会延迟而不是提前萌芽", symbol: "bolt.fill")
+        ],
+        reasoningPrompt: "什么最能解释萌芽时间的差异？",
+        recommendedSuspectID: "sunlight",
+        confidence: "较高",
+        conclusionEvidence: [
+            ConclusionEvidence(text: "新芽集中在向南枝条", isSupporting: true),
+            ConclusionEvidence(text: "无遮挡位置日照更久", isSupporting: true),
+            ConclusionEvidence(text: "遮阴对照植株仍未萌芽", isSupporting: true),
+            ConclusionEvidence(text: "未发现持续浇水痕迹", isSupporting: false)
+        ],
+        plantIDs: ["ginkgo", "magnolia"],
+        completionAchievementID: "season-keeper"
+    )
+
+    static let lookalikeQuest = Quest(
+        id: "case-lookalike-leaves",
+        caseNumber: "案件 03",
+        title: "长得很像的陌生人",
+        hook: "两片常绿叶真的来自同一种树吗？",
+        template: .lookalikeComparison,
+        symbol: "square.on.square",
+        briefing: "花园边发现了两片外形相似的常绿叶。只看颜色很难判断，需要从叶序、叶脉和质感逐项排除。",
+        location: "图书馆花园",
+        duration: 3,
+        evidence: [
+            Evidence(
+                id: "leaf-arrangement",
+                title: "叶序",
+                instruction: "沿着枝条观察叶片是互生、对生还是轮生。",
+                finding: "样本 A 叶片互生，样本 B 叶片对生。",
+                symbol: "point.3.connected.trianglepath.dotted"
+            ),
+            Evidence(
+                id: "leaf-margin",
+                title: "叶缘",
+                instruction: "逆光观察叶片边缘，寻找锯齿或全缘特征。",
+                finding: "样本 A 近全缘，样本 B 具有细小锯齿。",
+                symbol: "viewfinder"
+            ),
+            Evidence(
+                id: "leaf-vein",
+                title: "叶脉",
+                instruction: "从叶柄向叶尖追踪主脉和侧脉走向。",
+                finding: "样本 A 基部可见明显三出脉。",
+                symbol: "lines.measurement.horizontal"
+            ),
+            Evidence(
+                id: "leaf-texture",
+                title: "叶片质感",
+                instruction: "只用目测比较厚度与表面光泽，不采摘叶片。",
+                finding: "样本 B 叶片更厚，边缘略向内卷。",
+                symbol: "eye.fill"
+            )
+        ],
+        suspects: [
+            Suspect(id: "camphor-osmanthus", name: "香樟与桂花", subtitle: "香樟常见三出脉，桂花叶缘常具细锯齿", symbol: "leaf.fill"),
+            Suspect(id: "same-camphor", name: "都是香樟", subtitle: "若为同种，叶序和叶脉应基本一致", symbol: "equal.circle.fill"),
+            Suspect(id: "same-osmanthus", name: "都是桂花", subtitle: "桂花通常对生，叶缘特征也应接近", symbol: "equal.circle"),
+            Suspect(id: "privet-loquat", name: "女贞与枇杷", subtitle: "叶片质感相近，但叶序与叶脉并不吻合", symbol: "questionmark.diamond.fill")
+        ],
+        reasoningPrompt: "哪一组身份最符合全部对照证据？",
+        recommendedSuspectID: "camphor-osmanthus",
+        confidence: "较高",
+        conclusionEvidence: [
+            ConclusionEvidence(text: "样本 A 互生并具有三出脉", isSupporting: true),
+            ConclusionEvidence(text: "样本 B 对生且叶缘有细锯齿", isSupporting: true),
+            ConclusionEvidence(text: "两片叶的质感与厚度不同", isSupporting: true),
+            ConclusionEvidence(text: "仅凭绿色和轮廓无法判断同种", isSupporting: false)
+        ],
+        plantIDs: ["camphor", "osmanthus", "privet", "loquat"],
+        completionAchievementID: "detail-finder"
+    )
+
+    static let allQuests = [
+        flagshipQuest,
+        springQuest,
+        lookalikeQuest
     ]
 
-    static let plants = [
-        ("银杏", "Ginkgo biloba", "扇形叶 · 二歧叶脉", "fan.fill"),
-        ("香樟", "Cinnamomum camphora", "全缘叶 · 三出脉", "leaf.fill"),
-        ("悬铃木", "Platanus × acerifolia", "掌状叶 · 斑驳树皮", "tree.fill"),
-        ("桂花", "Osmanthus fragrans", "革质叶 · 细锯齿", "camera.macro")
+    static func quest(id: String) -> Quest? {
+        allQuests.first(where: { $0.id == id })
+    }
+
+    static let plants: [PlantProfile] = [
+        PlantProfile(
+            id: "chinese-elm",
+            name: "榆树",
+            scientificName: "Ulmus parvifolia",
+            summary: "卵形叶 · 不对称叶基 · 锯齿叶缘",
+            leaf: "小型卵形叶，叶基常略不对称，边缘有明显锯齿。",
+            bark: "老树树皮会呈片状剥落，露出灰褐相间的斑纹。",
+            season: "春季展叶，秋季部分叶片转黄。",
+            habitat: "校园道路与庭院中常见，耐修剪。",
+            comparison: "容易与朴树混淆，可比较叶基和叶脉。",
+            observationTip: "先看叶基左右是否对称，再沿叶缘数一段锯齿。",
+            symbol: "leaf.fill"
+        ),
+        PlantProfile(
+            id: "plane-tree",
+            name: "悬铃木",
+            scientificName: "Platanus × acerifolia",
+            summary: "掌状叶 · 球形果序 · 斑驳树皮",
+            leaf: "叶片较大，掌状分裂，主脉从叶柄附近向外展开。",
+            bark: "树皮片状脱落，形成灰绿、乳白和褐色斑块。",
+            season: "春季展叶，秋冬常见悬挂的球形果序。",
+            habitat: "常作为校园林荫道树种。",
+            comparison: "可与枫树比较叶序；悬铃木通常互生。",
+            observationTip: "不用抬头太久，先找地面落叶，再核对树皮。",
+            symbol: "tree.fill"
+        ),
+        PlantProfile(
+            id: "ginkgo",
+            name: "银杏",
+            scientificName: "Ginkgo biloba",
+            summary: "扇形叶 · 二歧叶脉 · 秋季金黄",
+            leaf: "叶片扇形，叶脉从叶柄向外反复二分。",
+            bark: "灰褐色，老树纵向裂纹明显。",
+            season: "春季新叶浅绿，秋季集中转为金黄色。",
+            habitat: "校园道路、广场与庭院常见。",
+            comparison: "幼叶裂刻深浅不同，但二歧叶脉始终很有辨识度。",
+            observationTip: "逆光观察叶脉，寻找一次次分叉而非网状连接。",
+            symbol: "fan.fill"
+        ),
+        PlantProfile(
+            id: "magnolia",
+            name: "玉兰",
+            scientificName: "Yulania denudata",
+            summary: "大型芽 · 先花后叶 · 叶片全缘",
+            leaf: "叶片倒卵形或椭圆形，边缘平滑。",
+            bark: "树皮灰白，枝条上可观察到明显芽体。",
+            season: "早春花芽膨大，常在展叶前开花。",
+            habitat: "校园庭院与建筑入口附近常见。",
+            comparison: "与广玉兰相比，玉兰多落叶且花期更早。",
+            observationTip: "冬末到早春重点记录芽鳞松开程度，不触碰花芽。",
+            symbol: "camera.macro"
+        ),
+        PlantProfile(
+            id: "camphor",
+            name: "香樟",
+            scientificName: "Cinnamomum camphora",
+            summary: "互生叶 · 三出脉 · 叶片全缘",
+            leaf: "椭圆形常绿叶，基部附近常见三条明显主脉。",
+            bark: "树皮灰褐，纵裂较细密。",
+            season: "春季换叶，嫩叶常带红褐色。",
+            habitat: "校园道路与开阔绿地常见。",
+            comparison: "可与桂花比较叶序和叶缘；香樟多互生且近全缘。",
+            observationTip: "从叶柄向上找三条明显叶脉，这是重要线索。",
+            symbol: "leaf.fill"
+        ),
+        PlantProfile(
+            id: "osmanthus",
+            name: "桂花",
+            scientificName: "Osmanthus fragrans",
+            summary: "对生叶 · 革质 · 细锯齿",
+            leaf: "椭圆形革质叶，通常对生，部分品种叶缘具细锯齿。",
+            bark: "树皮灰褐，表面较粗糙。",
+            season: "秋季常开小型芳香花，部分品种多季开花。",
+            habitat: "校园花坛、庭院与建筑周边常见。",
+            comparison: "与女贞均可对生，需继续比较叶缘和花果。",
+            observationTip: "沿枝条确认两片叶是否成对出现，不要只看单叶。",
+            symbol: "camera.macro"
+        ),
+        PlantProfile(
+            id: "privet",
+            name: "女贞",
+            scientificName: "Ligustrum lucidum",
+            summary: "对生叶 · 叶缘全缘 · 深色果实",
+            leaf: "叶片对生，椭圆形，表面有光泽，叶缘通常平滑。",
+            bark: "树皮灰色，随树龄增加形成浅裂纹。",
+            season: "夏季开白花，秋冬可见蓝黑色果实。",
+            habitat: "校园道路、庭院和绿篱附近常见。",
+            comparison: "与桂花比较时重点观察叶缘是否具有细锯齿。",
+            observationTip: "同时找一段枝条和果序，单片落叶不足以判断。",
+            symbol: "tree.fill"
+        ),
+        PlantProfile(
+            id: "loquat",
+            name: "枇杷",
+            scientificName: "Eriobotrya japonica",
+            summary: "大型厚叶 · 粗锯齿 · 叶背有绒毛",
+            leaf: "叶片大型而厚，倒披针形，叶缘有粗锯齿。",
+            bark: "树皮灰褐色，幼枝常有绒毛。",
+            season: "秋冬开花，春末夏初结果。",
+            habitat: "校园庭院、食堂周边或温暖避风处常见。",
+            comparison: "与常绿小叶树种相比，枇杷叶更大、更厚，叶脉凹凸明显。",
+            observationTip: "观察叶背颜色和绒毛时只看不摘，避免损伤植物。",
+            symbol: "leaf.fill"
+        )
     ]
 }

@@ -13,6 +13,7 @@ struct QuestFlowView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @EnvironmentObject private var appState: AppState
     @State private var session: QuestSession
     @State private var showExitConfirmation = false
     @State private var investigationMode: InvestigationMode = .demo
@@ -26,6 +27,7 @@ struct QuestFlowView: View {
     @State private var showTraceComparison = false
     @State private var pendingTraceEvidenceID: String?
     @State private var pendingTracePhotoPath: String?
+    @State private var unlockedAchievementDuringCompletion = false
 
     init(
         quest: Quest,
@@ -126,7 +128,7 @@ struct QuestFlowView: View {
                         .foregroundStyle(PQColor.forest)
                 }
 
-                Text("今天上午，林荫道旁发现了一片边缘残缺的叶子。没有目击者，只留下了几处不完整的痕迹。")
+                Text(quest.briefing)
                     .font(.body)
                     .foregroundStyle(PQColor.mutedInk)
                     .lineSpacing(5)
@@ -134,7 +136,11 @@ struct QuestFlowView: View {
                 HStack(spacing: PQSpacing.sm) {
                     BriefingFact(symbol: "clock", title: "\(quest.duration) 分钟", caption: "预计用时")
                     BriefingFact(symbol: "location", title: quest.location, caption: "调查地点")
-                    BriefingFact(symbol: "camera", title: "4 项", caption: "观察证据")
+                    BriefingFact(
+                        symbol: "camera",
+                        title: "\(quest.evidence.count) 项",
+                        caption: "观察证据"
+                    )
                 }
 
                 PrivacyNote()
@@ -158,7 +164,7 @@ struct QuestFlowView: View {
                     )
                 )
 
-            Image(systemName: "leaf.fill")
+            Image(systemName: quest.symbol)
                 .font(.system(size: 138))
                 .foregroundStyle(.white.opacity(0.78))
                 .rotationEffect(.degrees(-18))
@@ -192,7 +198,7 @@ struct QuestFlowView: View {
             VStack(alignment: .leading, spacing: PQSpacing.lg) {
                 VStack(alignment: .leading, spacing: PQSpacing.xs) {
                     SectionEyebrow(text: "前往现场")
-                    Text("林荫道调查点")
+                    Text("\(quest.location)调查点")
                         .font(.system(.largeTitle, design: .serif, weight: .bold))
                         .foregroundStyle(PQColor.ink)
                     Text("选择调查点，或直接使用预置现场开始。")
@@ -207,7 +213,7 @@ struct QuestFlowView: View {
                     Label("演示模式已就绪", systemImage: "checkmark.shield.fill")
                         .font(.headline)
                         .foregroundStyle(PQColor.forest)
-                    Text("地图与定位都不是硬依赖；断网或拒绝定位时，仍可稳定完成整场调查。")
+                    Text("地图与定位都不是硬依赖；断网或拒绝定位时，仍可在\(quest.location)预置现场完成调查。")
                         .font(.subheadline)
                         .foregroundStyle(PQColor.mutedInk)
                 }
@@ -416,7 +422,7 @@ struct QuestFlowView: View {
             VStack(alignment: .leading, spacing: PQSpacing.lg) {
                 VStack(alignment: .leading, spacing: PQSpacing.xs) {
                     SectionEyebrow(text: "建立假设")
-                    Text("谁最可能留下痕迹？")
+                    Text(quest.reasoningPrompt)
                         .font(.system(.largeTitle, design: .serif, weight: .bold))
                         .foregroundStyle(PQColor.ink)
                     Text("结合全部证据，选择当前最合理的解释。你随时可以修改判断。")
@@ -438,8 +444,8 @@ struct QuestFlowView: View {
 
                 if session.selectedSuspectID != nil {
                     Label(
-                        session.selectedSuspectID == "slug"
-                            ? "这项假设能解释平滑缺口、近地损伤和湿润环境。"
+                        session.selectedSuspectID == quest.recommendedSuspectID
+                            ? "这项假设能够同时解释目前收集到的多条证据。"
                             : "这个解释仍有可能。再与每条证据核对一次。",
                         systemImage: "lightbulb.fill"
                     )
@@ -488,7 +494,11 @@ struct QuestFlowView: View {
                         Text(conclusionTitle)
                             .font(.title2.bold())
                             .foregroundStyle(.white)
-                        Text(session.selectedSuspectID == "slug" ? "判断可信度：较高" : "判断可信度：待补充证据")
+                        Text(
+                            session.selectedSuspectID == quest.recommendedSuspectID
+                                ? "判断可信度：\(quest.confidence)"
+                                : "判断可信度：待补充证据"
+                        )
                             .font(.subheadline)
                             .foregroundStyle(.white.opacity(0.82))
                     }
@@ -502,10 +512,12 @@ struct QuestFlowView: View {
                         .font(.title3.bold())
                         .foregroundStyle(PQColor.ink)
 
-                    EvidenceChainRow(text: "缺口边缘相对平滑", isSupporting: true)
-                    EvidenceChainRow(text: "损伤集中在近地叶片", isSupporting: true)
-                    EvidenceChainRow(text: "周围环境较湿润", isSupporting: true)
-                    EvidenceChainRow(text: "未发现明显虫粪", isSupporting: false)
+                    ForEach(Array(quest.conclusionEvidence.enumerated()), id: \.offset) { _, evidence in
+                        EvidenceChainRow(
+                            text: evidence.text,
+                            isSupporting: evidence.isSupporting
+                        )
+                    }
                 }
                 .paperCard()
 
@@ -515,8 +527,11 @@ struct QuestFlowView: View {
                     .lineSpacing(3)
 
                 Button("收入探植手账") {
+                    let wasUnlocked = appState.isUnlocked(completionAchievement)
                     session.complete()
                     onQuestCompleted(session)
+                    unlockedAchievementDuringCompletion =
+                        !wasUnlocked && appState.isUnlocked(completionAchievement)
                     HapticFeedback.investigationCompleted()
                 }
                 .buttonStyle(PrimaryActionButtonStyle())
@@ -530,25 +545,36 @@ struct QuestFlowView: View {
 
             VStack(spacing: PQSpacing.lg) {
                 AchievementMedallion(
-                    achievement: leafDetectiveAchievement,
-                    isUnlocked: true,
+                    achievement: completionAchievement,
+                    isUnlocked: appState.isUnlocked(completionAchievement),
                     size: 150
                 )
 
                 VStack(spacing: 8) {
-                    Text("新徽章已解锁")
+                    Text(
+                        unlockedAchievementDuringCompletion
+                            ? "新徽章已解锁"
+                            : "调查档案已归档"
+                    )
                         .font(.system(.largeTitle, design: .serif, weight: .bold))
                         .foregroundStyle(PQColor.ink)
-                    Text("叶片侦探")
+                    Text(
+                        appState.isUnlocked(completionAchievement)
+                            ? completionAchievement.title
+                            : quest.title
+                    )
                         .font(.title2.bold())
-                        .foregroundStyle(leafDetectiveAchievement.accent)
-                    Text("你完成了第一条有证据链的自然观察，档案已收入手账。")
+                        .foregroundStyle(completionAchievement.accent)
+                    Text(completionMessage)
                         .font(.body)
                         .foregroundStyle(PQColor.mutedInk)
                         .multilineTextAlignment(.center)
                 }
 
-                Label("+230 XP · 升至 LV.2", systemImage: "sparkles")
+                Label(
+                    "经验与植物档案已更新 · LV.\(appState.investigatorProgress.level)",
+                    systemImage: "sparkles"
+                )
                     .font(.headline)
                     .foregroundStyle(PQColor.terracotta)
                     .padding(.horizontal, PQSpacing.md)
@@ -568,9 +594,20 @@ struct QuestFlowView: View {
         quest.suspects.first(where: { $0.id == session.selectedSuspectID })?.name ?? "仍需调查"
     }
 
-    private var leafDetectiveAchievement: Achievement {
-        AchievementCatalog.all.first(where: { $0.id == "leaf-detective" })
+    private var completionAchievement: Achievement {
+        AchievementCatalog.all.first(where: { $0.id == quest.completionAchievementID })
             ?? AchievementCatalog.all[0]
+    }
+
+    private var completionMessage: String {
+        switch quest.template {
+        case .identityAndDamage:
+            "你完成了一条有证据链的损伤调查，结论已收入手账。"
+        case .seasonalRevisit:
+            "你用同种对照解释了萌芽差异，这次季节观察已收入手账。"
+        case .lookalikeComparison:
+            "你通过叶序、叶缘与叶脉完成了身份排除，记录已收入手账。"
+        }
     }
 
     private func requestCameraAndBegin(_ mode: InvestigationMode) {
@@ -593,7 +630,7 @@ struct QuestFlowView: View {
                 evidenceID: evidence.id
             )
             isCapturing = false
-            if evidence.id == "edge" {
+            if quest.id == SampleContent.flagshipQuest.id && evidence.id == "edge" {
                 presentTraceComparison(for: evidence, photoPath: path)
             } else {
                 session.collect(

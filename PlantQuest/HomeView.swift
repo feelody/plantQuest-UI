@@ -2,7 +2,7 @@ import SwiftUI
 
 struct HomeView: View {
     @EnvironmentObject private var appState: AppState
-    @State private var isQuestPresented = false
+    @State private var activeQuest: Quest?
     @State private var isSettingsPresented = false
 
     private let quest = SampleContent.flagshipQuest
@@ -62,11 +62,11 @@ struct HomeView: View {
                 }
                 .scrollIndicators(.hidden)
             }
-            .fullScreenCover(isPresented: $isQuestPresented) {
-                QuestFlowView(quest: quest) { completedSession in
+            .fullScreenCover(item: $activeQuest) { selectedQuest in
+                QuestFlowView(quest: selectedQuest) { completedSession in
                     appState.recordCompletion(
-                        of: quest.id,
-                        evidenceCount: quest.evidence.count,
+                        of: selectedQuest.id,
+                        evidenceCount: selectedQuest.evidence.count,
                         photoPaths: completedSession.evidencePhotoPaths
                     )
                 }
@@ -181,7 +181,7 @@ struct HomeView: View {
                     if !hasAcceptedQuest {
                         appState.accept(quest.id)
                     }
-                    isQuestPresented = true
+                    activeQuest = quest
                 } label: {
                     HStack {
                         Text(actionTitle)
@@ -241,26 +241,25 @@ struct HomeView: View {
                     .font(.title3.bold())
                     .foregroundStyle(PQColor.ink)
                 Spacer()
-                Text("完成首案后逐步开放")
+                Text("\(appState.completedQuestCount) / \(SampleContent.allQuests.count) 已结案")
                     .font(.caption)
                     .foregroundStyle(PQColor.mutedInk)
             }
 
             HStack(spacing: 12) {
-                SecondaryCaseFile(
-                    caseNumber: "案件 02",
-                    title: "提前到来的春天",
-                    subtitle: "季节重访",
-                    symbol: "sun.max.fill",
-                    accent: PQColor.sunlight
-                )
-                SecondaryCaseFile(
-                    caseNumber: "案件 03",
-                    title: "长得很像的陌生人",
-                    subtitle: "身份推理",
-                    symbol: "square.on.square",
-                    accent: PQColor.moss
-                )
+                ForEach(Array(SampleContent.allQuests.dropFirst())) { secondaryQuest in
+                    Button {
+                        appState.accept(secondaryQuest.id)
+                        activeQuest = secondaryQuest
+                    } label: {
+                        SecondaryCaseFile(
+                            quest: secondaryQuest,
+                            isAccepted: appState.hasAccepted(secondaryQuest.id),
+                            isCompleted: appState.hasCompleted(secondaryQuest.id)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
     }
@@ -280,38 +279,45 @@ private struct CaseMetadata: View {
 }
 
 private struct SecondaryCaseFile: View {
-    let caseNumber: String
-    let title: String
-    let subtitle: String
-    let symbol: String
-    let accent: Color
+    let quest: Quest
+    let isAccepted: Bool
+    let isCompleted: Bool
+
+    private var accent: Color {
+        quest.template == .seasonalRevisit ? PQColor.sunlight : PQColor.moss
+    }
+
+    private var status: String {
+        if isCompleted { return "已结案" }
+        return isAccepted ? "继续调查" : "可接受"
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Image(systemName: symbol)
+                Image(systemName: quest.symbol)
                     .font(.headline)
                     .foregroundStyle(PQColor.forest)
                     .frame(width: 38, height: 38)
                     .background(accent.opacity(0.26), in: Circle())
                 Spacer()
-                Image(systemName: "lock.fill")
-                    .font(.caption)
-                    .foregroundStyle(PQColor.mutedInk.opacity(0.55))
+                Image(systemName: isCompleted ? "checkmark.circle.fill" : "arrow.up.right")
+                    .font(.caption.bold())
+                    .foregroundStyle(isCompleted ? PQColor.forest : PQColor.mutedInk)
             }
 
             Spacer(minLength: 8)
 
-            Text(caseNumber)
+            Text(quest.caseNumber)
                 .font(.caption2.bold().monospacedDigit())
                 .foregroundStyle(PQColor.terracotta)
-            Text(title)
+            Text(quest.title)
                 .font(.headline)
                 .foregroundStyle(PQColor.ink)
                 .lineLimit(2)
-            Text(subtitle)
+            Text(status)
                 .font(.caption)
-                .foregroundStyle(PQColor.mutedInk)
+                .foregroundStyle(isCompleted ? PQColor.forest : PQColor.mutedInk)
         }
         .frame(maxWidth: .infinity, minHeight: 158, alignment: .topLeading)
         .padding(15)
@@ -331,6 +337,6 @@ private struct SecondaryCaseFile: View {
         }
         .shadow(color: PQColor.ink.opacity(0.08), radius: 9, y: 5)
         .accessibilityElement(children: .combine)
-        .accessibilityHint("尚未解锁")
+        .accessibilityHint("打开\(quest.title)")
     }
 }

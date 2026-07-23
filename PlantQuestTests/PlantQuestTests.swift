@@ -98,8 +98,8 @@ struct PlantQuestTests {
         #expect(unlockedIDs.contains("first-evidence"))
         #expect(unlockedIDs.contains("leaf-detective"))
         #expect(unlockedIDs.contains("control-observer"))
-        #expect(state.discoveredPlantCount == 1)
-        #expect(state.experiencePoints == 230)
+        #expect(state.discoveredPlantCount == quest.plantIDs.count)
+        #expect(state.experiencePoints == 260)
         #expect(state.investigatorProgress.level == 2)
         #expect(state.investigatorProgress.title == "叶片侦探")
     }
@@ -156,6 +156,49 @@ struct PlantQuestTests {
         #expect(
             accepted.evidenceSummary
                 == "委托已加入调查局，等待前往现场收集 4 条证据"
+        )
+    }
+
+    @Test func allQuestTemplatesHaveCompleteDynamicContent() {
+        #expect(SampleContent.allQuests.count == 3)
+        #expect(Set(SampleContent.allQuests.map(\.template)).count == 3)
+        #expect(SampleContent.plants.count == 8)
+
+        for quest in SampleContent.allQuests {
+            #expect(quest.evidence.count == 4)
+            #expect(quest.suspects.contains { $0.id == quest.recommendedSuspectID })
+            #expect(!quest.briefing.isEmpty)
+            #expect(!quest.reasoningPrompt.isEmpty)
+            #expect(!quest.conclusionEvidence.isEmpty)
+            #expect(
+                quest.plantIDs.allSatisfy { plantID in
+                    SampleContent.plants.contains { $0.id == plantID }
+                }
+            )
+        }
+    }
+
+    @Test func completingAllCasesUnlocksTheFullCampusArchive() {
+        let suiteName = "PlantQuestAllCases.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let state = AppState(defaults: defaults)
+        for quest in SampleContent.allQuests {
+            state.recordCompletion(of: quest.id, evidenceCount: quest.evidence.count)
+        }
+
+        #expect(state.completedQuestCount == 3)
+        #expect(state.collectedEvidenceCount == 12)
+        #expect(state.discoveredPlantCount == 8)
+        #expect(state.seasonalRevisitCount == 1)
+        #expect(state.discoveredPlantIDs == Set(SampleContent.plants.map(\.id)))
+        #expect(
+            ["season-keeper", "detail-finder", "campus-naturalist"].allSatisfy { id in
+                AchievementCatalog.all
+                    .first(where: { $0.id == id })
+                    .map(state.isUnlocked) == true
+            }
         )
     }
 }

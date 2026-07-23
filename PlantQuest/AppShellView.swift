@@ -53,14 +53,16 @@ private struct JournalView: View {
                         HStack(spacing: PQSpacing.sm) {
                             StatCard(value: "\(appState.completedQuestCount)", label: "完成案件")
                             StatCard(value: "\(appState.collectedEvidenceCount)", label: "收集证据")
-                            StatCard(
-                                value: appState.hasCompleted(SampleContent.flagshipQuest.id) ? "1" : "0",
-                                label: "发现植物"
-                            )
+                            StatCard(value: "\(appState.discoveredPlantCount)", label: "发现植物")
                         }
 
-                        if appState.hasCompleted(SampleContent.flagshipQuest.id) {
-                            CompletedCaseCard(photoPaths: appState.evidencePhotoPaths)
+                        ForEach(
+                            SampleContent.allQuests.filter { appState.hasCompleted($0.id) }
+                        ) { quest in
+                            CompletedCaseCard(
+                                quest: quest,
+                                photoPaths: appState.evidencePhotoPaths
+                            )
                         }
 
                         VStack(alignment: .leading, spacing: PQSpacing.md) {
@@ -124,9 +126,8 @@ private struct JournalView: View {
 }
 
 private struct CompletedCaseCard: View {
+    let quest: Quest
     let photoPaths: [String: String]
-
-    private let quest = SampleContent.flagshipQuest
 
     var body: some View {
         VStack(alignment: .leading, spacing: PQSpacing.md) {
@@ -136,7 +137,7 @@ private struct CompletedCaseCard: View {
                     Text(quest.title)
                         .font(.title3.bold())
                         .foregroundStyle(PQColor.ink)
-                    Text("最可能：蜗牛或蛞蝓 · 可信度较高")
+                    Text("\(recommendedConclusion) · \(quest.confidence)")
                         .font(.caption)
                         .foregroundStyle(PQColor.mutedInk)
                 }
@@ -157,12 +158,21 @@ private struct CompletedCaseCard: View {
 
             HStack(spacing: 6) {
                 Image(systemName: "link")
-                Text("4 条观察组成了一条可解释的证据链")
+                Text("\(quest.evidence.count) 条观察组成了一条可解释的证据链")
             }
             .font(.caption.weight(.semibold))
             .foregroundStyle(PQColor.forest)
         }
         .paperCard()
+    }
+
+    private var recommendedConclusion: String {
+        guard
+            let suspect = quest.suspects.first(where: { $0.id == quest.recommendedSuspectID })
+        else {
+            return "调查结论已归档"
+        }
+        return "结论：\(suspect.name)"
     }
 }
 
@@ -214,6 +224,9 @@ private struct StatCard: View {
 }
 
 private struct PlantLibraryView: View {
+    @EnvironmentObject private var appState: AppState
+    @State private var selectedPlant: PlantProfile?
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -232,45 +245,57 @@ private struct PlantLibraryView: View {
                         }
                         .padding(.bottom, PQSpacing.sm)
 
-                        ForEach(Array(SampleContent.plants.enumerated()), id: \.offset) { index, plant in
-                            HStack(spacing: PQSpacing.md) {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 18)
-                                        .fill(
-                                            LinearGradient(
-                                                colors: [PQColor.sprout.opacity(0.48), PQColor.forest.opacity(0.22)],
-                                                startPoint: .topLeading,
-                                                endPoint: .bottomTrailing
+                        ForEach(SampleContent.plants) { plant in
+                            let isUnlocked = appState.hasDiscoveredPlant(plant.id)
+
+                            Button {
+                                guard isUnlocked else { return }
+                                selectedPlant = plant
+                            } label: {
+                                HStack(spacing: PQSpacing.md) {
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 18)
+                                            .fill(PQColor.sprout.opacity(isUnlocked ? 0.28 : 0.10))
+                                        Image(systemName: isUnlocked ? plant.symbol : "lock.fill")
+                                            .font(.system(size: 32, weight: .semibold))
+                                            .foregroundStyle(
+                                                isUnlocked ? PQColor.forest : PQColor.mutedInk.opacity(0.46)
                                             )
-                                        )
-                                    Image(systemName: plant.3)
-                                        .font(.system(size: 34))
-                                        .foregroundStyle(PQColor.forest)
-                                }
-                                .frame(width: 82, height: 82)
-
-                                VStack(alignment: .leading, spacing: 4) {
-                                    HStack {
-                                        Text(plant.0)
-                                            .font(.title3.bold())
-                                        if index > 0 {
-                                            Image(systemName: "lock.fill")
-                                                .font(.caption)
-                                                .foregroundStyle(PQColor.mutedInk.opacity(0.55))
-                                        }
                                     }
-                                    Text(plant.1)
-                                        .font(.caption.italic())
-                                        .foregroundStyle(PQColor.moss)
-                                    Text(index == 0 ? plant.2 : "完成相关调查后解锁")
-                                        .font(.subheadline)
-                                        .foregroundStyle(PQColor.mutedInk)
-                                }
+                                    .frame(width: 82, height: 82)
 
-                                Spacer()
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        HStack {
+                                            Text(isUnlocked ? plant.name : "待发现植物")
+                                                .font(.title3.bold())
+                                                .foregroundStyle(PQColor.ink)
+                                            if !isUnlocked {
+                                                Image(systemName: "lock.fill")
+                                                    .font(.caption)
+                                                    .foregroundStyle(PQColor.mutedInk.opacity(0.55))
+                                            }
+                                        }
+                                        Text(isUnlocked ? plant.scientificName : "完成相关调查后揭晓")
+                                            .font(.caption.italic())
+                                            .foregroundStyle(PQColor.moss)
+                                        Text(isUnlocked ? plant.summary : "去现场收集证据，解锁完整植物档案")
+                                            .font(.subheadline)
+                                            .foregroundStyle(PQColor.mutedInk)
+                                            .multilineTextAlignment(.leading)
+                                    }
+
+                                    Spacer()
+                                    if isUnlocked {
+                                        Image(systemName: "chevron.right")
+                                            .font(.caption.bold())
+                                            .foregroundStyle(PQColor.moss)
+                                    }
+                                }
+                                .paperCard(padding: 12)
                             }
-                            .paperCard(padding: 12)
-                            .opacity(index == 0 ? 1 : 0.72)
+                            .buttonStyle(.plain)
+                            .disabled(!isUnlocked)
+                            .opacity(isUnlocked ? 1 : 0.72)
                         }
                     }
                     .frame(maxWidth: 760)
@@ -279,6 +304,80 @@ private struct PlantLibraryView: View {
                     .padding(.bottom, PQSpacing.xl)
                 }
             }
+            .sheet(item: $selectedPlant) { plant in
+                PlantDetailView(plant: plant)
+            }
         }
+    }
+}
+
+private struct PlantDetailView: View {
+    let plant: PlantProfile
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                PaperBackground()
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: PQSpacing.lg) {
+                        HStack(spacing: 18) {
+                            Image(systemName: plant.symbol)
+                                .font(.system(size: 42, weight: .semibold))
+                                .foregroundStyle(PQColor.forest)
+                                .frame(width: 92, height: 92)
+                                .background(PQColor.sprout.opacity(0.22), in: RoundedRectangle(cornerRadius: 24))
+
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(plant.name)
+                                    .font(.system(.largeTitle, design: .serif, weight: .bold))
+                                    .foregroundStyle(PQColor.ink)
+                                Text(plant.scientificName)
+                                    .font(.subheadline.italic())
+                                    .foregroundStyle(PQColor.moss)
+                                Text(plant.summary)
+                                    .font(.subheadline)
+                                    .foregroundStyle(PQColor.mutedInk)
+                            }
+                        }
+
+                        PlantFactSection(title: "叶片", symbol: "leaf.fill", text: plant.leaf)
+                        PlantFactSection(title: "树皮", symbol: "tree.fill", text: plant.bark)
+                        PlantFactSection(title: "季节变化", symbol: "calendar", text: plant.season)
+                        PlantFactSection(title: "校园生境", symbol: "location.fill", text: plant.habitat)
+                        PlantFactSection(title: "相似植物比较", symbol: "square.on.square", text: plant.comparison)
+                        PlantFactSection(title: "观察建议", symbol: "eye.fill", text: plant.observationTip)
+                    }
+                    .padding(PQSpacing.lg)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("完成") { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+private struct PlantFactSection: View {
+    let title: String
+    let symbol: String
+    let text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(title, systemImage: symbol)
+                .font(.headline)
+                .foregroundStyle(PQColor.forest)
+            Text(text)
+                .font(.body)
+                .foregroundStyle(PQColor.mutedInk)
+                .lineSpacing(4)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .paperCard()
     }
 }

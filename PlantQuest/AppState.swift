@@ -7,6 +7,7 @@ final class AppState: ObservableObject {
         static let completedQuestIDs = "completedQuestIDs"
         static let collectedEvidenceCount = "collectedEvidenceCount"
         static let evidencePhotoPaths = "evidencePhotoPaths"
+        static let discoveredPlantIDs = "discoveredPlantIDs"
         static let discoveredPlantCount = "discoveredPlantCount"
         static let seasonalRevisitCount = "seasonalRevisitCount"
     }
@@ -17,23 +18,36 @@ final class AppState: ObservableObject {
     @Published private(set) var completedQuestIDs: Set<String>
     @Published private(set) var collectedEvidenceCount: Int
     @Published private(set) var evidencePhotoPaths: [String: String]
+    @Published private(set) var discoveredPlantIDs: Set<String>
     @Published private(set) var discoveredPlantCount: Int
     @Published private(set) var seasonalRevisitCount: Int
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        acceptedQuestIDs = Set(
-            defaults.stringArray(forKey: Key.acceptedQuestIDs) ?? []
-        )
         let storedCompletedQuestIDs = Set(
             defaults.stringArray(forKey: Key.completedQuestIDs) ?? []
         )
+        var storedAcceptedQuestIDs = Set(
+            defaults.stringArray(forKey: Key.acceptedQuestIDs) ?? []
+        )
+        storedAcceptedQuestIDs.formUnion(storedCompletedQuestIDs)
+        acceptedQuestIDs = storedAcceptedQuestIDs
         completedQuestIDs = storedCompletedQuestIDs
         collectedEvidenceCount = defaults.integer(forKey: Key.collectedEvidenceCount)
         evidencePhotoPaths = defaults.dictionary(forKey: Key.evidencePhotoPaths) as? [String: String] ?? [:]
+        let migratedPlantIDs = Set(
+            storedCompletedQuestIDs.flatMap { questID in
+                SampleContent.quest(id: questID)?.plantIDs ?? []
+            }
+        )
+        var storedDiscoveredPlantIDs = Set(
+            defaults.stringArray(forKey: Key.discoveredPlantIDs) ?? []
+        )
+        storedDiscoveredPlantIDs.formUnion(migratedPlantIDs)
+        discoveredPlantIDs = storedDiscoveredPlantIDs
         discoveredPlantCount = max(
             defaults.integer(forKey: Key.discoveredPlantCount),
-            storedCompletedQuestIDs.contains(SampleContent.flagshipQuest.id) ? 1 : 0
+            storedDiscoveredPlantIDs.count
         )
         seasonalRevisitCount = defaults.integer(forKey: Key.seasonalRevisitCount)
     }
@@ -50,6 +64,10 @@ final class AppState: ObservableObject {
         acceptedQuestIDs.contains(questID)
     }
 
+    func hasDiscoveredPlant(_ plantID: String) -> Bool {
+        discoveredPlantIDs.contains(plantID)
+    }
+
     func accept(_ questID: String) {
         guard acceptedQuestIDs.insert(questID).inserted else { return }
         persist()
@@ -64,8 +82,12 @@ final class AppState: ObservableObject {
         let isNewCompletion = completedQuestIDs.insert(questID).inserted
         if isNewCompletion {
             collectedEvidenceCount += evidenceCount
-            if questID == SampleContent.flagshipQuest.id {
-                discoveredPlantCount = max(discoveredPlantCount, 1)
+            if let quest = SampleContent.quest(id: questID) {
+                discoveredPlantIDs.formUnion(quest.plantIDs)
+                discoveredPlantCount = max(discoveredPlantCount, discoveredPlantIDs.count)
+                if quest.template == .seasonalRevisit {
+                    seasonalRevisitCount += 1
+                }
             }
         }
         evidencePhotoPaths.merge(photoPaths) { _, new in new }
@@ -77,6 +99,7 @@ final class AppState: ObservableObject {
         defaults.set(Array(completedQuestIDs).sorted(), forKey: Key.completedQuestIDs)
         defaults.set(collectedEvidenceCount, forKey: Key.collectedEvidenceCount)
         defaults.set(evidencePhotoPaths, forKey: Key.evidencePhotoPaths)
+        defaults.set(Array(discoveredPlantIDs).sorted(), forKey: Key.discoveredPlantIDs)
         defaults.set(discoveredPlantCount, forKey: Key.discoveredPlantCount)
         defaults.set(seasonalRevisitCount, forKey: Key.seasonalRevisitCount)
     }
