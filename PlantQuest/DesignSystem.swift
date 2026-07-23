@@ -92,6 +92,54 @@ struct PrimaryActionButtonStyle: ButtonStyle {
     }
 }
 
+struct CommissionButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: 60)
+            .background(
+                configuration.isPressed
+                    ? PQColor.terracotta
+                    : PQColor.commissionOrange,
+                in: RoundedRectangle(cornerRadius: 8)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(Color.white.opacity(0.26), lineWidth: 1)
+                    .padding(4)
+            }
+            .shadow(
+                color: PQColor.commissionOrange.opacity(configuration.isPressed ? 0.12 : 0.28),
+                radius: configuration.isPressed ? 4 : 11,
+                y: configuration.isPressed ? 2 : 7
+            )
+            .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
+    }
+}
+
+struct PlantQuestBrandLockup: View {
+    var width: CGFloat = 210
+
+    private var height: CGFloat {
+        width * 0.343
+    }
+
+    var body: some View {
+        ZStack {
+            Image("PlantQuestBrandReference")
+                .resizable()
+                .frame(width: width, height: width)
+                .offset(y: width * 0.119)
+        }
+        .frame(width: width, height: height)
+        .clipped()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("探植记 PlantQuest")
+    }
+}
+
 struct SectionEyebrow: View {
     let text: String
 

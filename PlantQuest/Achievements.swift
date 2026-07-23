@@ -39,7 +39,7 @@ enum AchievementCatalog {
             title: "第一份证据",
             description: "认真收集第一条现场观察，而不是直接猜答案。",
             symbol: "camera.macro",
-            accent: Color(red: 1.00, green: 0.43, blue: 0.18),
+            accent: PQColor.commissionOrange,
             requirement: .evidence(1)
         ),
         Achievement(
@@ -47,7 +47,7 @@ enum AchievementCatalog {
             title: "叶片侦探",
             description: "完成“叶缘失踪案”，形成第一条完整证据链。",
             symbol: "leaf.fill",
-            accent: Color(red: 0.08, green: 0.70, blue: 0.34),
+            accent: Color(red: 0.31, green: 0.61, blue: 0.29),
             requirement: .completedQuest("case-leaf-edge")
         ),
         Achievement(
@@ -55,7 +55,7 @@ enum AchievementCatalog {
             title: "对照观察",
             description: "不只观察异常对象，还找到一片完整叶作为对照。",
             symbol: "square.on.square",
-            accent: Color(red: 0.08, green: 0.66, blue: 0.86),
+            accent: Color(red: 0.43, green: 0.57, blue: 0.28),
             requirement: .completedQuest("case-leaf-edge")
         ),
         Achievement(
@@ -63,7 +63,7 @@ enum AchievementCatalog {
             title: "季节记录者",
             description: "重访同一株植物，记录它在不同时间的变化。",
             symbol: "calendar.badge.clock",
-            accent: Color(red: 1.00, green: 0.70, blue: 0.10),
+            accent: Color(red: 0.88, green: 0.64, blue: 0.15),
             requirement: .seasonalRevisit
         ),
         Achievement(
@@ -71,7 +71,7 @@ enum AchievementCatalog {
             title: "细节发现者",
             description: "累计收集 12 条有效证据，练习从细节建立判断。",
             symbol: "eye.fill",
-            accent: Color(red: 0.55, green: 0.30, blue: 0.92),
+            accent: Color(red: 0.76, green: 0.37, blue: 0.18),
             requirement: .evidence(12)
         ),
         Achievement(
@@ -79,7 +79,7 @@ enum AchievementCatalog {
             title: "校园博物家",
             description: "完成 3 个案件并解锁 8 种校园植物档案。",
             symbol: "books.vertical.fill",
-            accent: Color(red: 0.94, green: 0.22, blue: 0.43),
+            accent: Color(red: 0.18, green: 0.40, blue: 0.25),
             requirement: .plantCount(8)
         )
     ]
@@ -164,22 +164,17 @@ struct AchievementBadge: View {
         }
         .frame(maxWidth: .infinity, minHeight: 190, alignment: .topLeading)
         .padding(14)
-        .background(
-            LinearGradient(
-                colors: isUnlocked
-                    ? [
-                        achievement.accent.opacity(0.24),
-                        PQColor.sproutSurface.opacity(0.46),
-                        PQColor.parchment.opacity(0.92)
-                    ]
-                    : [PQColor.paperDeep.opacity(0.42), PQColor.parchment.opacity(0.84)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 24)
-        )
+        .background {
+            ZStack {
+                Image("PaperTexture")
+                    .resizable(resizingMode: .tile)
+                (isUnlocked ? achievement.accent : PQColor.mutedInk)
+                    .opacity(isUnlocked ? 0.10 : 0.035)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 18))
         .overlay {
-            RoundedRectangle(cornerRadius: 24)
+            RoundedRectangle(cornerRadius: 18)
                 .stroke(
                     isUnlocked ? achievement.accent.opacity(0.32) : PQColor.forest.opacity(0.08),
                     lineWidth: 1.2
