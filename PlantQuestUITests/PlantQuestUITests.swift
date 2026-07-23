@@ -15,8 +15,10 @@ final class PlantQuestUITests: XCTestCase {
         let liveAR = app.buttons["进入现场 AR"]
         if liveAR.waitForExistence(timeout: 1) {
             tap("使用预置现场", in: app)
+        } else if app.buttons["进入镜头观察模式"].waitForExistence(timeout: 1) {
+            tap("使用预置现场", in: app)
         } else {
-            tap("进入镜头观察模式", in: app)
+            tap("使用预置现场", in: app)
         }
 
         for _ in 0..<4 {

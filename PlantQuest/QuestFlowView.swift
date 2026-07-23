@@ -1,13 +1,15 @@
 import SwiftUI
+import UIKit
 
 struct QuestFlowView: View {
     private enum InvestigationMode {
         case demo
+        case camera
         case augmentedReality
     }
 
     let quest: Quest
-    let onQuestCompleted: () -> Void
+    let onQuestCompleted: (QuestSession) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -17,8 +19,15 @@ struct QuestFlowView: View {
     @State private var isARAreaLocked = false
     @State private var arResetToken = 0
     @State private var arGuidance = "缓慢移动镜头，轻点植物附近的地面。"
+    @State private var captureRequestToken = 0
+    @State private var isCapturing = false
+    @State private var showCameraDenied = false
+    @State private var captureError: String?
 
-    init(quest: Quest, onQuestCompleted: @escaping () -> Void = {}) {
+    init(
+        quest: Quest,
+        onQuestCompleted: @escaping (QuestSession) -> Void = { _ in }
+    ) {
         self.quest = quest
         self.onQuestCompleted = onQuestCompleted
         _session = State(initialValue: QuestSession(questID: quest.id))
@@ -41,6 +50,35 @@ struct QuestFlowView: View {
             Button("继续调查", role: .cancel) {}
         } message: {
             Text("你的证据会保留在本机。")
+        }
+        .alert("无法使用相机", isPresented: $showCameraDenied) {
+            Button("使用预置现场") {
+                investigationMode = .demo
+                session.enterInvestigation()
+            }
+            Button("暂不开始", role: .cancel) {}
+        } message: {
+            Text("你仍然可以使用预置现场完成全部观察与推理。相机权限可稍后在系统设置中开启。")
+        }
+        .alert(
+            "照片未保存",
+            isPresented: Binding(
+                get: { captureError != nil },
+                set: { if !$0 { captureError = nil } }
+            )
+        ) {
+            Button("跳过照片并记录观察") {
+                let evidence = quest.evidence[session.evidenceIndex]
+                session.collect(evidence, totalEvidence: quest.evidence.count)
+                isCapturing = false
+                captureError = nil
+            }
+            Button("重新拍摄", role: .cancel) {
+                isCapturing = false
+                captureError = nil
+            }
+        } message: {
+            Text(captureError ?? "请重新拍摄，或先记录文字观察。")
         }
     }
 
@@ -192,10 +230,16 @@ struct QuestFlowView: View {
                 VStack(spacing: PQSpacing.sm) {
                     if ARInvestigationView.isSupported {
                         Button {
-                            investigationMode = .augmentedReality
-                            session.enterInvestigation()
+                            requestCameraAndBegin(.augmentedReality)
                         } label: {
                             Label("进入现场 AR", systemImage: "arkit")
+                        }
+                        .buttonStyle(PrimaryActionButtonStyle())
+                    } else if CameraPermission.hasCamera {
+                        Button {
+                            requestCameraAndBegin(.camera)
+                        } label: {
+                            Label("进入镜头观察模式", systemImage: "camera.fill")
                         }
                         .buttonStyle(PrimaryActionButtonStyle())
                     }
@@ -204,7 +248,7 @@ struct QuestFlowView: View {
                         investigationMode = .demo
                         session.enterInvestigation()
                     } label: {
-                        Text(ARInvestigationView.isSupported ? "使用预置现场" : "进入镜头观察模式")
+                        Text("使用预置现场")
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .frame(minHeight: 50)
@@ -223,7 +267,23 @@ struct QuestFlowView: View {
                 ARInvestigationView(
                     isAreaLocked: $isARAreaLocked,
                     guidance: $arGuidance,
-                    resetToken: arResetToken
+                    resetToken: arResetToken,
+                    captureRequestToken: captureRequestToken,
+                    onCapture: { image in
+                        saveCapturedImage(image, for: evidence)
+                    }
+                )
+                .ignoresSafeArea()
+            } else if investigationMode == .camera {
+                CameraEvidenceCaptureView(
+                    captureRequestToken: captureRequestToken,
+                    onCapture: { image in
+                        saveCapturedImage(image, for: evidence)
+                    },
+                    onFailure: { message in
+                        isCapturing = false
+                        captureError = message
+                    }
                 )
                 .ignoresSafeArea()
             } else {
@@ -243,7 +303,7 @@ struct QuestFlowView: View {
 
                 Spacer()
 
-                if investigationMode == .demo || isARAreaLocked {
+                if investigationMode != .augmentedReality || isARAreaLocked {
                     ObservationReticle(symbol: evidence.symbol)
                 } else {
                     VStack(spacing: PQSpacing.sm) {
@@ -278,13 +338,29 @@ struct QuestFlowView: View {
                     }
 
                     Button {
-                        session.collect(evidence, totalEvidence: quest.evidence.count)
+                        if investigationMode == .demo {
+                            session.collect(evidence, totalEvidence: quest.evidence.count)
+                        } else {
+                            isCapturing = true
+                            captureRequestToken += 1
+                        }
                     } label: {
-                        Label("收集这条证据", systemImage: "camera.fill")
+                        Label(
+                            isCapturing ? "正在保存…" : "收集这条证据",
+                            systemImage: isCapturing ? "hourglass" : "camera.fill"
+                        )
                     }
                     .buttonStyle(PrimaryActionButtonStyle())
-                    .disabled(investigationMode == .augmentedReality && !isARAreaLocked)
-                    .opacity(investigationMode == .augmentedReality && !isARAreaLocked ? 0.48 : 1)
+                    .disabled(
+                        isCapturing
+                            || (investigationMode == .augmentedReality && !isARAreaLocked)
+                    )
+                    .opacity(
+                        isCapturing
+                            || (investigationMode == .augmentedReality && !isARAreaLocked)
+                            ? 0.48
+                            : 1
+                    )
                 }
                 .padding(PQSpacing.md)
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28))
@@ -313,13 +389,10 @@ struct QuestFlowView: View {
                 VStack(spacing: PQSpacing.sm) {
                     ForEach(Array(quest.evidence.enumerated()), id: \.element.id) { index, evidence in
                         HStack(alignment: .top, spacing: PQSpacing.md) {
-                            ZStack {
-                                Circle()
-                                    .fill(PQColor.sprout.opacity(0.22))
-                                Image(systemName: evidence.symbol)
-                                    .foregroundStyle(PQColor.forest)
-                            }
-                            .frame(width: 46, height: 46)
+                            EvidencePhotoThumbnail(
+                                path: session.evidencePhotoPaths[evidence.id],
+                                fallbackSymbol: evidence.symbol
+                            )
 
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("\(index + 1). \(evidence.title)")
@@ -449,8 +522,8 @@ struct QuestFlowView: View {
                     .lineSpacing(3)
 
                 Button("收入探植手账") {
-                    onQuestCompleted()
                     session.complete()
+                    onQuestCompleted(session)
                 }
                 .buttonStyle(PrimaryActionButtonStyle())
             }
@@ -499,6 +572,68 @@ struct QuestFlowView: View {
 
     private var conclusionTitle: String {
         quest.suspects.first(where: { $0.id == session.selectedSuspectID })?.name ?? "仍需调查"
+    }
+
+    private func requestCameraAndBegin(_ mode: InvestigationMode) {
+        Task {
+            let granted = await CameraPermission.requestAccess()
+            guard granted else {
+                showCameraDenied = true
+                return
+            }
+            investigationMode = mode
+            session.enterInvestigation()
+        }
+    }
+
+    private func saveCapturedImage(_ image: UIImage, for evidence: Evidence) {
+        do {
+            let path = try EvidencePhotoStore.save(
+                image,
+                questID: quest.id,
+                evidenceID: evidence.id
+            )
+            session.collect(
+                evidence,
+                photoPath: path,
+                totalEvidence: quest.evidence.count
+            )
+            isCapturing = false
+        } catch {
+            isCapturing = false
+            captureError = "照片无法写入本地手账：\(error.localizedDescription)"
+        }
+    }
+}
+
+private struct EvidencePhotoThumbnail: View {
+    let path: String?
+    let fallbackSymbol: String
+
+    var body: some View {
+        Group {
+            if
+                let path,
+                let image = UIImage(contentsOfFile: path)
+            {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                ZStack {
+                    PQColor.sprout.opacity(0.22)
+                    Image(systemName: fallbackSymbol)
+                        .foregroundStyle(PQColor.forest)
+                }
+            }
+        }
+        .frame(width: 52, height: 52)
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14)
+                .stroke(PQColor.forest.opacity(0.1), lineWidth: 1)
+        }
+        .accessibilityHidden(true)
     }
 }
 

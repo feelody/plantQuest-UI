@@ -6,6 +6,8 @@ struct ARInvestigationView: UIViewRepresentable {
     @Binding var isAreaLocked: Bool
     @Binding var guidance: String
     let resetToken: Int
+    let captureRequestToken: Int
+    let onCapture: (UIImage) -> Void
 
     static var isSupported: Bool {
         ARWorldTrackingConfiguration.isSupported
@@ -50,6 +52,7 @@ struct ARInvestigationView: UIViewRepresentable {
 
     func updateUIView(_ view: ARView, context: Context) {
         context.coordinator.parent = self
+        context.coordinator.captureIfRequested(token: captureRequestToken)
         guard resetToken != context.coordinator.appliedResetToken else { return }
         context.coordinator.appliedResetToken = resetToken
         context.coordinator.resetInvestigation()
@@ -63,10 +66,12 @@ struct ARInvestigationView: UIViewRepresentable {
         var parent: ARInvestigationView
         weak var arView: ARView?
         var appliedResetToken: Int
+        var appliedCaptureToken: Int
 
         init(parent: ARInvestigationView) {
             self.parent = parent
             appliedResetToken = parent.resetToken
+            appliedCaptureToken = parent.captureRequestToken
         }
 
         @objc func handleTap(_ gesture: UITapGestureRecognizer) {
@@ -108,6 +113,17 @@ struct ARInvestigationView: UIViewRepresentable {
             DispatchQueue.main.async {
                 self.parent.isAreaLocked = false
                 self.parent.guidance = "缓慢移动镜头，轻点植物附近的地面。"
+            }
+        }
+
+        func captureIfRequested(token: Int) {
+            guard token != appliedCaptureToken, let arView else { return }
+            appliedCaptureToken = token
+            arView.snapshot(saveToHDR: false) { image in
+                guard let image else { return }
+                DispatchQueue.main.async {
+                    self.parent.onCapture(image)
+                }
             }
         }
 

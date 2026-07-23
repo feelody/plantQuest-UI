@@ -41,6 +41,7 @@ struct QuestSession: Equatable {
     var stage: QuestStage = .briefing
     var evidenceIndex = 0
     var collectedEvidenceIDs: Set<String> = []
+    var evidencePhotoPaths: [String: String] = [:]
     var selectedSuspectID: String?
     var startedAt: Date?
     var completedAt: Date?
@@ -54,8 +55,15 @@ struct QuestSession: Equatable {
         stage = .investigating
     }
 
-    mutating func collect(_ evidence: Evidence, totalEvidence: Int) {
+    mutating func collect(
+        _ evidence: Evidence,
+        photoPath: String? = nil,
+        totalEvidence: Int
+    ) {
         collectedEvidenceIDs.insert(evidence.id)
+        if let photoPath {
+            evidencePhotoPaths[evidence.id] = photoPath
+        }
         if evidenceIndex + 1 < totalEvidence {
             evidenceIndex += 1
         } else {

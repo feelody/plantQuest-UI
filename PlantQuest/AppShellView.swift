@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct AppShellView: View {
     @State private var selection = 0
@@ -55,6 +56,10 @@ private struct JournalView: View {
                             )
                         }
 
+                        if appState.hasCompleted(SampleContent.flagshipQuest.id) {
+                            CompletedCaseCard(photoPaths: appState.evidencePhotoPaths)
+                        }
+
                         VStack(alignment: .leading, spacing: PQSpacing.md) {
                             Text("调查员成长")
                                 .font(.title3.bold())
@@ -102,6 +107,77 @@ private struct JournalView: View {
                 }
             }
         }
+    }
+}
+
+private struct CompletedCaseCard: View {
+    let photoPaths: [String: String]
+
+    private let quest = SampleContent.flagshipQuest
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: PQSpacing.md) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    SectionEyebrow(text: "最近结案")
+                    Text(quest.title)
+                        .font(.title3.bold())
+                        .foregroundStyle(PQColor.ink)
+                    Text("最可能：蜗牛或蛞蝓 · 可信度较高")
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+                Spacer()
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.title2)
+                    .foregroundStyle(PQColor.terracotta)
+            }
+
+            HStack(spacing: 8) {
+                ForEach(quest.evidence) { evidence in
+                    JournalEvidenceThumbnail(
+                        path: photoPaths[evidence.id],
+                        symbol: evidence.symbol
+                    )
+                }
+            }
+
+            HStack(spacing: 6) {
+                Image(systemName: "link")
+                Text("4 条观察组成了一条可解释的证据链")
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(PQColor.forest)
+        }
+        .paperCard()
+    }
+}
+
+private struct JournalEvidenceThumbnail: View {
+    let path: String?
+    let symbol: String
+
+    var body: some View {
+        Group {
+            if
+                let path,
+                let image = UIImage(contentsOfFile: path)
+            {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                ZStack {
+                    PQColor.paperDeep.opacity(0.55)
+                    Image(systemName: symbol)
+                        .foregroundStyle(PQColor.forest)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .aspectRatio(1, contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: 13))
+        .accessibilityHidden(true)
     }
 }
 

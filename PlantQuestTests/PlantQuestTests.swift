@@ -47,7 +47,12 @@ struct PlantQuestTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
         let state = AppState(defaults: defaults)
-        state.recordCompletion(of: quest.id, evidenceCount: quest.evidence.count)
+        let photoPaths = ["edge": "/tmp/edge.jpg"]
+        state.recordCompletion(
+            of: quest.id,
+            evidenceCount: quest.evidence.count,
+            photoPaths: photoPaths
+        )
         state.recordCompletion(of: quest.id, evidenceCount: quest.evidence.count)
 
         #expect(state.completedQuestCount == 1)
@@ -56,5 +61,19 @@ struct PlantQuestTests {
         let restoredState = AppState(defaults: defaults)
         #expect(restoredState.hasCompleted(quest.id))
         #expect(restoredState.collectedEvidenceCount == quest.evidence.count)
+        #expect(restoredState.evidencePhotoPaths == photoPaths)
+    }
+
+    @Test func capturedPhotoIsAssociatedWithItsEvidence() {
+        var session = QuestSession(questID: quest.id)
+        let evidence = quest.evidence[0]
+
+        session.collect(
+            evidence,
+            photoPath: "/tmp/\(evidence.id).jpg",
+            totalEvidence: quest.evidence.count
+        )
+
+        #expect(session.evidencePhotoPaths[evidence.id] == "/tmp/edge.jpg")
     }
 }

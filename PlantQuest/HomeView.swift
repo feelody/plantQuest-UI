@@ -37,10 +37,11 @@ struct HomeView: View {
                 }
             }
             .fullScreenCover(isPresented: $isQuestPresented) {
-                QuestFlowView(quest: quest) {
+                QuestFlowView(quest: quest) { completedSession in
                     appState.recordCompletion(
                         of: quest.id,
-                        evidenceCount: quest.evidence.count
+                        evidenceCount: quest.evidence.count,
+                        photoPaths: completedSession.evidencePhotoPaths
                     )
                 }
             }
