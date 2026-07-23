@@ -195,42 +195,19 @@ struct QuestFlowView: View {
                     Text("林荫道调查点")
                         .font(.system(.largeTitle, design: .serif, weight: .bold))
                         .foregroundStyle(PQColor.ink)
-                    Text("真实模式将在这里显示校园地图和任务点。")
+                    Text("选择调查点，或直接使用预置现场开始。")
                         .font(.subheadline)
                         .foregroundStyle(PQColor.mutedInk)
                 }
 
-                ZStack {
-                    RoundedRectangle(cornerRadius: 28)
-                        .fill(PQColor.paperDeep.opacity(0.8))
-
-                    MapSketch()
-
-                    VStack {
-                        Spacer()
-                        HStack {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("银杏道调查点")
-                                    .font(.headline)
-                                Text("预置现场 · 随时可调查")
-                                    .font(.caption)
-                                    .foregroundStyle(PQColor.mutedInk)
-                            }
-                            Spacer()
-                            Image(systemName: "location.fill")
-                                .foregroundStyle(PQColor.terracotta)
-                        }
-                        .paperCard(padding: 14)
-                        .padding(12)
-                    }
-                }
-                .frame(height: 360)
+                CampusQuestMap()
+                    .frame(height: 390)
 
                 VStack(alignment: .leading, spacing: PQSpacing.sm) {
                     Label("演示模式已就绪", systemImage: "checkmark.shield.fill")
                         .font(.headline)
                         .foregroundStyle(PQColor.forest)
-                    Text("不依赖定位或网络，可稳定完成整场调查。接入真机后会增加真实地图模式。")
+                    Text("地图与定位都不是硬依赖；断网或拒绝定位时，仍可稳定完成整场调查。")
                         .font(.subheadline)
                         .foregroundStyle(PQColor.mutedInk)
                 }
