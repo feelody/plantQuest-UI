@@ -27,6 +27,8 @@ struct AppShellView: View {
 }
 
 private struct JournalView: View {
+    @EnvironmentObject private var appState: AppState
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -45,9 +47,12 @@ private struct JournalView: View {
                         }
 
                         HStack(spacing: PQSpacing.sm) {
-                            StatCard(value: "0", label: "完成案件")
-                            StatCard(value: "1", label: "收集证据")
-                            StatCard(value: "0", label: "发现植物")
+                            StatCard(value: "\(appState.completedQuestCount)", label: "完成案件")
+                            StatCard(value: "\(appState.collectedEvidenceCount)", label: "收集证据")
+                            StatCard(
+                                value: appState.hasCompleted(SampleContent.flagshipQuest.id) ? "1" : "0",
+                                label: "发现植物"
+                            )
                         }
 
                         VStack(alignment: .leading, spacing: PQSpacing.md) {
@@ -56,29 +61,34 @@ private struct JournalView: View {
                                 .foregroundStyle(PQColor.ink)
 
                             ForEach(Array(SampleContent.journalEntries.enumerated()), id: \.offset) { index, entry in
+                                let isUnlocked = index == 0
+                                    ? appState.collectedEvidenceCount > 0
+                                    : index == 1 && appState.hasCompleted(SampleContent.flagshipQuest.id)
                                 HStack(spacing: PQSpacing.md) {
                                     Image(systemName: entry.2)
                                         .font(.title3)
-                                        .foregroundStyle(index == 0 ? PQColor.terracotta : PQColor.moss.opacity(0.45))
+                                        .foregroundStyle(isUnlocked ? PQColor.terracotta : PQColor.moss.opacity(0.45))
                                         .frame(width: 44, height: 44)
                                         .background(PQColor.paper, in: Circle())
 
                                     VStack(alignment: .leading, spacing: 3) {
                                         Text(entry.0)
                                             .font(.headline)
-                                        Text(entry.1)
+                                        Text(isUnlocked ? "已解锁" : entry.1)
                                             .font(.caption)
                                             .foregroundStyle(PQColor.mutedInk)
                                     }
 
                                     Spacer()
-                                    Image(systemName: index == 0 ? "checkmark.circle.fill" : "lock.fill")
-                                        .foregroundStyle(index == 0 ? PQColor.moss : PQColor.mutedInk.opacity(0.4))
+                                    Image(systemName: isUnlocked ? "checkmark.circle.fill" : "lock.fill")
+                                        .foregroundStyle(isUnlocked ? PQColor.moss : PQColor.mutedInk.opacity(0.4))
                                 }
                             }
                         }
                         .paperCard()
                     }
+                    .frame(maxWidth: 760)
+                    .frame(maxWidth: .infinity)
                     .padding(PQSpacing.md)
                     .padding(.bottom, PQSpacing.xl)
                 }
@@ -174,6 +184,8 @@ private struct PlantLibraryView: View {
                             .opacity(index == 0 ? 1 : 0.72)
                         }
                     }
+                    .frame(maxWidth: 760)
+                    .frame(maxWidth: .infinity)
                     .padding(PQSpacing.md)
                     .padding(.bottom, PQSpacing.xl)
                 }

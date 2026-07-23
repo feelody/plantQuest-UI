@@ -41,7 +41,7 @@ enum SampleContent {
         suspects: [
             Suspect(id: "caterpillar", name: "毛毛虫", subtitle: "常留下不规则取食痕与虫粪", symbol: "ant.fill"),
             Suspect(id: "beetle", name: "甲虫", subtitle: "可能形成孔洞或参差缺刻", symbol: "ladybug.fill"),
-            Suspect(id: "slug", name: "蜗牛或蛞蝓", subtitle: "偏好湿润环境，缺口常较平滑", symbol: "fossil.shell.fill"),
+            Suspect(id: "slug", name: "蜗牛或蛞蝓", subtitle: "偏好湿润环境，缺口常较平滑", symbol: "circle.hexagongrid.fill"),
             Suspect(id: "mechanical", name: "机械损伤", subtitle: "风折或踩踏常伴随撕裂痕迹", symbol: "wind")
         ]
     )

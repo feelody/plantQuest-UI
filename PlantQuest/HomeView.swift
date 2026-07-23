@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct HomeView: View {
+    @EnvironmentObject private var appState: AppState
     @State private var isQuestPresented = false
 
     private let quest = SampleContent.flagshipQuest
@@ -17,6 +18,8 @@ struct HomeView: View {
                         investigationPrinciple
                         secondaryCases
                     }
+                    .frame(maxWidth: 760)
+                    .frame(maxWidth: .infinity)
                     .padding(.horizontal, PQSpacing.md)
                     .padding(.bottom, PQSpacing.xl)
                 }
@@ -34,7 +37,12 @@ struct HomeView: View {
                 }
             }
             .fullScreenCover(isPresented: $isQuestPresented) {
-                QuestFlowView(quest: quest)
+                QuestFlowView(quest: quest) {
+                    appState.recordCompletion(
+                        of: quest.id,
+                        evidenceCount: quest.evidence.count
+                    )
+                }
             }
         }
     }

@@ -2,14 +2,16 @@ import SwiftUI
 
 struct QuestFlowView: View {
     let quest: Quest
+    let onQuestCompleted: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var session: QuestSession
     @State private var showExitConfirmation = false
 
-    init(quest: Quest) {
+    init(quest: Quest, onQuestCompleted: @escaping () -> Void = {}) {
         self.quest = quest
+        self.onQuestCompleted = onQuestCompleted
         _session = State(initialValue: QuestSession(questID: quest.id))
     }
 
@@ -386,6 +388,7 @@ struct QuestFlowView: View {
                     .lineSpacing(3)
 
                 Button("收入探植手账") {
+                    onQuestCompleted()
                     session.complete()
                 }
                 .buttonStyle(PrimaryActionButtonStyle())
@@ -448,6 +451,8 @@ private struct QuestPageContainer<Content: View>: View {
                 PaperBackground()
                 ScrollView {
                     content()
+                        .frame(maxWidth: 760)
+                        .frame(maxWidth: .infinity)
                         .padding(PQSpacing.md)
                         .padding(.bottom, PQSpacing.xl)
                 }
