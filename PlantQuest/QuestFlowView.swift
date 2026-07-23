@@ -73,6 +73,7 @@ struct QuestFlowView: View {
             Button("跳过照片并记录观察") {
                 let evidence = quest.evidence[session.evidenceIndex]
                 session.collect(evidence, totalEvidence: quest.evidence.count)
+                HapticFeedback.evidenceFound()
                 isCapturing = false
                 captureError = nil
             }
@@ -352,6 +353,7 @@ struct QuestFlowView: View {
                                 presentTraceComparison(for: evidence, photoPath: nil)
                             } else {
                                 session.collect(evidence, totalEvidence: quest.evidence.count)
+                                HapticFeedback.evidenceFound()
                             }
                         } else {
                             isCapturing = true
@@ -452,6 +454,7 @@ struct QuestFlowView: View {
                             isSelected: session.selectedSuspectID == suspect.id
                         ) {
                             session.selectSuspect(suspect)
+                            HapticFeedback.hypothesisChanged()
                         }
                     }
                 }
@@ -537,6 +540,7 @@ struct QuestFlowView: View {
                 Button("收入探植手账") {
                     session.complete()
                     onQuestCompleted(session)
+                    HapticFeedback.investigationCompleted()
                 }
                 .buttonStyle(PrimaryActionButtonStyle())
             }
@@ -615,6 +619,7 @@ struct QuestFlowView: View {
                     photoPath: path,
                     totalEvidence: quest.evidence.count
                 )
+                HapticFeedback.evidenceFound()
             }
         } catch {
             isCapturing = false
@@ -642,6 +647,7 @@ struct QuestFlowView: View {
             photoPath: pendingTracePhotoPath,
             totalEvidence: quest.evidence.count
         )
+        HapticFeedback.evidenceFound()
         self.pendingTraceEvidenceID = nil
         pendingTracePhotoPath = nil
     }

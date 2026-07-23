@@ -203,6 +203,7 @@ struct TraceComparisonView: View {
                         Button {
                             selectedPattern = pattern
                             overlayOffset = .zero
+                            HapticFeedback.selection()
                         } label: {
                             VStack(alignment: .leading, spacing: 7) {
                                 Image(systemName: pattern.symbol)
