@@ -176,15 +176,11 @@ struct AchievementBadge: View {
         .overlay {
             RoundedRectangle(cornerRadius: 18)
                 .stroke(
-                    isUnlocked ? achievement.accent.opacity(0.32) : PQColor.forest.opacity(0.08),
-                    lineWidth: 1.2
+                    isUnlocked ? achievement.accent.opacity(0.42) : PQColor.forest.opacity(0.10),
+                    lineWidth: 1.5
                 )
         }
-        .shadow(
-            color: isUnlocked ? achievement.accent.opacity(0.18) : PQColor.ink.opacity(0.06),
-            radius: 15,
-            y: 8
-        )
+        .shadow(color: PQColor.ink.opacity(0.05), radius: 8, y: 3)
     }
 }
 
@@ -196,60 +192,31 @@ struct AchievementMedallion: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(
-                    (isUnlocked ? achievement.accent : PQColor.mutedInk.opacity(0.32))
-                        .opacity(0.45)
-                )
-                .offset(y: size * 0.075)
+                .fill(isUnlocked ? achievement.accent.opacity(0.16) : PQColor.mutedInk.opacity(0.10))
 
             Circle()
-                .fill(
-                    LinearGradient(
-                        colors: isUnlocked
-                            ? [
-                                achievement.accent.opacity(0.72),
-                                achievement.accent,
-                                achievement.accent.opacity(0.72)
-                            ]
-                            : [
-                                Color(red: 0.72, green: 0.72, blue: 0.68),
-                                Color(red: 0.48, green: 0.50, blue: 0.46)
-                            ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+                .fill(isUnlocked ? achievement.accent : PQColor.mutedInk.opacity(0.40))
+                .padding(size * 0.10)
                 .overlay {
                     Circle()
-                        .stroke(Color.white.opacity(isUnlocked ? 0.76 : 0.34), lineWidth: size * 0.055)
-                        .padding(size * 0.075)
+                        .stroke(
+                            isUnlocked ? achievement.accent : PQColor.mutedInk.opacity(0.34),
+                            lineWidth: size * 0.035
+                        )
+                        .padding(size * 0.025)
                 }
 
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            Color.white.opacity(isUnlocked ? 0.52 : 0.14),
-                            Color.clear
-                        ],
-                        center: .topLeading,
-                        startRadius: 0,
-                        endRadius: size * 0.58
-                    )
-                )
-                .padding(size * 0.12)
-
             Image(systemName: achievement.symbol)
-                .font(.system(size: size * 0.36, weight: .bold))
-                .foregroundStyle(Color.white.opacity(isUnlocked ? 1 : 0.70))
-                .shadow(color: .black.opacity(0.24), radius: 2, y: 2)
+                .font(.system(size: size * 0.34, weight: .semibold))
+                .foregroundStyle(isUnlocked ? Color.white : PQColor.fieldPaper.opacity(0.82))
 
             if isUnlocked {
-                Image(systemName: "sparkles")
-                    .font(.system(size: size * 0.23, weight: .bold))
-                    .foregroundStyle(Color.white)
-                    .offset(x: size * 0.36, y: -size * 0.34)
-                    .shadow(color: achievement.accent.opacity(0.8), radius: 5)
+                Image(systemName: "checkmark")
+                    .font(.system(size: size * 0.13, weight: .black))
+                    .foregroundStyle(achievement.accent)
+                    .frame(width: size * 0.27, height: size * 0.27)
+                    .background(PQColor.fieldPaper, in: Circle())
+                    .offset(x: size * 0.34, y: -size * 0.34)
             } else {
                 Image(systemName: "lock.fill")
                     .font(.system(size: size * 0.16, weight: .bold))
@@ -260,11 +227,6 @@ struct AchievementMedallion: View {
             }
         }
         .frame(width: size, height: size)
-        .shadow(
-            color: isUnlocked ? achievement.accent.opacity(0.42) : .black.opacity(0.14),
-            radius: size * 0.13,
-            y: size * 0.10
-        )
         .accessibilityHidden(true)
     }
 }

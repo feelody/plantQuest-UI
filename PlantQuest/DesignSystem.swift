@@ -123,18 +123,28 @@ struct PlantQuestBrandLockup: View {
     var width: CGFloat = 210
 
     private var height: CGFloat {
-        width * 0.343
+        width * 0.32
     }
 
     var body: some View {
-        ZStack {
-            Image("PlantQuestBrandReference")
+        HStack(spacing: width * 0.035) {
+            Image("PlantQuestLogoMark")
                 .resizable()
-                .frame(width: width, height: width)
-                .offset(y: width * 0.119)
+                .scaledToFit()
+                .frame(width: height, height: height)
+
+            VStack(alignment: .leading, spacing: 0) {
+                Text("探植记")
+                    .font(.system(size: width * 0.135, weight: .black, design: .serif))
+                    .foregroundStyle(PQColor.forest)
+                    .lineLimit(1)
+                Text("PlantQuest")
+                    .font(.system(size: width * 0.063, weight: .semibold, design: .serif))
+                    .tracking(width * 0.004)
+                    .foregroundStyle(PQColor.moss)
+            }
         }
         .frame(width: width, height: height)
-        .clipped()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("探植记 PlantQuest")
     }

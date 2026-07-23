@@ -36,12 +36,16 @@ struct QuickStartPresentation: Equatable {
 
 struct QuickStartView: View {
     @EnvironmentObject private var appState: AppState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let onComplete: () -> Void
 
     @State private var isSettingsPresented = false
+    @State private var currentPage = 0
+    @State private var animationToken = 0
 
     private let quest = SampleContent.flagshipQuest
+    private let pageCount = 4
 
     private var presentation: QuickStartPresentation {
         QuickStartPresentation(
@@ -59,38 +63,91 @@ struct QuickStartView: View {
                 .ignoresSafeArea()
                 .overlay(PQColor.fieldPaper.opacity(0.22))
 
-            ScrollView {
-                VStack(spacing: 0) {
-                    header
-                    titleBlock
-                        .padding(.top, 16)
-                    caseComposition
-                        .padding(.top, 18)
-                    investigatorStamp
-                        .padding(.top, 20)
-                    acceptButton
-                        .padding(.top, 16)
-                    privacyNote
-                        .padding(.top, 14)
+            VStack(spacing: 0) {
+                header
+                    .padding(.horizontal, 20)
+                    .padding(.top, 6)
+
+                TabView(selection: $currentPage) {
+                    OnboardingStoryPage(
+                        eyebrow: "欢迎加入自然调查局",
+                        title: "把校园变成\n自然调查现场",
+                        description: "探植记不是拍照识图工具。你会从一个真实问题出发，亲自观察、寻找线索，再给出有依据的判断。",
+                        symbol: "magnifyingglass",
+                        accent: PQColor.forest,
+                        points: [
+                            StoryPoint(symbol: "location.fill", text: "任务发生在真实校园"),
+                            StoryPoint(symbol: "questionmark.bubble.fill", text: "每次从一个自然问题开始")
+                        ],
+                        isActive: currentPage == 0,
+                        animationToken: animationToken,
+                        reduceMotion: reduceMotion
+                    )
+                    .tag(0)
+
+                    OnboardingStoryPage(
+                        eyebrow: "观察 · 取证",
+                        title: "先看见细节，\n再寻找答案",
+                        description: "根据任务提示拍下叶缘、叶背、地面环境或对照对象。证据会进入案件档案，帮助你排除干扰。",
+                        symbol: "camera.macro",
+                        accent: PQColor.terracotta,
+                        points: [
+                            StoryPoint(symbol: "eye.fill", text: "观察形状、痕迹与环境"),
+                            StoryPoint(symbol: "square.stack.3d.up.fill", text: "收集多条证据形成证据链")
+                        ],
+                        isActive: currentPage == 1,
+                        animationToken: animationToken,
+                        reduceMotion: reduceMotion
+                    )
+                    .tag(1)
+
+                    OnboardingStoryPage(
+                        eyebrow: "推理 · 成长",
+                        title: "答案不只要对，\n还要说得明白",
+                        description: "比较不同解释，用证据支持结论。每次结案都会积累经验、解锁植物档案和调查徽章。",
+                        symbol: "lightbulb.max.fill",
+                        accent: PQColor.sunlight,
+                        points: [
+                            StoryPoint(symbol: "point.3.connected.trianglepath.dotted", text: "比较假设并建立推理"),
+                            StoryPoint(symbol: "book.closed.fill", text: "记录发现，提升调查员等级")
+                        ],
+                        isActive: currentPage == 2,
+                        animationToken: animationToken,
+                        reduceMotion: reduceMotion
+                    )
+                    .tag(2)
+
+                    firstCommissionPage
+                        .tag(3)
                 }
-                .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-                .padding(.bottom, 28)
+                .tabViewStyle(.page(indexDisplayMode: .never))
+
+                bottomNavigation
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 14)
             }
-            .scrollIndicators(.hidden)
         }
         .sheet(isPresented: $isSettingsPresented) {
             SettingsView()
+        }
+        .onAppear {
+            animationToken += 1
+        }
+        .onChange(of: currentPage) {
+            animationToken += 1
+            HapticFeedback.selection()
         }
     }
 
     private var header: some View {
         HStack(spacing: 14) {
-            PlantQuestBrandLockup()
+            PlantQuestBrandLockup(width: 176)
 
             Spacer(minLength: 8)
+
+            Text("\(currentPage + 1) / \(pageCount)")
+                .font(.caption.bold().monospacedDigit())
+                .foregroundStyle(PQColor.mutedInk)
 
             Button {
                 isSettingsPresented = true
@@ -109,35 +166,46 @@ struct QuickStartView: View {
             .accessibilityLabel("打开设置")
             .accessibilityHint("调整声音、触觉、演示模式和隐私选项")
         }
-        .frame(minHeight: 72)
+        .frame(minHeight: 62)
     }
 
-    private var titleBlock: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(presentation.statusTitle)
-                .font(.headline.weight(.bold))
-                .tracking(2.2)
-                .foregroundStyle(PQColor.forest)
-                .overlay(alignment: .bottomLeading) {
-                    Capsule()
-                        .fill(PQColor.moss.opacity(0.72))
-                        .frame(width: 118, height: 3)
-                        .offset(y: 7)
+    private var firstCommissionPage: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(presentation.statusTitle)
+                        .font(.caption.weight(.bold))
+                        .tracking(2)
+                        .foregroundStyle(PQColor.terracotta)
+
+                    Text(quest.title)
+                        .font(.system(size: 39, weight: .black, design: .serif))
+                        .tracking(-0.8)
+                        .foregroundStyle(PQColor.ink)
+                        .minimumScaleFactor(0.76)
+                        .lineLimit(1)
+                        .accessibilityAddTraits(.isHeader)
+
+                    Text(quest.hook)
+                        .font(.system(.headline, design: .serif, weight: .medium))
+                        .foregroundStyle(PQColor.ink.opacity(0.88))
                 }
 
-            Text(quest.title)
-                .font(.system(size: 48, weight: .black, design: .serif))
-                .tracking(-1.1)
-                .foregroundStyle(PQColor.ink)
-                .minimumScaleFactor(0.72)
-                .lineLimit(1)
-                .accessibilityAddTraits(.isHeader)
-
-            Text(quest.hook)
-                .font(.system(.title3, design: .serif, weight: .medium))
-                .foregroundStyle(PQColor.ink.opacity(0.88))
+                caseComposition
+                    .padding(.top, 14)
+                investigatorStamp
+                    .padding(.top, 16)
+                privacyNote
+                    .padding(.top, 12)
+                    .frame(maxWidth: .infinity)
+            }
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 14)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .scrollIndicators(.hidden)
     }
 
     private var caseComposition: some View {
@@ -146,7 +214,7 @@ struct QuickStartView: View {
                 .resizable()
                 .scaledToFill()
                 .frame(maxWidth: .infinity)
-                .frame(height: 318)
+                .frame(height: 246)
                 .clipShape(
                     UnevenRoundedRectangle(
                         topLeadingRadius: 42,
@@ -173,7 +241,7 @@ struct QuickStartView: View {
                 summary: presentation.evidenceSummary,
                 isCompleted: presentation.hasCompletedQuest
             )
-            .frame(width: 226)
+            .frame(width: 218)
             .rotationEffect(.degrees(-2.2))
             .offset(x: 2, y: 14)
 
@@ -185,7 +253,7 @@ struct QuickStartView: View {
             .padding(.trailing, 12)
             .offset(y: 20)
         }
-        .frame(height: 342)
+        .frame(height: 270)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(quest.title)，\(presentation.evidenceSummary)")
     }
@@ -236,28 +304,48 @@ struct QuickStartView: View {
         )
     }
 
-    private var acceptButton: some View {
-        Button {
-            appState.accept(quest.id)
-            HapticFeedback.investigationCompleted()
-            onComplete()
-        } label: {
-            HStack(spacing: 12) {
-                Text(presentation.actionTitle)
-                    .font(.title3.weight(.bold))
-                    .tracking(1.6)
-                Spacer()
-                Image(systemName: "arrow.right.circle.fill")
-                    .font(.title2)
+    private var bottomNavigation: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 7) {
+                ForEach(0..<pageCount, id: \.self) { index in
+                    Capsule()
+                        .fill(index == currentPage ? PQColor.forest : PQColor.forest.opacity(0.16))
+                        .frame(width: index == currentPage ? 28 : 8, height: 7)
+                        .animation(
+                            reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.82),
+                            value: currentPage
+                        )
+                }
             }
-            .padding(.horizontal, 22)
+
+            Button {
+                if currentPage < pageCount - 1 {
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.86)) {
+                        currentPage += 1
+                    }
+                } else {
+                    appState.accept(quest.id)
+                    HapticFeedback.investigationCompleted()
+                    onComplete()
+                }
+            } label: {
+                HStack(spacing: 12) {
+                    Text(currentPage == pageCount - 1 ? presentation.actionTitle : "继续了解")
+                        .font(.headline.weight(.bold))
+                        .tracking(1.2)
+                    Spacer()
+                    Image(systemName: currentPage == pageCount - 1 ? "checkmark.circle.fill" : "arrow.right.circle.fill")
+                        .font(.title2)
+                }
+                .padding(.horizontal, 22)
+            }
+            .buttonStyle(CommissionButtonStyle())
+            .accessibilityHint(
+                currentPage == pageCount - 1
+                    ? "接受\(quest.title)并进入自然调查局"
+                    : "前往第 \(currentPage + 2) 页介绍"
+            )
         }
-        .buttonStyle(CommissionButtonStyle())
-        .accessibilityHint(
-            presentation.hasCompletedQuest
-                ? "进入自然调查局首页"
-                : "接受叶缘失踪案并进入自然调查局"
-        )
     }
 
     private var privacyNote: some View {
@@ -268,6 +356,109 @@ struct QuickStartView: View {
         .font(.caption.weight(.semibold))
         .foregroundStyle(PQColor.forest.opacity(0.76))
         .multilineTextAlignment(.center)
+    }
+}
+
+private struct StoryPoint: Identifiable {
+    let id = UUID()
+    let symbol: String
+    let text: String
+}
+
+private struct OnboardingStoryPage: View {
+    let eyebrow: String
+    let title: String
+    let description: String
+    let symbol: String
+    let accent: Color
+    let points: [StoryPoint]
+    let isActive: Bool
+    let animationToken: Int
+    let reduceMotion: Bool
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                Spacer(minLength: 12)
+
+                ZStack {
+                    Circle()
+                        .fill(accent.opacity(0.10))
+                        .frame(width: 244, height: 244)
+
+                    Circle()
+                        .stroke(accent.opacity(0.22), lineWidth: 1.5)
+                        .frame(width: 194, height: 194)
+
+                    Image(systemName: symbol)
+                        .font(.system(size: 82, weight: .medium))
+                        .foregroundStyle(accent)
+                        .symbolRenderingMode(.hierarchical)
+                        .scaleEffect(isActive ? 1 : 0.78)
+                        .rotationEffect(.degrees(isActive || reduceMotion ? 0 : -7))
+                }
+                .frame(maxWidth: .infinity)
+                .offset(y: isActive ? 0 : 20)
+                .opacity(isActive ? 1 : 0.35)
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(eyebrow)
+                        .font(.caption.bold())
+                        .tracking(2)
+                        .foregroundStyle(accent)
+                    Text(title)
+                        .font(.system(size: 40, weight: .black, design: .serif))
+                        .tracking(-0.8)
+                        .foregroundStyle(PQColor.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(description)
+                        .font(.body)
+                        .foregroundStyle(PQColor.mutedInk)
+                        .lineSpacing(5)
+                }
+                .offset(y: isActive ? 0 : 18)
+                .opacity(isActive ? 1 : 0)
+
+                VStack(spacing: 10) {
+                    ForEach(Array(points.enumerated()), id: \.element.id) { index, point in
+                        HStack(spacing: 13) {
+                            Image(systemName: point.symbol)
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(accent)
+                                .frame(width: 38, height: 38)
+                                .background(accent.opacity(0.11), in: Circle())
+                            Text(point.text)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(PQColor.ink)
+                            Spacer()
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(PQColor.parchment.opacity(0.72), in: RoundedRectangle(cornerRadius: 16))
+                        .offset(x: isActive ? 0 : 28)
+                        .opacity(isActive ? 1 : 0)
+                        .animation(
+                            reduceMotion
+                                ? nil
+                                : .spring(response: 0.58, dampingFraction: 0.84)
+                                    .delay(0.10 + Double(index) * 0.08),
+                            value: animationToken
+                        )
+                    }
+                }
+            }
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 24)
+            .padding(.bottom, 24)
+        }
+        .scrollIndicators(.hidden)
+        .animation(
+            reduceMotion ? nil : .spring(response: 0.62, dampingFraction: 0.86),
+            value: animationToken
+        )
+        .accessibilityElement(children: .contain)
     }
 }
 
