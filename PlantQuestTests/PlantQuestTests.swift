@@ -50,10 +50,22 @@ struct PlantQuestTests {
 
         let state = AppState(defaults: defaults)
         let photoPaths = ["edge": "/tmp/edge.jpg"]
+        var completedSession = QuestSession(questID: quest.id)
+        completedSession.begin()
+        completedSession.stage = .reasoning
+        completedSession.selectSuspect(quest.suspects[2])
+        completedSession.setDisposition(.retained, for: quest.suspects[2].id)
+        completedSession.assess(
+            evidenceID: quest.evidence[0].id,
+            suspectID: quest.suspects[2].id,
+            as: .supports
+        )
+        completedSession.complete()
         state.recordCompletion(
             of: quest.id,
             evidenceCount: quest.evidence.count,
-            photoPaths: photoPaths
+            photoPaths: photoPaths,
+            session: completedSession
         )
         state.recordCompletion(of: quest.id, evidenceCount: quest.evidence.count)
 
@@ -65,6 +77,17 @@ struct PlantQuestTests {
         #expect(restoredState.hasCompleted(quest.id))
         #expect(restoredState.collectedEvidenceCount == quest.evidence.count)
         #expect(restoredState.evidencePhotoPaths == photoPaths)
+        #expect(
+            restoredState.completedSession(for: quest.id)?.selectedSuspectID
+                == quest.suspects[2].id
+        )
+        #expect(
+            restoredState.completedSession(for: quest.id)?.assessment(
+                evidenceID: quest.evidence[0].id,
+                suspectID: quest.suspects[2].id
+            ) == .supports
+        )
+        #expect(restoredState.completedSession(for: quest.id)?.completedAt != nil)
     }
 
     @Test func capturedPhotoIsAssociatedWithItsEvidence() {

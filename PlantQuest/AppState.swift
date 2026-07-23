@@ -10,6 +10,7 @@ final class AppState: ObservableObject {
         static let discoveredPlantIDs = "discoveredPlantIDs"
         static let discoveredPlantCount = "discoveredPlantCount"
         static let seasonalRevisitCount = "seasonalRevisitCount"
+        static let completedSessions = "completedQuestSessions"
     }
 
     private let defaults: UserDefaults
@@ -21,6 +22,7 @@ final class AppState: ObservableObject {
     @Published private(set) var discoveredPlantIDs: Set<String>
     @Published private(set) var discoveredPlantCount: Int
     @Published private(set) var seasonalRevisitCount: Int
+    @Published private(set) var completedSessions: [String: QuestSession]
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -50,6 +52,17 @@ final class AppState: ObservableObject {
             storedDiscoveredPlantIDs.count
         )
         seasonalRevisitCount = defaults.integer(forKey: Key.seasonalRevisitCount)
+        if
+            let data = defaults.data(forKey: Key.completedSessions),
+            let sessions = try? JSONDecoder().decode(
+                [String: QuestSession].self,
+                from: data
+            )
+        {
+            completedSessions = sessions
+        } else {
+            completedSessions = [:]
+        }
     }
 
     var completedQuestCount: Int {
@@ -66,6 +79,10 @@ final class AppState: ObservableObject {
 
     func hasDiscoveredPlant(_ plantID: String) -> Bool {
         discoveredPlantIDs.contains(plantID)
+    }
+
+    func completedSession(for questID: String) -> QuestSession? {
+        completedSessions[questID]
     }
 
     func activeSession(for questID: String) -> QuestSession? {
@@ -100,7 +117,8 @@ final class AppState: ObservableObject {
     func recordCompletion(
         of questID: String,
         evidenceCount: Int,
-        photoPaths: [String: String] = [:]
+        photoPaths: [String: String] = [:],
+        session: QuestSession? = nil
     ) {
         acceptedQuestIDs.insert(questID)
         let isNewCompletion = completedQuestIDs.insert(questID).inserted
@@ -115,6 +133,9 @@ final class AppState: ObservableObject {
             }
         }
         evidencePhotoPaths.merge(photoPaths) { _, new in new }
+        if let session {
+            completedSessions[questID] = session
+        }
         persist()
     }
 
@@ -126,6 +147,9 @@ final class AppState: ObservableObject {
         defaults.set(Array(discoveredPlantIDs).sorted(), forKey: Key.discoveredPlantIDs)
         defaults.set(discoveredPlantCount, forKey: Key.discoveredPlantCount)
         defaults.set(seasonalRevisitCount, forKey: Key.seasonalRevisitCount)
+        if let data = try? JSONEncoder().encode(completedSessions) {
+            defaults.set(data, forKey: Key.completedSessions)
+        }
     }
 
     private func activeSessionKey(for questID: String) -> String {

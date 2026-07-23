@@ -76,7 +76,8 @@ struct HomeView: View {
                     appState.recordCompletion(
                         of: selectedQuest.id,
                         evidenceCount: selectedQuest.evidence.count,
-                        photoPaths: completedSession.evidencePhotoPaths
+                        photoPaths: completedSession.evidencePhotoPaths,
+                        session: completedSession
                     )
                 }
             }

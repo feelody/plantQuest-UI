@@ -62,6 +62,7 @@ private struct JournalView: View {
                         ) { quest in
                             CompletedCaseCard(
                                 quest: quest,
+                                session: appState.completedSession(for: quest.id),
                                 photoPaths: appState.evidencePhotoPaths
                             )
                         }
@@ -130,6 +131,7 @@ private struct JournalView: View {
 
 private struct CompletedCaseCard: View {
     let quest: Quest
+    let session: QuestSession?
     let photoPaths: [String: String]
 
     var body: some View {
@@ -140,7 +142,7 @@ private struct CompletedCaseCard: View {
                     Text(quest.title)
                         .font(.title3.bold())
                         .foregroundStyle(PQColor.ink)
-                    Text("\(recommendedConclusion) · \(quest.confidence)")
+                    Text("\(recordedConclusion) · \(quest.confidence)")
                         .font(.caption)
                         .foregroundStyle(PQColor.mutedInk)
                 }
@@ -149,6 +151,21 @@ private struct CompletedCaseCard: View {
                     .font(.title2)
                     .foregroundStyle(PQColor.terracotta)
             }
+
+            HStack(spacing: PQSpacing.md) {
+                Label(quest.location, systemImage: "mappin.and.ellipse")
+                if let completedAt = session?.completedAt {
+                    Label(
+                        completedAt.formatted(
+                            date: .abbreviated,
+                            time: .shortened
+                        ),
+                        systemImage: "calendar"
+                    )
+                }
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(PQColor.moss)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -164,21 +181,89 @@ private struct CompletedCaseCard: View {
 
             HStack(spacing: 6) {
                 Image(systemName: "link")
-                Text("\(quest.evidence.count) 条观察组成了一条可解释的证据链")
+                Text("\(recordedJudgementCount) 条判断组成了一条可解释的证据链")
             }
             .font(.caption.weight(.semibold))
             .foregroundStyle(PQColor.forest)
+
+            if let selectedSuspectID = session?.selectedSuspectID {
+                VStack(alignment: .leading, spacing: 7) {
+                    ForEach(quest.evidence) { evidence in
+                        HStack(spacing: 8) {
+                            Image(systemName: relation(for: evidence.id, suspectID: selectedSuspectID).symbol)
+                                .foregroundStyle(relation(for: evidence.id, suspectID: selectedSuspectID).color)
+                                .frame(width: 18)
+                            Text(evidence.finding)
+                                .font(.caption)
+                                .foregroundStyle(PQColor.ink)
+                                .lineLimit(2)
+                            Spacer(minLength: 4)
+                            Text(relation(for: evidence.id, suspectID: selectedSuspectID).title)
+                                .font(.caption2.bold())
+                                .foregroundStyle(relation(for: evidence.id, suspectID: selectedSuspectID).color)
+                        }
+                    }
+                }
+                .padding(12)
+                .background(PQColor.paper.opacity(0.46), in: RoundedRectangle(cornerRadius: 16))
+            }
         }
         .paperCard()
     }
 
-    private var recommendedConclusion: String {
-        guard
-            let suspect = quest.suspects.first(where: { $0.id == quest.recommendedSuspectID })
-        else {
+    private var recordedConclusion: String {
+        let suspectID = session?.selectedSuspectID ?? quest.recommendedSuspectID
+        guard let suspect = quest.suspects.first(where: { $0.id == suspectID }) else {
             return "调查结论已归档"
         }
         return "结论：\(suspect.name)"
+    }
+
+    private var recordedJudgementCount: Int {
+        session?.evidenceJudgements.count ?? quest.evidence.count
+    }
+
+    private func relation(
+        for evidenceID: String,
+        suspectID: String
+    ) -> EvidenceRelationPresentation {
+        EvidenceRelationPresentation(
+            relation: session?.assessment(
+                evidenceID: evidenceID,
+                suspectID: suspectID
+            )
+        )
+    }
+}
+
+private struct EvidenceRelationPresentation {
+    let relation: EvidenceRelation?
+
+    var title: String {
+        switch relation {
+        case .supports: "支持"
+        case .conflicts: "冲突"
+        case .uncertain: "待确认"
+        case nil: "未记录"
+        }
+    }
+
+    var symbol: String {
+        switch relation {
+        case .supports: "checkmark.circle.fill"
+        case .conflicts: "minus.circle.fill"
+        case .uncertain: "questionmark.circle.fill"
+        case nil: "circle.dashed"
+        }
+    }
+
+    var color: Color {
+        switch relation {
+        case .supports: PQColor.forest
+        case .conflicts: PQColor.terracotta
+        case .uncertain: PQColor.moss
+        case nil: PQColor.mutedInk
+        }
     }
 }
 
