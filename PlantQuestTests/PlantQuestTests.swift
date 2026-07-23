@@ -288,6 +288,8 @@ struct PlantQuestTests {
             #expect(!plant.habitat.isEmpty)
             #expect(!plant.comparison.isEmpty)
             #expect(!plant.observationTip.isEmpty)
+            #expect(!plant.imageName.isEmpty)
+            #expect(UIImage(named: plant.imageName) != nil)
             #expect(!plant.relatedQuestIDs.isEmpty)
 
             for questID in plant.relatedQuestIDs {

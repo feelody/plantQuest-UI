@@ -284,6 +284,7 @@ enum SampleContent {
             comparison: "容易与朴树混淆，可比较叶基和叶脉。",
             observationTip: "先看叶基左右是否对称，再沿叶缘数一段锯齿。",
             symbol: "leaf.fill",
+            imageName: "PlantChineseElm",
             relatedQuestIDs: ["case-leaf-edge"]
         ),
         PlantProfile(
@@ -303,6 +304,7 @@ enum SampleContent {
             comparison: "可与枫树比较叶序；悬铃木通常互生。",
             observationTip: "不用抬头太久，先找地面落叶，再核对树皮。",
             symbol: "tree.fill",
+            imageName: "PlantPlaneTree",
             relatedQuestIDs: ["case-leaf-edge"]
         ),
         PlantProfile(
@@ -322,6 +324,7 @@ enum SampleContent {
             comparison: "幼叶裂刻深浅不同，但二歧叶脉始终很有辨识度。",
             observationTip: "逆光观察叶脉，寻找一次次分叉而非网状连接。",
             symbol: "fan.fill",
+            imageName: "PlantGinkgo",
             relatedQuestIDs: ["case-early-spring"]
         ),
         PlantProfile(
@@ -341,6 +344,7 @@ enum SampleContent {
             comparison: "与广玉兰相比，玉兰多落叶且花期更早。",
             observationTip: "冬末到早春重点记录芽鳞松开程度，不触碰花芽。",
             symbol: "camera.macro",
+            imageName: "SpringBudBaseline",
             relatedQuestIDs: ["case-early-spring"]
         ),
         PlantProfile(
@@ -360,6 +364,7 @@ enum SampleContent {
             comparison: "可与桂花比较叶序和叶缘；香樟多互生且近全缘。",
             observationTip: "从叶柄向上找三条明显叶脉，这是重要线索。",
             symbol: "leaf.fill",
+            imageName: "PlantCamphor",
             relatedQuestIDs: ["case-lookalike-leaves"]
         ),
         PlantProfile(
@@ -379,6 +384,7 @@ enum SampleContent {
             comparison: "与女贞均可对生，需继续比较叶缘和花果。",
             observationTip: "沿枝条确认两片叶是否成对出现，不要只看单叶。",
             symbol: "camera.macro",
+            imageName: "PlantOsmanthus",
             relatedQuestIDs: ["case-lookalike-leaves"]
         ),
         PlantProfile(
@@ -398,6 +404,7 @@ enum SampleContent {
             comparison: "与桂花比较时重点观察叶缘是否具有细锯齿。",
             observationTip: "同时找一段枝条和果序，单片落叶不足以判断。",
             symbol: "tree.fill",
+            imageName: "PlantPrivet",
             relatedQuestIDs: ["case-lookalike-leaves"]
         ),
         PlantProfile(
@@ -417,6 +424,7 @@ enum SampleContent {
             comparison: "与常绿小叶树种相比，枇杷叶更大、更厚，叶脉凹凸明显。",
             observationTip: "观察叶背颜色和绒毛时只看不摘，避免损伤植物。",
             symbol: "leaf.fill",
+            imageName: "PlantLoquat",
             relatedQuestIDs: ["case-lookalike-leaves"]
         )
     ]

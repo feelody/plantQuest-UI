@@ -259,16 +259,10 @@ private struct PlantLibraryView: View {
                                 selectedPlant = plant
                             } label: {
                                 HStack(spacing: PQSpacing.md) {
-                                    ZStack {
-                                        RoundedRectangle(cornerRadius: 18)
-                                            .fill(PQColor.sprout.opacity(isUnlocked ? 0.28 : 0.10))
-                                        Image(systemName: isUnlocked ? plant.symbol : "lock.fill")
-                                            .font(.system(size: 32, weight: .semibold))
-                                            .foregroundStyle(
-                                                isUnlocked ? PQColor.forest : PQColor.mutedInk.opacity(0.46)
-                                            )
-                                    }
-                                    .frame(width: 82, height: 82)
+                                    PlantArchiveThumbnail(
+                                        plant: plant,
+                                        isUnlocked: isUnlocked
+                                    )
 
                                     VStack(alignment: .leading, spacing: 4) {
                                         HStack {
@@ -320,6 +314,50 @@ private struct PlantLibraryView: View {
     }
 }
 
+private struct PlantArchiveThumbnail: View {
+    let plant: PlantProfile
+    let isUnlocked: Bool
+
+    var body: some View {
+        ZStack {
+            Image(plant.imageName)
+                .resizable()
+                .scaledToFill()
+                .saturation(isUnlocked ? 1 : 0.12)
+                .blur(radius: isUnlocked ? 0 : 7)
+
+            if isUnlocked {
+                LinearGradient(
+                    colors: [.clear, PQColor.ink.opacity(0.36)],
+                    startPoint: .center,
+                    endPoint: .bottom
+                )
+                Image(systemName: plant.symbol)
+                    .font(.caption.bold())
+                    .foregroundStyle(.white)
+                    .padding(7)
+                    .background(PQColor.forest.opacity(0.78), in: Circle())
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .padding(7)
+            } else {
+                PQColor.ink.opacity(0.18)
+                Image(systemName: "lock.fill")
+                    .font(.headline)
+                    .foregroundStyle(PQColor.ink)
+                    .frame(width: 42, height: 42)
+                    .background(PQColor.parchment.opacity(0.92), in: Circle())
+            }
+        }
+        .frame(width: 88, height: 88)
+        .clipShape(RoundedRectangle(cornerRadius: 19))
+        .overlay {
+            RoundedRectangle(cornerRadius: 19)
+                .stroke(.white.opacity(isUnlocked ? 0.34 : 0.15), lineWidth: 1)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 private struct PlantDetailView: View {
     let plant: PlantProfile
     let evidencePhotoPaths: [String: String]
@@ -333,25 +371,47 @@ private struct PlantDetailView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: PQSpacing.lg) {
-                        HStack(spacing: 18) {
-                            Image(systemName: plant.symbol)
-                                .font(.system(size: 42, weight: .semibold))
-                                .foregroundStyle(PQColor.forest)
-                                .frame(width: 92, height: 92)
-                                .background(PQColor.sprout.opacity(0.22), in: RoundedRectangle(cornerRadius: 24))
+                        ZStack(alignment: .bottomLeading) {
+                            Image(plant.imageName)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 292)
+                                .clipped()
+
+                            LinearGradient(
+                                colors: [.clear, PQColor.ink.opacity(0.82)],
+                                startPoint: .center,
+                                endPoint: .bottom
+                            )
 
                             VStack(alignment: .leading, spacing: 5) {
+                                Text("FIELD SPECIMEN")
+                                    .font(.caption2.bold())
+                                    .tracking(1.4)
+                                    .foregroundStyle(PQColor.sunlight)
                                 Text(plant.name)
                                     .font(.system(.largeTitle, design: .serif, weight: .bold))
-                                    .foregroundStyle(PQColor.ink)
+                                    .foregroundStyle(.white)
                                 Text(plant.scientificName)
                                     .font(.subheadline.italic())
-                                    .foregroundStyle(PQColor.moss)
-                                Text(plant.summary)
-                                    .font(.subheadline)
-                                    .foregroundStyle(PQColor.mutedInk)
+                                    .foregroundStyle(.white.opacity(0.84))
                             }
+                            .padding(PQSpacing.lg)
                         }
+                        .clipShape(RoundedRectangle(cornerRadius: 30))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 30)
+                                .stroke(.white.opacity(0.22), lineWidth: 1)
+                        }
+                        .shadow(color: PQColor.ink.opacity(0.14), radius: 18, y: 10)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel("\(plant.name)，\(plant.scientificName)")
+
+                        Text(plant.summary)
+                            .font(.headline)
+                            .foregroundStyle(PQColor.forest)
+                            .padding(.horizontal, 2)
 
                         PlantTraitGrid(plant: plant)
                         PlantObservationGallery(

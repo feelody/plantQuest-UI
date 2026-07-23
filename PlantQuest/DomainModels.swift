@@ -93,6 +93,7 @@ struct PlantProfile: Identifiable, Hashable, Codable {
     let comparison: String
     let observationTip: String
     let symbol: String
+    let imageName: String
     let relatedQuestIDs: [String]
 }
 
