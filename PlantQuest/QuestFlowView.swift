@@ -19,7 +19,9 @@ struct QuestFlowView: View {
     @State private var investigationMode: InvestigationMode = .demo
     @State private var isARAreaLocked = false
     @State private var arResetToken = 0
+    @State private var arRecoveryToken = 0
     @State private var arGuidance = "缓慢移动镜头，轻点植物附近的地面。"
+    @State private var arTrackingIssue: ARTrackingIssue?
     @State private var captureRequestToken = 0
     @State private var isCapturing = false
     @State private var showCameraDenied = false
@@ -284,7 +286,9 @@ struct QuestFlowView: View {
                 ARInvestigationView(
                     isAreaLocked: $isARAreaLocked,
                     guidance: $arGuidance,
+                    trackingIssue: $arTrackingIssue,
                     resetToken: arResetToken,
+                    recoveryToken: arRecoveryToken,
                     captureRequestToken: captureRequestToken,
                     activeEvidenceIndex: session.evidenceIndex,
                     onCapture: { image in
@@ -314,6 +318,7 @@ struct QuestFlowView: View {
                     total: quest.evidence.count,
                     isLiveAR: investigationMode == .augmentedReality,
                     onReset: {
+                        arTrackingIssue = nil
                         arResetToken += 1
                     },
                     onClose: { showExitConfirmation = true }
@@ -337,6 +342,26 @@ struct QuestFlowView: View {
                 Spacer()
 
                 VStack(spacing: PQSpacing.md) {
+                    if investigationMode == .augmentedReality, let arTrackingIssue {
+                        ARRecoveryPanel(
+                            issue: arTrackingIssue,
+                            onRecover: {
+                                self.arTrackingIssue = nil
+                                arRecoveryToken += 1
+                            },
+                            onRelocate: {
+                                self.arTrackingIssue = nil
+                                arResetToken += 1
+                            },
+                            onUseDemo: {
+                                self.arTrackingIssue = nil
+                                investigationMode = .demo
+                                isARAreaLocked = false
+                            }
+                        )
+                        .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    }
+
                     VStack(spacing: 6) {
                         Text(
                             investigationMode == .augmentedReality && !isARAreaLocked
@@ -376,10 +401,12 @@ struct QuestFlowView: View {
                     .buttonStyle(PrimaryActionButtonStyle())
                     .disabled(
                         isCapturing
+                            || arTrackingIssue != nil
                             || (investigationMode == .augmentedReality && !isARAreaLocked)
                     )
                     .opacity(
                         isCapturing
+                            || arTrackingIssue != nil
                             || (investigationMode == .augmentedReality && !isARAreaLocked)
                             ? 0.48
                             : 1
@@ -807,6 +834,7 @@ struct QuestFlowView: View {
                 return
             }
             investigationMode = mode
+            arTrackingIssue = nil
             session.enterInvestigation()
         }
     }
@@ -858,6 +886,82 @@ struct QuestFlowView: View {
         HapticFeedback.evidenceFound()
         self.pendingTraceEvidenceID = nil
         pendingTracePhotoPath = nil
+    }
+}
+
+private struct ARRecoveryPanel: View {
+    let issue: ARTrackingIssue
+    let onRecover: () -> Void
+    let onRelocate: () -> Void
+    let onUseDemo: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(alignment: .top, spacing: 11) {
+                Image(systemName: issue.symbol)
+                    .font(.title3)
+                    .foregroundStyle(PQColor.terracotta)
+                    .frame(width: 38, height: 38)
+                    .background(PQColor.terracotta.opacity(0.10), in: Circle())
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(issue.title)
+                        .font(.headline)
+                        .foregroundStyle(PQColor.ink)
+                    Text(issue.message)
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+                Spacer()
+            }
+
+            HStack(spacing: 8) {
+                RecoveryActionButton(
+                    title: "尝试恢复",
+                    symbol: "arrow.clockwise",
+                    action: onRecover
+                )
+                RecoveryActionButton(
+                    title: "重新定位",
+                    symbol: "scope",
+                    action: onRelocate
+                )
+                RecoveryActionButton(
+                    title: "预置现场",
+                    symbol: "play.rectangle.fill",
+                    action: onUseDemo
+                )
+            }
+        }
+        .padding(13)
+        .background(PQColor.fieldPaper.opacity(0.96), in: RoundedRectangle(cornerRadius: 18))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(PQColor.terracotta.opacity(0.20), lineWidth: 1)
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
+private struct RecoveryActionButton: View {
+    let title: String
+    let symbol: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                Image(systemName: symbol)
+                    .font(.headline)
+                Text(title)
+                    .font(.caption2.bold())
+                    .lineLimit(1)
+            }
+            .foregroundStyle(PQColor.forest)
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: 52)
+            .background(PQColor.sprout.opacity(0.14), in: RoundedRectangle(cornerRadius: 13))
+        }
+        .buttonStyle(.plain)
     }
 }
 

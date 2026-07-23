@@ -2,10 +2,60 @@ import ARKit
 import RealityKit
 import SwiftUI
 
+enum ARTrackingIssue: String, CaseIterable, Equatable {
+    case lowLight
+    case excessiveMotion
+    case insufficientFeatures
+    case relocalizing
+    case interrupted
+    case unavailable
+
+    var title: String {
+        switch self {
+        case .lowLight: "现场光线不足"
+        case .excessiveMotion: "移动速度过快"
+        case .insufficientFeatures: "环境纹理太少"
+        case .relocalizing: "正在寻找原调查区域"
+        case .interrupted: "AR 调查已中断"
+        case .unavailable: "暂时无法空间追踪"
+        }
+    }
+
+    var message: String {
+        switch self {
+        case .lowLight:
+            "换到光线更充足的位置，避免照片模糊。"
+        case .excessiveMotion:
+            "慢一点移动，让调查区域保持稳定。"
+        case .insufficientFeatures:
+            "对准地面、树皮或纹理更清晰的区域。"
+        case .relocalizing:
+            "回到刚才的位置，或重新选择调查区域。"
+        case .interrupted:
+            "回到 App 后可以尝试恢复，也可以重新定位。"
+        case .unavailable:
+            "你仍可重新定位，或切换到预置现场完成案件。"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .lowLight: "sun.min.fill"
+        case .excessiveMotion: "figure.walk.motion"
+        case .insufficientFeatures: "viewfinder"
+        case .relocalizing: "location.magnifyingglass"
+        case .interrupted: "pause.circle.fill"
+        case .unavailable: "exclamationmark.triangle.fill"
+        }
+    }
+}
+
 struct ARInvestigationView: UIViewRepresentable {
     @Binding var isAreaLocked: Bool
     @Binding var guidance: String
+    @Binding var trackingIssue: ARTrackingIssue?
     let resetToken: Int
+    let recoveryToken: Int
     let captureRequestToken: Int
     let activeEvidenceIndex: Int
     let onCapture: (UIImage) -> Void
@@ -55,9 +105,14 @@ struct ARInvestigationView: UIViewRepresentable {
         context.coordinator.parent = self
         context.coordinator.captureIfRequested(token: captureRequestToken)
         context.coordinator.updateActiveClue(index: activeEvidenceIndex)
-        guard resetToken != context.coordinator.appliedResetToken else { return }
-        context.coordinator.appliedResetToken = resetToken
-        context.coordinator.resetInvestigation()
+        if recoveryToken != context.coordinator.appliedRecoveryToken {
+            context.coordinator.appliedRecoveryToken = recoveryToken
+            context.coordinator.resumeTracking()
+        }
+        if resetToken != context.coordinator.appliedResetToken {
+            context.coordinator.appliedResetToken = resetToken
+            context.coordinator.resetInvestigation()
+        }
     }
 
     static func dismantleUIView(_ view: ARView, coordinator: Coordinator) {
@@ -68,11 +123,14 @@ struct ARInvestigationView: UIViewRepresentable {
         var parent: ARInvestigationView
         weak var arView: ARView?
         var appliedResetToken: Int
+        var appliedRecoveryToken: Int
         var appliedCaptureToken: Int
+        private var lastLightCheck = Date.distantPast
 
         init(parent: ARInvestigationView) {
             self.parent = parent
             appliedResetToken = parent.resetToken
+            appliedRecoveryToken = parent.recoveryToken
             appliedCaptureToken = parent.captureRequestToken
         }
 
@@ -100,7 +158,18 @@ struct ARInvestigationView: UIViewRepresentable {
             DispatchQueue.main.async {
                 self.parent.isAreaLocked = true
                 self.parent.guidance = "调查区域已锁定。现在按提示寻找证据。"
+                self.parent.trackingIssue = nil
             }
+        }
+
+        func resumeTracking() {
+            guard let arView else { return }
+            let configuration = ARWorldTrackingConfiguration()
+            configuration.planeDetection = [.horizontal, .vertical]
+            configuration.environmentTexturing = .automatic
+            arView.session.run(configuration)
+            updateIssue(nil)
+            updateGuidance("正在尝试恢复追踪，请缓慢移动镜头。")
         }
 
         func resetInvestigation() {
@@ -114,6 +183,7 @@ struct ARInvestigationView: UIViewRepresentable {
 
             DispatchQueue.main.async {
                 self.parent.isAreaLocked = false
+                self.parent.trackingIssue = nil
                 self.parent.guidance = "缓慢移动镜头，轻点植物附近的地面。"
             }
         }
@@ -132,38 +202,66 @@ struct ARInvestigationView: UIViewRepresentable {
         func session(_ session: ARSession, cameraDidChangeTrackingState camera: ARCamera) {
             switch camera.trackingState {
             case .normal:
+                updateIssue(nil)
                 if !parent.isAreaLocked {
                     updateGuidance("追踪稳定。轻点植物附近的地面，锁定调查区域。")
                 }
             case .notAvailable:
-                updateGuidance("暂时无法追踪。你可以重新定位或改用预置现场。")
+                updateIssue(.unavailable)
             case .limited(let reason):
                 switch reason {
                 case .excessiveMotion:
-                    updateGuidance("慢一点移动，让调查区域保持稳定。")
+                    updateIssue(.excessiveMotion)
                 case .insufficientFeatures:
-                    updateGuidance("对准纹理更清晰、光线更充足的区域。")
+                    updateIssue(.insufficientFeatures)
                 case .initializing:
+                    updateIssue(nil)
                     updateGuidance("正在理解现场，请缓慢移动镜头。")
                 case .relocalizing:
-                    updateGuidance("正在恢复调查区域，请回到刚才的位置。")
+                    updateIssue(.relocalizing)
                 @unknown default:
                     updateGuidance("正在恢复空间追踪。")
                 }
             }
         }
 
+        func session(_ session: ARSession, didUpdate frame: ARFrame) {
+            guard Date().timeIntervalSince(lastLightCheck) > 1 else { return }
+            lastLightCheck = .now
+            guard case .normal = frame.camera.trackingState else { return }
+            guard let intensity = frame.lightEstimate?.ambientIntensity else { return }
+
+            if intensity < 260 {
+                updateIssue(.lowLight)
+            } else if intensity > 380, parent.trackingIssue == .lowLight {
+                updateIssue(nil)
+            }
+        }
+
         func sessionWasInterrupted(_ session: ARSession) {
-            updateGuidance("调查暂时中断。回到 App 后可尝试恢复。")
+            updateIssue(.interrupted)
         }
 
         func sessionInterruptionEnded(_ session: ARSession) {
-            updateGuidance("请重新确认调查区域是否稳定。")
+            updateIssue(.relocalizing)
+        }
+
+        func session(_ session: ARSession, didFailWithError error: Error) {
+            updateIssue(.unavailable)
         }
 
         private func updateGuidance(_ text: String) {
             DispatchQueue.main.async {
                 self.parent.guidance = text
+            }
+        }
+
+        private func updateIssue(_ issue: ARTrackingIssue?) {
+            DispatchQueue.main.async {
+                self.parent.trackingIssue = issue
+                if let issue {
+                    self.parent.guidance = issue.message
+                }
             }
         }
 

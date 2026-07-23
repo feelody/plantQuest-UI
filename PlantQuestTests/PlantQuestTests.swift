@@ -306,4 +306,24 @@ struct PlantQuestTests {
             }
         )
     }
+
+    @Test func everyARTrackingFailureHasActionableCopy() {
+        #expect(ARTrackingIssue.allCases.count == 6)
+        #expect(Set(ARTrackingIssue.allCases.map(\.title)).count == ARTrackingIssue.allCases.count)
+
+        for issue in ARTrackingIssue.allCases {
+            #expect(!issue.title.isEmpty)
+            #expect(!issue.message.isEmpty)
+            #expect(!issue.symbol.isEmpty)
+            #expect(
+                issue.message.contains("位置")
+                    || issue.message.contains("区域")
+                    || issue.message.contains("移动")
+                    || issue.message.contains("光线")
+                    || issue.message.contains("纹理")
+                    || issue.message.contains("预置")
+                    || issue.message.contains("恢复")
+            )
+        }
+    }
 }
