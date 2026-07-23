@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+import UIKit
 @testable import PlantQuest
 
 struct PlantQuestTests {
@@ -324,6 +325,46 @@ struct PlantQuestTests {
                     || issue.message.contains("预置")
                     || issue.message.contains("恢复")
             )
+        }
+    }
+
+    @Test func photoQualityAnalysisFlagsExposureAndAcceptsDetailedImages() {
+        let dark = solidImage(color: .black)
+        let bright = solidImage(color: .white)
+        let detailed = checkerboardImage()
+
+        #expect(
+            EvidencePhotoQualityAnalyzer.analyze(dark).issues.contains(.tooDark)
+        )
+        #expect(
+            EvidencePhotoQualityAnalyzer.analyze(bright).issues.contains(.tooBright)
+        )
+        #expect(EvidencePhotoQualityAnalyzer.analyze(detailed).isGoodEnough)
+    }
+
+    private func solidImage(color: UIColor) -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: 96, height: 96)).image { context in
+            color.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 96, height: 96))
+        }
+    }
+
+    private func checkerboardImage() -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: 96, height: 96)).image { context in
+            for row in 0..<8 {
+                for column in 0..<8 {
+                    let isLight = (row + column).isMultiple(of: 2)
+                    (isLight ? UIColor.systemGreen : UIColor.brown).setFill()
+                    context.fill(
+                        CGRect(
+                            x: column * 12,
+                            y: row * 12,
+                            width: 12,
+                            height: 12
+                        )
+                    )
+                }
+            }
         }
     }
 }

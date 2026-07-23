@@ -1,6 +1,13 @@
 import SwiftUI
 import UIKit
 
+private struct PendingPhotoReview: Identifiable {
+    let id = UUID()
+    let image: UIImage
+    let evidenceID: String
+    let quality: EvidencePhotoQuality
+}
+
 struct QuestFlowView: View {
     private enum InvestigationMode {
         case demo
@@ -28,6 +35,7 @@ struct QuestFlowView: View {
     @State private var isCapturing = false
     @State private var showCameraDenied = false
     @State private var captureError: String?
+    @State private var pendingPhotoReview: PendingPhotoReview?
     @State private var showTraceComparison = false
     @State private var pendingTraceEvidenceID: String?
     @State private var pendingTracePhotoPath: String?
@@ -99,6 +107,28 @@ struct QuestFlowView: View {
             TraceComparisonView(photoPath: pendingTracePhotoPath) {
                 finishTraceComparison()
             }
+        }
+        .sheet(item: $pendingPhotoReview) { review in
+            PhotoQualityReviewView(
+                image: review.image,
+                quality: review.quality,
+                onRetake: {
+                    pendingPhotoReview = nil
+                },
+                onUsePhoto: {
+                    pendingPhotoReview = nil
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(280))
+                        guard
+                            let evidence = quest.evidence.first(
+                                where: { $0.id == review.evidenceID }
+                            )
+                        else { return }
+                        persistCapturedImage(review.image, for: evidence)
+                    }
+                }
+            )
+            .interactiveDismissDisabled()
         }
         .onAppear {
             if let savedSession = appState.activeSession(for: quest.id) {
@@ -303,7 +333,7 @@ struct QuestFlowView: View {
                     captureRequestToken: captureRequestToken,
                     activeEvidenceIndex: session.evidenceIndex,
                     onCapture: { image in
-                        saveCapturedImage(image, for: evidence)
+                        reviewCapturedImage(image, for: evidence)
                     }
                 )
                 .ignoresSafeArea()
@@ -311,7 +341,7 @@ struct QuestFlowView: View {
                 CameraEvidenceCaptureView(
                     captureRequestToken: captureRequestToken,
                     onCapture: { image in
-                        saveCapturedImage(image, for: evidence)
+                        reviewCapturedImage(image, for: evidence)
                     },
                     onFailure: { message in
                         isCapturing = false
@@ -865,9 +895,23 @@ struct QuestFlowView: View {
         }
     }
 
-    private func saveCapturedImage(_ image: UIImage, for evidence: Evidence) {
+    private func reviewCapturedImage(_ image: UIImage, for evidence: Evidence) {
+        AudioFeedback.play(.cameraShutter)
+        isCapturing = false
+        let quality = EvidencePhotoQualityAnalyzer.analyze(image)
+        guard quality.isGoodEnough else {
+            pendingPhotoReview = PendingPhotoReview(
+                image: image,
+                evidenceID: evidence.id,
+                quality: quality
+            )
+            return
+        }
+        persistCapturedImage(image, for: evidence)
+    }
+
+    private func persistCapturedImage(_ image: UIImage, for evidence: Evidence) {
         do {
-            AudioFeedback.play(.cameraShutter)
             let path = try EvidencePhotoStore.save(
                 image,
                 questID: quest.id,
@@ -913,6 +957,97 @@ struct QuestFlowView: View {
         HapticFeedback.evidenceFound()
         self.pendingTraceEvidenceID = nil
         pendingTracePhotoPath = nil
+    }
+}
+
+private struct PhotoQualityReviewView: View {
+    let image: UIImage
+    let quality: EvidencePhotoQuality
+    let onRetake: () -> Void
+    let onUsePhoto: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                PaperBackground()
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: PQSpacing.lg) {
+                        VStack(alignment: .leading, spacing: PQSpacing.xs) {
+                            SectionEyebrow(text: "证据复核")
+                            Text("再确认一下照片")
+                                .font(.system(.largeTitle, design: .serif, weight: .bold))
+                                .foregroundStyle(PQColor.ink)
+                            Text("好证据要让别人也能看清你观察到的细节。")
+                                .font(.subheadline)
+                                .foregroundStyle(PQColor.mutedInk)
+                        }
+
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 250)
+                            .clipShape(RoundedRectangle(cornerRadius: 26))
+                            .overlay(alignment: .topTrailing) {
+                                Label("仅在本机分析", systemImage: "lock.fill")
+                                    .font(.caption.bold())
+                                    .foregroundStyle(PQColor.forest)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 7)
+                                    .background(PQColor.parchment, in: Capsule())
+                                    .padding(12)
+                            }
+
+                        VStack(alignment: .leading, spacing: PQSpacing.sm) {
+                            ForEach(quality.issues) { issue in
+                                HStack(alignment: .top, spacing: 12) {
+                                    Image(systemName: issue.symbol)
+                                        .font(.title3)
+                                        .foregroundStyle(PQColor.terracotta)
+                                        .frame(width: 28)
+
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(issue.title)
+                                            .font(.headline)
+                                            .foregroundStyle(PQColor.ink)
+                                        Text(issue.guidance)
+                                            .font(.subheadline)
+                                            .foregroundStyle(PQColor.mutedInk)
+                                    }
+                                }
+                            }
+                        }
+                        .paperCard()
+
+                        VStack(spacing: PQSpacing.sm) {
+                            Button(action: onRetake) {
+                                Label("重新拍一张", systemImage: "camera.fill")
+                            }
+                            .buttonStyle(PrimaryActionButtonStyle())
+
+                            Button("仍然采用这张照片", action: onUsePhoto)
+                                .font(.headline)
+                                .frame(maxWidth: .infinity)
+                                .frame(minHeight: 48)
+                                .buttonStyle(.bordered)
+                                .tint(PQColor.forest)
+                        }
+                    }
+                    .frame(maxWidth: 620)
+                    .frame(maxWidth: .infinity)
+                    .padding(PQSpacing.md)
+                    .padding(.bottom, PQSpacing.xl)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("照片质量")
+                        .font(.headline)
+                }
+            }
+        }
+        .presentationDetents([.large])
     }
 }
 

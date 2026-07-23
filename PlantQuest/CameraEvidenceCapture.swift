@@ -53,6 +53,117 @@ enum EvidencePhotoStore {
     }
 }
 
+struct EvidencePhotoQuality: Equatable {
+    enum Issue: String, Identifiable {
+        case tooDark
+        case tooBright
+        case lowContrast
+        case possiblyBlurred
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .tooDark: "光线偏暗"
+            case .tooBright: "高光过亮"
+            case .lowContrast: "细节不够清楚"
+            case .possiblyBlurred: "画面可能有些虚"
+            }
+        }
+
+        var guidance: String {
+            switch self {
+            case .tooDark: "靠近自然光，或让叶片落在较亮的位置。"
+            case .tooBright: "避开直射阳光，轻微改变拍摄角度。"
+            case .lowContrast: "让叶片与背景分开，保留清晰的叶缘和叶脉。"
+            case .possiblyBlurred: "稳住手机，轻点叶片后再拍一次。"
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .tooDark: "moon.fill"
+            case .tooBright: "sun.max.fill"
+            case .lowContrast: "circle.lefthalf.filled"
+            case .possiblyBlurred: "camera.metering.center.weighted"
+            }
+        }
+    }
+
+    let issues: [Issue]
+
+    var isGoodEnough: Bool {
+        issues.isEmpty
+    }
+}
+
+enum EvidencePhotoQualityAnalyzer {
+    static func analyze(_ image: UIImage) -> EvidencePhotoQuality {
+        let side = 64
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: side, height: side))
+        let normalized = renderer.image { _ in
+            image.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
+        }
+
+        guard
+            let cgImage = normalized.cgImage,
+            let providerData = cgImage.dataProvider?.data,
+            let bytes = CFDataGetBytePtr(providerData)
+        else {
+            return EvidencePhotoQuality(issues: [])
+        }
+
+        let bytesPerPixel = max(cgImage.bitsPerPixel / 8, 1)
+        let bytesPerRow = cgImage.bytesPerRow
+        var luminance = Array(repeating: 0.0, count: side * side)
+        var sum = 0.0
+
+        for y in 0..<side {
+            for x in 0..<side {
+                let offset = y * bytesPerRow + x * bytesPerPixel
+                let red = Double(bytes[offset]) / 255
+                let green = Double(bytes[offset + min(1, bytesPerPixel - 1)]) / 255
+                let blue = Double(bytes[offset + min(2, bytesPerPixel - 1)]) / 255
+                let value = 0.2126 * red + 0.7152 * green + 0.0722 * blue
+                luminance[y * side + x] = value
+                sum += value
+            }
+        }
+
+        let mean = sum / Double(luminance.count)
+        let variance = luminance.reduce(0.0) { partial, value in
+            let delta = value - mean
+            return partial + delta * delta
+        } / Double(luminance.count)
+
+        var edgeEnergy = 0.0
+        var edgeSamples = 0
+        for y in 1..<side {
+            for x in 1..<side {
+                let value = luminance[y * side + x]
+                edgeEnergy += abs(value - luminance[y * side + x - 1])
+                edgeEnergy += abs(value - luminance[(y - 1) * side + x])
+                edgeSamples += 2
+            }
+        }
+        edgeEnergy /= Double(edgeSamples)
+
+        var issues: [EvidencePhotoQuality.Issue] = []
+        if mean < 0.16 {
+            issues.append(.tooDark)
+        } else if mean > 0.91 {
+            issues.append(.tooBright)
+        }
+        if variance.squareRoot() < 0.065 {
+            issues.append(.lowContrast)
+        }
+        if edgeEnergy < 0.022 {
+            issues.append(.possiblyBlurred)
+        }
+        return EvidencePhotoQuality(issues: issues)
+    }
+}
+
 struct CameraEvidenceCaptureView: UIViewRepresentable {
     let captureRequestToken: Int
     let onCapture: (UIImage) -> Void
