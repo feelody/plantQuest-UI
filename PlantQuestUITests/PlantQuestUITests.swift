@@ -99,9 +99,10 @@ final class PlantQuestUITests: XCTestCase {
         app.launchArguments = ["-force-onboarding"]
         app.launch()
 
-        XCTAssertTrue(app.staticTexts["加入自然调查局"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["叶缘失踪案"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.staticTexts["见习观察员"].exists)
-        tap("快速开始", in: app)
+        XCTAssertTrue(app.buttons["打开设置"].exists)
+        tap("接受委托", in: app)
         XCTAssertTrue(app.buttons["开始调查"].waitForExistence(timeout: 2))
     }
 

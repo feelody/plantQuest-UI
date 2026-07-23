@@ -102,4 +102,30 @@ struct PlantQuestTests {
         #expect(state.investigatorProgress.level == 2)
         #expect(state.investigatorProgress.title == "叶片侦探")
     }
+
+    @Test func quickStartCopyMatchesOpenAndCompletedCaseState() {
+        let initial = QuickStartPresentation(
+            quest: quest,
+            progress: InvestigatorProgress(totalExperience: 0),
+            hasCompletedQuest: false
+        )
+
+        #expect(initial.statusTitle == "今日委托")
+        #expect(initial.actionTitle == "接受委托")
+        #expect(initial.caseCode == "CASE 001")
+        #expect(initial.evidenceSummary == "叶片边缘发现多处缺口，原因尚待调查")
+        #expect(initial.progress.title == "见习观察员")
+
+        let completed = QuickStartPresentation(
+            quest: quest,
+            progress: InvestigatorProgress(totalExperience: 230),
+            hasCompletedQuest: true
+        )
+
+        #expect(completed.statusTitle == "已完成案件")
+        #expect(completed.actionTitle == "进入调查局")
+        #expect(completed.evidenceSummary == "4 条证据已归档，完整结论保存在本机")
+        #expect(completed.progress.level == 2)
+        #expect(completed.progress.title == "叶片侦探")
+    }
 }
