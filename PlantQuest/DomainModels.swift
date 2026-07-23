@@ -99,6 +99,9 @@ struct QuestSession: Equatable, Codable {
     var selectedSuspectID: String?
     var evidenceJudgements: [String: EvidenceRelation] = [:]
     var suspectDispositions: [String: SuspectDisposition] = [:]
+    var reviewedComparisonKeys: Set<String> = []
+    var comparisonOpacity = 0.55
+    var isTemplateWorkbenchCompleted = false
     var startedAt: Date?
     var completedAt: Date?
 
@@ -165,6 +168,24 @@ struct QuestSession: Equatable, Codable {
         evidenceIDs.filter {
             assessment(evidenceID: $0, suspectID: suspectID) != nil
         }.count
+    }
+
+    mutating func toggleComparisonReview(_ key: String) {
+        if reviewedComparisonKeys.contains(key) {
+            reviewedComparisonKeys.remove(key)
+        } else {
+            reviewedComparisonKeys.insert(key)
+        }
+        isTemplateWorkbenchCompleted = false
+    }
+
+    mutating func updateComparisonOpacity(_ opacity: Double) {
+        comparisonOpacity = min(max(opacity, 0.15), 0.90)
+        isTemplateWorkbenchCompleted = false
+    }
+
+    mutating func completeTemplateWorkbench() {
+        isTemplateWorkbenchCompleted = true
     }
 
     mutating func conclude() {

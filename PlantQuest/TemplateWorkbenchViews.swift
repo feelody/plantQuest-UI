@@ -1,0 +1,400 @@
+import SwiftUI
+import UIKit
+
+struct SeasonalRevisitWorkbench: View {
+    let currentPhotoPath: String?
+    let reviewedKeys: Set<String>
+    let opacity: Double
+    let isCompleted: Bool
+    let onToggle: (String) -> Void
+    let onOpacityChange: (Double) -> Void
+    let onComplete: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private let checkpoints = [
+        WorkbenchCheckpoint(
+            id: "same-species",
+            symbol: "leaf.fill",
+            title: "确认是同种植物",
+            detail: "先排除物种差异造成的萌芽时间不同"
+        ),
+        WorkbenchCheckpoint(
+            id: "similar-viewpoint",
+            symbol: "viewfinder",
+            title: "对齐相近拍摄角度",
+            detail: "比较同一段枝条和芽体位置"
+        ),
+        WorkbenchCheckpoint(
+            id: "light-direction",
+            symbol: "sun.max.fill",
+            title: "核对光照方向",
+            detail: "记录南侧、遮阴与无遮挡位置"
+        )
+    ]
+
+    private var isReady: Bool {
+        checkpoints.allSatisfy { reviewedKeys.contains($0.id) }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: PQSpacing.md) {
+            VStack(alignment: .leading, spacing: 4) {
+                SectionEyebrow(text: "SEASON REVISIT")
+                Text("季节重访叠层")
+                    .font(.title2.bold())
+                    .foregroundStyle(PQColor.ink)
+                Text("把上次观察与本次记录对齐，再判断变化来自哪里。")
+                    .font(.subheadline)
+                    .foregroundStyle(PQColor.mutedInk)
+            }
+
+            ZStack {
+                Image("SpringBudBaseline")
+                    .resizable()
+                    .scaledToFill()
+
+                currentObservationLayer
+                    .opacity(opacity)
+
+                alignmentGuide
+
+                VStack {
+                    HStack {
+                        WorkbenchPhotoLabel(
+                            title: "上次观察",
+                            subtitle: "预置基准 · 芽鳞闭合"
+                        )
+                        Spacer()
+                        WorkbenchPhotoLabel(
+                            title: "本次现场",
+                            subtitle: currentPhotoPath == nil ? "演示观察标记" : "用户照片"
+                        )
+                    }
+                    Spacer()
+                }
+                .padding(12)
+            }
+            .frame(height: 280)
+            .clipShape(RoundedRectangle(cornerRadius: 22))
+            .overlay {
+                RoundedRectangle(cornerRadius: 22)
+                    .stroke(PQColor.forest.opacity(0.14), lineWidth: 1)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("上次芽鳞闭合照片与本次现场观察叠层")
+
+            VStack(alignment: .leading, spacing: 7) {
+                HStack {
+                    Label("本次观察透明度", systemImage: "circle.lefthalf.filled")
+                        .font(.subheadline.weight(.semibold))
+                    Spacer()
+                    Text("\(Int(opacity * 100))%")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+                Slider(
+                    value: Binding(
+                        get: { opacity },
+                        set: onOpacityChange
+                    ),
+                    in: 0.15...0.90
+                )
+                .tint(PQColor.terracotta)
+            }
+
+            VStack(spacing: 8) {
+                ForEach(checkpoints) { checkpoint in
+                    WorkbenchCheckpointRow(
+                        checkpoint: checkpoint,
+                        isSelected: reviewedKeys.contains(checkpoint.id)
+                    ) {
+                        withAnimation(
+                            PQMotion.respectingReduceMotion(
+                                reduceMotion,
+                                preferred: PQMotion.selection
+                            )
+                        ) {
+                            onToggle(checkpoint.id)
+                        }
+                        HapticFeedback.selection()
+                    }
+                }
+            }
+
+            Button {
+                onComplete()
+                HapticFeedback.evidenceFound()
+            } label: {
+                Label(
+                    isCompleted ? "叠层比较已记录" : "确认本次对齐",
+                    systemImage: isCompleted ? "checkmark.seal.fill" : "viewfinder"
+                )
+            }
+            .buttonStyle(PrimaryActionButtonStyle())
+            .disabled(!isReady)
+            .opacity(isReady ? 1 : 0.48)
+        }
+        .padding(PQSpacing.md)
+        .background(PQColor.parchment.opacity(0.80), in: RoundedRectangle(cornerRadius: 24))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24)
+                .stroke(PQColor.terracotta.opacity(0.18), lineWidth: 1)
+        }
+    }
+
+    @ViewBuilder
+    private var currentObservationLayer: some View {
+        if
+            let currentPhotoPath,
+            let image = UIImage(contentsOfFile: currentPhotoPath)
+        {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+        } else {
+            ZStack {
+                PQColor.sprout.opacity(0.28)
+                Image(systemName: "sun.max.fill")
+                    .font(.system(size: 120, weight: .ultraLight))
+                    .foregroundStyle(PQColor.sunlight.opacity(0.72))
+                    .offset(x: 72, y: -34)
+                Image(systemName: "camera.macro")
+                    .font(.system(size: 78, weight: .light))
+                    .foregroundStyle(.white.opacity(0.72))
+            }
+        }
+    }
+
+    private var alignmentGuide: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(
+                    Color.white.opacity(0.84),
+                    style: StrokeStyle(lineWidth: 1.5, dash: [9, 7])
+                )
+                .frame(width: 178, height: 178)
+            Image(systemName: "plus")
+                .font(.headline)
+                .foregroundStyle(.white.opacity(0.82))
+        }
+        .shadow(color: .black.opacity(0.18), radius: 5)
+        .accessibilityHidden(true)
+    }
+}
+
+struct LookalikeComparisonWorkbench: View {
+    let evidence: [Evidence]
+    let reviewedKeys: Set<String>
+    let isCompleted: Bool
+    let onToggle: (String) -> Void
+    let onComplete: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var isReady: Bool {
+        evidence.allSatisfy { reviewedKeys.contains($0.id) }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: PQSpacing.md) {
+            VStack(alignment: .leading, spacing: 4) {
+                SectionEyebrow(text: "COMPARE BOARD")
+                Text("相似叶对照板")
+                    .font(.title2.bold())
+                    .foregroundStyle(PQColor.ink)
+                Text("不要只看“都是绿色”。逐项比较，差异才会浮现。")
+                    .font(.subheadline)
+                    .foregroundStyle(PQColor.mutedInk)
+            }
+
+            HStack(spacing: 10) {
+                LeafSampleCard(
+                    label: "样本 A",
+                    subtitle: "互生 · 三出脉",
+                    symbol: "leaf.fill",
+                    rotation: -14,
+                    accent: PQColor.forest
+                )
+                LeafSampleCard(
+                    label: "样本 B",
+                    subtitle: "对生 · 细锯齿",
+                    symbol: "camera.macro",
+                    rotation: 11,
+                    accent: PQColor.moss
+                )
+            }
+
+            VStack(spacing: 8) {
+                ForEach(evidence) { item in
+                    Button {
+                        withAnimation(
+                            PQMotion.respectingReduceMotion(
+                                reduceMotion,
+                                preferred: PQMotion.selection
+                            )
+                        ) {
+                            onToggle(item.id)
+                        }
+                        HapticFeedback.selection()
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: item.symbol)
+                                .font(.headline)
+                                .foregroundStyle(PQColor.forest)
+                                .frame(width: 38, height: 38)
+                                .background(PQColor.sprout.opacity(0.16), in: Circle())
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(item.title)
+                                    .font(.subheadline.bold())
+                                    .foregroundStyle(PQColor.ink)
+                                Text(item.finding)
+                                    .font(.caption)
+                                    .foregroundStyle(PQColor.mutedInk)
+                                    .multilineTextAlignment(.leading)
+                            }
+                            Spacer()
+                            Image(
+                                systemName: reviewedKeys.contains(item.id)
+                                    ? "checkmark.circle.fill"
+                                    : "circle"
+                            )
+                            .font(.title3)
+                            .foregroundStyle(
+                                reviewedKeys.contains(item.id)
+                                    ? PQColor.moss
+                                    : PQColor.mutedInk.opacity(0.34)
+                            )
+                        }
+                        .padding(12)
+                        .background(
+                            reviewedKeys.contains(item.id)
+                                ? PQColor.sprout.opacity(0.12)
+                                : Color.clear,
+                            in: RoundedRectangle(cornerRadius: 15)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("标记这一项已完成对照")
+                }
+            }
+
+            Button {
+                onComplete()
+                HapticFeedback.evidenceFound()
+            } label: {
+                Label(
+                    isCompleted ? "对照板已归档" : "完成四项对照",
+                    systemImage: isCompleted ? "checkmark.seal.fill" : "square.on.square"
+                )
+            }
+            .buttonStyle(PrimaryActionButtonStyle())
+            .disabled(!isReady)
+            .opacity(isReady ? 1 : 0.48)
+        }
+        .padding(PQSpacing.md)
+        .background(PQColor.parchment.opacity(0.80), in: RoundedRectangle(cornerRadius: 24))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24)
+                .stroke(PQColor.moss.opacity(0.18), lineWidth: 1)
+        }
+    }
+}
+
+private struct WorkbenchCheckpoint: Identifiable {
+    let id: String
+    let symbol: String
+    let title: String
+    let detail: String
+}
+
+private struct WorkbenchCheckpointRow: View {
+    let checkpoint: WorkbenchCheckpoint
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: checkpoint.symbol)
+                    .font(.headline)
+                    .foregroundStyle(isSelected ? .white : PQColor.forest)
+                    .frame(width: 40, height: 40)
+                    .background(
+                        isSelected ? PQColor.forest : PQColor.sprout.opacity(0.16),
+                        in: Circle()
+                    )
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(checkpoint.title)
+                        .font(.subheadline.bold())
+                        .foregroundStyle(PQColor.ink)
+                    Text(checkpoint.detail)
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer()
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(isSelected ? PQColor.moss : PQColor.mutedInk.opacity(0.34))
+            }
+            .padding(11)
+            .background(
+                isSelected ? PQColor.sprout.opacity(0.11) : Color.clear,
+                in: RoundedRectangle(cornerRadius: 15)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct WorkbenchPhotoLabel: View {
+    let title: String
+    let subtitle: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title)
+                .font(.caption.bold())
+            Text(subtitle)
+                .font(.caption2)
+                .opacity(0.78)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(.black.opacity(0.42), in: RoundedRectangle(cornerRadius: 10))
+    }
+}
+
+private struct LeafSampleCard: View {
+    let label: String
+    let subtitle: String
+    let symbol: String
+    let rotation: Double
+    let accent: Color
+
+    var body: some View {
+        VStack(spacing: 8) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 18)
+                    .fill(accent.opacity(0.12))
+                Image(systemName: symbol)
+                    .font(.system(size: 62, weight: .light))
+                    .foregroundStyle(accent)
+                    .rotationEffect(.degrees(rotation))
+            }
+            .frame(height: 118)
+
+            Text(label)
+                .font(.headline)
+                .foregroundStyle(PQColor.ink)
+            Text(subtitle)
+                .font(.caption)
+                .foregroundStyle(PQColor.mutedInk)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(10)
+        .background(PQColor.fieldPaper.opacity(0.72), in: RoundedRectangle(cornerRadius: 20))
+    }
+}

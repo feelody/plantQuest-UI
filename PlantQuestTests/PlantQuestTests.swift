@@ -234,6 +234,9 @@ struct PlantQuestTests {
             suspectID: suspect.id,
             as: .supports
         )
+        session.toggleComparisonReview("same-species")
+        session.updateComparisonOpacity(0.74)
+        session.completeTemplateWorkbench()
         state.saveActiveSession(session)
 
         let restored = AppState(defaults: defaults).activeSession(for: quest.id)
@@ -246,8 +249,28 @@ struct PlantQuestTests {
             ) == .supports
         )
         #expect(restored?.disposition(for: suspect.id) == .needsMoreEvidence)
+        #expect(restored?.reviewedComparisonKeys == ["same-species"])
+        #expect(restored?.comparisonOpacity == 0.74)
+        #expect(restored?.isTemplateWorkbenchCompleted == true)
 
         state.clearActiveSession(for: quest.id)
         #expect(state.activeSession(for: quest.id) == nil)
+    }
+
+    @Test func changingTemplateComparisonInvalidatesPreviousConfirmation() {
+        var session = QuestSession(questID: SampleContent.springQuest.id)
+
+        session.updateComparisonOpacity(2)
+        #expect(session.comparisonOpacity == 0.90)
+        session.updateComparisonOpacity(0)
+        #expect(session.comparisonOpacity == 0.15)
+
+        session.toggleComparisonReview("same-species")
+        session.completeTemplateWorkbench()
+        #expect(session.isTemplateWorkbenchCompleted)
+
+        session.toggleComparisonReview("light-direction")
+        #expect(!session.isTemplateWorkbenchCompleted)
+        #expect(session.reviewedComparisonKeys == ["same-species", "light-direction"])
     }
 }

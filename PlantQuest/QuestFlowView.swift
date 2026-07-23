@@ -28,6 +28,7 @@ struct QuestFlowView: View {
     @State private var pendingTraceEvidenceID: String?
     @State private var pendingTracePhotoPath: String?
     @State private var unlockedAchievementDuringCompletion = false
+    @State private var persistenceTask: Task<Void, Never>?
 
     init(
         quest: Quest,
@@ -53,6 +54,7 @@ struct QuestFlowView: View {
         )
         .confirmationDialog("暂时离开调查？", isPresented: $showExitConfirmation) {
             Button("保存进度并离开") {
+                appState.saveActiveSession(session)
                 dismiss()
             }
             Button("继续调查", role: .cancel) {}
@@ -100,7 +102,19 @@ struct QuestFlowView: View {
             }
         }
         .onChange(of: session) {
-            appState.saveActiveSession(session)
+            let snapshot = session
+            persistenceTask?.cancel()
+            persistenceTask = Task {
+                try? await Task.sleep(for: .milliseconds(240))
+                guard !Task.isCancelled else { return }
+                appState.saveActiveSession(snapshot)
+            }
+        }
+        .onDisappear {
+            persistenceTask?.cancel()
+            if session.stage != .completed {
+                appState.saveActiveSession(session)
+            }
         }
     }
 
@@ -395,6 +409,8 @@ struct QuestFlowView: View {
                         .foregroundStyle(PQColor.mutedInk)
                 }
 
+                templateWorkbench
+
                 VStack(spacing: PQSpacing.sm) {
                     ForEach(Array(quest.evidence.enumerated()), id: \.element.id) { index, evidence in
                         HStack(alignment: .top, spacing: PQSpacing.md) {
@@ -420,11 +436,73 @@ struct QuestFlowView: View {
                     }
                 }
 
-                Button("开始推理") {
+                Button(evidenceReviewActionTitle) {
                     session.beginReasoning()
                 }
                 .buttonStyle(PrimaryActionButtonStyle())
+                .disabled(!isEvidenceReviewReady)
+                .opacity(isEvidenceReviewReady ? 1 : 0.48)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var templateWorkbench: some View {
+        switch quest.template {
+        case .identityAndDamage:
+            EmptyView()
+        case .seasonalRevisit:
+            SeasonalRevisitWorkbench(
+                currentPhotoPath: currentComparisonPhotoPath,
+                reviewedKeys: session.reviewedComparisonKeys,
+                opacity: session.comparisonOpacity,
+                isCompleted: session.isTemplateWorkbenchCompleted,
+                onToggle: { key in
+                    session.toggleComparisonReview(key)
+                },
+                onOpacityChange: { opacity in
+                    session.updateComparisonOpacity(opacity)
+                },
+                onComplete: {
+                    session.completeTemplateWorkbench()
+                }
+            )
+        case .lookalikeComparison:
+            LookalikeComparisonWorkbench(
+                evidence: quest.evidence,
+                reviewedKeys: session.reviewedComparisonKeys,
+                isCompleted: session.isTemplateWorkbenchCompleted,
+                onToggle: { key in
+                    session.toggleComparisonReview(key)
+                },
+                onComplete: {
+                    session.completeTemplateWorkbench()
+                }
+            )
+        }
+    }
+
+    private var currentComparisonPhotoPath: String? {
+        quest.evidence.lazy.compactMap {
+            session.evidencePhotoPaths[$0.id]
+        }.first
+    }
+
+    private var isEvidenceReviewReady: Bool {
+        quest.template == .identityAndDamage || session.isTemplateWorkbenchCompleted
+    }
+
+    private var evidenceReviewActionTitle: String {
+        if isEvidenceReviewReady {
+            return "开始推理"
+        }
+        switch quest.template {
+        case .identityAndDamage:
+            return "开始推理"
+        case .seasonalRevisit:
+            return "先完成季节叠层"
+        case .lookalikeComparison:
+            return "先完成四项对照"
         }
     }
 
