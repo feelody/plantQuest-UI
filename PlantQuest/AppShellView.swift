@@ -48,6 +48,8 @@ private struct JournalView: View {
                                 .foregroundStyle(PQColor.mutedInk)
                         }
 
+                        InvestigatorLevelCard(progress: appState.investigatorProgress)
+
                         HStack(spacing: PQSpacing.sm) {
                             StatCard(value: "\(appState.completedQuestCount)", label: "完成案件")
                             StatCard(value: "\(appState.collectedEvidenceCount)", label: "收集证据")
@@ -207,7 +209,7 @@ private struct StatCard: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: 78)
-        .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 18))
+        .background(PQColor.parchment.opacity(0.82), in: RoundedRectangle(cornerRadius: 18))
     }
 }
 

@@ -6,8 +6,11 @@ enum PQColor {
     static let sprout = Color(red: 0.69, green: 0.78, blue: 0.42)
     static let sunlight = Color(red: 0.93, green: 0.72, blue: 0.28)
     static let terracotta = Color(red: 0.74, green: 0.38, blue: 0.22)
-    static let paper = Color(red: 0.96, green: 0.94, blue: 0.87)
-    static let paperDeep = Color(red: 0.90, green: 0.86, blue: 0.75)
+    static let paper = Color(red: 0.96, green: 0.90, blue: 0.72)
+    static let paperDeep = Color(red: 0.89, green: 0.82, blue: 0.61)
+    static let parchment = Color(red: 0.98, green: 0.93, blue: 0.80)
+    static let sproutSurface = Color(red: 0.87, green: 0.93, blue: 0.70)
+    static let skySurface = Color(red: 0.82, green: 0.91, blue: 0.86)
     static let ink = Color(red: 0.10, green: 0.17, blue: 0.10)
     static let mutedInk = Color(red: 0.34, green: 0.39, blue: 0.31)
 }
@@ -24,7 +27,11 @@ struct PaperBackground: View {
     var body: some View {
         ZStack {
             LinearGradient(
-                colors: [PQColor.paper, Color.white, PQColor.paper.opacity(0.82)],
+                colors: [
+                    PQColor.parchment,
+                    PQColor.sproutSurface.opacity(0.76),
+                    PQColor.paper.opacity(0.88)
+                ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
@@ -51,7 +58,7 @@ struct PaperCardModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(padding)
-            .background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 24))
+            .background(PQColor.parchment.opacity(0.92), in: RoundedRectangle(cornerRadius: 24))
             .overlay {
                 RoundedRectangle(cornerRadius: 24)
                     .stroke(PQColor.forest.opacity(0.09), lineWidth: 1)

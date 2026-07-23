@@ -43,13 +43,21 @@ struct HomeView: View {
     private var header: some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("自然调查局")
+                Text("自然调查局 · LV.\(appState.investigatorProgress.level)")
                     .font(.caption.weight(.semibold))
                     .tracking(1.1)
                     .foregroundStyle(PQColor.moss)
-                Text("早上好，见习观察员")
+                Text("早上好，\(appState.investigatorProgress.title)")
                     .font(.title2.weight(.bold))
                     .foregroundStyle(PQColor.ink)
+                HStack(spacing: 7) {
+                    ProgressView(value: appState.investigatorProgress.fractionToNextLevel)
+                        .tint(PQColor.terracotta)
+                        .frame(width: 88)
+                    Text("\(appState.investigatorProgress.currentLevelExperience)/\(appState.investigatorProgress.nextLevelExperience) XP")
+                        .font(.caption2.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(PQColor.mutedInk)
+                }
             }
             Spacer()
             Button {
@@ -62,6 +70,14 @@ struct HomeView: View {
                         .foregroundStyle(.white)
                 }
                 .frame(width: 46, height: 46)
+                .overlay(alignment: .bottomTrailing) {
+                    Text("\(appState.investigatorProgress.level)")
+                        .font(.caption2.bold().monospacedDigit())
+                        .foregroundStyle(PQColor.ink)
+                        .frame(width: 20, height: 20)
+                        .background(PQColor.sunlight, in: Circle())
+                        .offset(x: 3, y: 3)
+                }
             }
             .buttonStyle(.plain)
             .accessibilityLabel("打开调查员设置")
@@ -130,7 +146,7 @@ struct HomeView: View {
                 .accessibilityHint("进入叶缘失踪案")
             }
             .padding(PQSpacing.md)
-            .background(Color.white.opacity(0.9))
+            .background(PQColor.parchment.opacity(0.96))
         }
         .clipShape(RoundedRectangle(cornerRadius: 28))
         .overlay {

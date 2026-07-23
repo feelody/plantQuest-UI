@@ -98,5 +98,8 @@ struct PlantQuestTests {
         #expect(unlockedIDs.contains("leaf-detective"))
         #expect(unlockedIDs.contains("control-observer"))
         #expect(state.discoveredPlantCount == 1)
+        #expect(state.experiencePoints == 230)
+        #expect(state.investigatorProgress.level == 2)
+        #expect(state.investigatorProgress.title == "叶片侦探")
     }
 }

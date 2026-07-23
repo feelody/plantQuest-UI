@@ -552,26 +552,26 @@ struct QuestFlowView: View {
             PaperBackground()
 
             VStack(spacing: PQSpacing.lg) {
-                ZStack {
-                    Circle()
-                        .fill(PQColor.sprout.opacity(0.22))
-                        .frame(width: 150, height: 150)
-                    Image(systemName: "book.closed.fill")
-                        .font(.system(size: 62))
-                        .foregroundStyle(PQColor.forest)
-                }
+                AchievementMedallion(
+                    achievement: leafDetectiveAchievement,
+                    isUnlocked: true,
+                    size: 150
+                )
 
                 VStack(spacing: 8) {
-                    Text("档案已收录")
+                    Text("新徽章已解锁")
                         .font(.system(.largeTitle, design: .serif, weight: .bold))
                         .foregroundStyle(PQColor.ink)
-                    Text("你完成了第一条有证据链的自然观察。")
+                    Text("叶片侦探")
+                        .font(.title2.bold())
+                        .foregroundStyle(leafDetectiveAchievement.accent)
+                    Text("你完成了第一条有证据链的自然观察，档案已收入手账。")
                         .font(.body)
                         .foregroundStyle(PQColor.mutedInk)
                         .multilineTextAlignment(.center)
                 }
 
-                Label("解锁徽章 · 叶片侦探", systemImage: "seal.fill")
+                Label("+230 XP · 升至 LV.2", systemImage: "sparkles")
                     .font(.headline)
                     .foregroundStyle(PQColor.terracotta)
                     .padding(.horizontal, PQSpacing.md)
@@ -589,6 +589,11 @@ struct QuestFlowView: View {
 
     private var conclusionTitle: String {
         quest.suspects.first(where: { $0.id == session.selectedSuspectID })?.name ?? "仍需调查"
+    }
+
+    private var leafDetectiveAchievement: Achievement {
+        AchievementCatalog.all.first(where: { $0.id == "leaf-detective" })
+            ?? AchievementCatalog.all[0]
     }
 
     private func requestCameraAndBegin(_ mode: InvestigationMode) {
@@ -730,7 +735,7 @@ private struct BriefingFact: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 13)
-        .background(Color.white.opacity(0.7), in: RoundedRectangle(cornerRadius: 17))
+        .background(PQColor.parchment.opacity(0.82), in: RoundedRectangle(cornerRadius: 17))
     }
 }
 
@@ -922,7 +927,7 @@ private struct SuspectCard: View {
             .frame(maxWidth: .infinity, minHeight: 138, alignment: .topLeading)
             .padding(PQSpacing.md)
             .background(
-                isSelected ? PQColor.forest : Color.white.opacity(0.8),
+                isSelected ? PQColor.forest : PQColor.parchment.opacity(0.92),
                 in: RoundedRectangle(cornerRadius: 22)
             )
             .overlay {

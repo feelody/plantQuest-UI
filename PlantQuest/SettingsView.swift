@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var appState: AppState
 
     @AppStorage("soundEnabled") private var soundEnabled = true
     @AppStorage("ambientNatureEnabled") private var ambientNatureEnabled = false
@@ -113,10 +114,10 @@ struct SettingsView: View {
             .frame(width: 58, height: 58)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("见习观察员")
+                Text("LV.\(appState.investigatorProgress.level) · \(appState.investigatorProgress.title)")
                     .font(.headline)
                     .foregroundStyle(PQColor.ink)
-                Text("自然调查局档案 · 数据仅保存在本机")
+                Text("\(appState.experiencePoints) XP · 数据仅保存在本机")
                     .font(.caption)
                     .foregroundStyle(PQColor.mutedInk)
             }

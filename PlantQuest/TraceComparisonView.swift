@@ -221,7 +221,7 @@ struct TraceComparisonView: View {
                             .frame(width: 142, height: 112, alignment: .topLeading)
                             .padding(13)
                             .background(
-                                selectedPattern == pattern ? PQColor.forest : Color.white.opacity(0.78),
+                                selectedPattern == pattern ? PQColor.forest : PQColor.parchment.opacity(0.88),
                                 in: RoundedRectangle(cornerRadius: 19)
                             )
                         }
