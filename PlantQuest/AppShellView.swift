@@ -29,6 +29,7 @@ struct AppShellView: View {
 
 private struct JournalView: View {
     @EnvironmentObject private var appState: AppState
+    @State private var selectedAchievement: Achievement?
 
     var body: some View {
         NavigationStack {
@@ -61,36 +62,43 @@ private struct JournalView: View {
                         }
 
                         VStack(alignment: .leading, spacing: PQSpacing.md) {
-                            Text("调查员成长")
-                                .font(.title3.bold())
-                                .foregroundStyle(PQColor.ink)
+                            HStack {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("成就徽章")
+                                        .font(.title3.bold())
+                                        .foregroundStyle(PQColor.ink)
+                                    Text("成长来自真实观察，而不是签到与排名。")
+                                        .font(.caption)
+                                        .foregroundStyle(PQColor.mutedInk)
+                                }
+                                Spacer()
+                                Text("\(unlockedAchievementCount) / \(AchievementCatalog.all.count)")
+                                    .font(.caption.bold().monospacedDigit())
+                                    .foregroundStyle(PQColor.forest)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(PQColor.sprout.opacity(0.2), in: Capsule())
+                            }
 
-                            ForEach(Array(SampleContent.journalEntries.enumerated()), id: \.offset) { index, entry in
-                                let isUnlocked = index == 0
-                                    ? appState.collectedEvidenceCount > 0
-                                    : index == 1 && appState.hasCompleted(SampleContent.flagshipQuest.id)
-                                HStack(spacing: PQSpacing.md) {
-                                    Image(systemName: entry.2)
-                                        .font(.title3)
-                                        .foregroundStyle(isUnlocked ? PQColor.terracotta : PQColor.moss.opacity(0.45))
-                                        .frame(width: 44, height: 44)
-                                        .background(PQColor.paper, in: Circle())
-
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text(entry.0)
-                                            .font(.headline)
-                                        Text(isUnlocked ? "已解锁" : entry.1)
-                                            .font(.caption)
-                                            .foregroundStyle(PQColor.mutedInk)
+                            LazyVGrid(
+                                columns: [GridItem(.flexible()), GridItem(.flexible())],
+                                spacing: PQSpacing.sm
+                            ) {
+                                ForEach(AchievementCatalog.all) { achievement in
+                                    Button {
+                                        selectedAchievement = achievement
+                                    } label: {
+                                        AchievementBadge(
+                                            achievement: achievement,
+                                            isUnlocked: appState.isUnlocked(achievement),
+                                            progress: appState.progress(for: achievement)
+                                        )
                                     }
-
-                                    Spacer()
-                                    Image(systemName: isUnlocked ? "checkmark.circle.fill" : "lock.fill")
-                                        .foregroundStyle(isUnlocked ? PQColor.moss : PQColor.mutedInk.opacity(0.4))
+                                    .buttonStyle(.plain)
+                                    .accessibilityHint("查看成就详情")
                                 }
                             }
                         }
-                        .paperCard()
                     }
                     .frame(maxWidth: 760)
                     .frame(maxWidth: .infinity)
@@ -98,15 +106,18 @@ private struct JournalView: View {
                     .padding(.bottom, PQSpacing.xl)
                 }
             }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {} label: {
-                        Image(systemName: "ellipsis")
-                    }
-                    .accessibilityLabel("更多")
-                }
+            .sheet(item: $selectedAchievement) { achievement in
+                AchievementDetailView(
+                    achievement: achievement,
+                    isUnlocked: appState.isUnlocked(achievement),
+                    progress: appState.progress(for: achievement)
+                )
             }
         }
+    }
+
+    private var unlockedAchievementCount: Int {
+        AchievementCatalog.all.filter(appState.isUnlocked).count
     }
 }
 

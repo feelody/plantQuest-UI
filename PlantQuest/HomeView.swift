@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject private var appState: AppState
     @State private var isQuestPresented = false
+    @State private var isSettingsPresented = false
 
     private let quest = SampleContent.flagshipQuest
 
@@ -24,18 +25,6 @@ struct HomeView: View {
                     .padding(.bottom, PQSpacing.xl)
                 }
             }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button("演示模式", systemImage: "play.rectangle") {}
-                        Button("声音与触觉", systemImage: "speaker.wave.2") {}
-                        Button("隐私说明", systemImage: "hand.raised") {}
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
-                    }
-                    .accessibilityLabel("设置")
-                }
-            }
             .fullScreenCover(isPresented: $isQuestPresented) {
                 QuestFlowView(quest: quest) { completedSession in
                     appState.recordCompletion(
@@ -44,6 +33,9 @@ struct HomeView: View {
                         photoPaths: completedSession.evidencePhotoPaths
                     )
                 }
+            }
+            .sheet(isPresented: $isSettingsPresented) {
+                SettingsView()
             }
         }
     }
@@ -60,14 +52,19 @@ struct HomeView: View {
                     .foregroundStyle(PQColor.ink)
             }
             Spacer()
-            ZStack {
-                Circle()
-                    .fill(PQColor.forest)
-                Image(systemName: "leaf.fill")
-                    .foregroundStyle(.white)
+            Button {
+                isSettingsPresented = true
+            } label: {
+                ZStack {
+                    Circle()
+                        .fill(PQColor.forest)
+                    Image(systemName: "leaf.fill")
+                        .foregroundStyle(.white)
+                }
+                .frame(width: 46, height: 46)
             }
-            .frame(width: 46, height: 46)
-            .accessibilityLabel("见习观察员")
+            .buttonStyle(.plain)
+            .accessibilityLabel("打开调查员设置")
         }
         .padding(.top, 4)
     }

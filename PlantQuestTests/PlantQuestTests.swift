@@ -76,4 +76,27 @@ struct PlantQuestTests {
 
         #expect(session.evidencePhotoPaths[evidence.id] == "/tmp/edge.jpg")
     }
+
+    @Test func completingFlagshipUnlocksCoreAchievements() {
+        let suiteName = "PlantQuestAchievements.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let state = AppState(defaults: defaults)
+        state.recordCompletion(
+            of: quest.id,
+            evidenceCount: quest.evidence.count
+        )
+
+        let unlockedIDs = Set(
+            AchievementCatalog.all
+                .filter(state.isUnlocked)
+                .map(\.id)
+        )
+
+        #expect(unlockedIDs.contains("first-evidence"))
+        #expect(unlockedIDs.contains("leaf-detective"))
+        #expect(unlockedIDs.contains("control-observer"))
+        #expect(state.discoveredPlantCount == 1)
+    }
 }

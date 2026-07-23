@@ -6,6 +6,8 @@ final class AppState: ObservableObject {
         static let completedQuestIDs = "completedQuestIDs"
         static let collectedEvidenceCount = "collectedEvidenceCount"
         static let evidencePhotoPaths = "evidencePhotoPaths"
+        static let discoveredPlantCount = "discoveredPlantCount"
+        static let seasonalRevisitCount = "seasonalRevisitCount"
     }
 
     private let defaults: UserDefaults
@@ -13,12 +15,22 @@ final class AppState: ObservableObject {
     @Published private(set) var completedQuestIDs: Set<String>
     @Published private(set) var collectedEvidenceCount: Int
     @Published private(set) var evidencePhotoPaths: [String: String]
+    @Published private(set) var discoveredPlantCount: Int
+    @Published private(set) var seasonalRevisitCount: Int
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        completedQuestIDs = Set(defaults.stringArray(forKey: Key.completedQuestIDs) ?? [])
+        let storedCompletedQuestIDs = Set(
+            defaults.stringArray(forKey: Key.completedQuestIDs) ?? []
+        )
+        completedQuestIDs = storedCompletedQuestIDs
         collectedEvidenceCount = defaults.integer(forKey: Key.collectedEvidenceCount)
         evidencePhotoPaths = defaults.dictionary(forKey: Key.evidencePhotoPaths) as? [String: String] ?? [:]
+        discoveredPlantCount = max(
+            defaults.integer(forKey: Key.discoveredPlantCount),
+            storedCompletedQuestIDs.contains(SampleContent.flagshipQuest.id) ? 1 : 0
+        )
+        seasonalRevisitCount = defaults.integer(forKey: Key.seasonalRevisitCount)
     }
 
     var completedQuestCount: Int {
@@ -37,6 +49,9 @@ final class AppState: ObservableObject {
         let isNewCompletion = completedQuestIDs.insert(questID).inserted
         if isNewCompletion {
             collectedEvidenceCount += evidenceCount
+            if questID == SampleContent.flagshipQuest.id {
+                discoveredPlantCount = max(discoveredPlantCount, 1)
+            }
         }
         evidencePhotoPaths.merge(photoPaths) { _, new in new }
         persist()
@@ -46,5 +61,7 @@ final class AppState: ObservableObject {
         defaults.set(Array(completedQuestIDs).sorted(), forKey: Key.completedQuestIDs)
         defaults.set(collectedEvidenceCount, forKey: Key.collectedEvidenceCount)
         defaults.set(evidencePhotoPaths, forKey: Key.evidencePhotoPaths)
+        defaults.set(discoveredPlantCount, forKey: Key.discoveredPlantCount)
+        defaults.set(seasonalRevisitCount, forKey: Key.seasonalRevisitCount)
     }
 }
