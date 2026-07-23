@@ -1,6 +1,11 @@
 import SwiftUI
 
 struct QuestFlowView: View {
+    private enum InvestigationMode {
+        case demo
+        case augmentedReality
+    }
+
     let quest: Quest
     let onQuestCompleted: () -> Void
 
@@ -8,6 +13,10 @@ struct QuestFlowView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var session: QuestSession
     @State private var showExitConfirmation = false
+    @State private var investigationMode: InvestigationMode = .demo
+    @State private var isARAreaLocked = false
+    @State private var arResetToken = 0
+    @State private var arGuidance = "缓慢移动镜头，轻点植物附近的地面。"
 
     init(quest: Quest, onQuestCompleted: @escaping () -> Void = {}) {
         self.quest = quest
@@ -180,10 +189,28 @@ struct QuestFlowView: View {
                 }
                 .paperCard()
 
-                Button("使用预置现场开始") {
-                    session.enterInvestigation()
+                VStack(spacing: PQSpacing.sm) {
+                    if ARInvestigationView.isSupported {
+                        Button {
+                            investigationMode = .augmentedReality
+                            session.enterInvestigation()
+                        } label: {
+                            Label("进入现场 AR", systemImage: "arkit")
+                        }
+                        .buttonStyle(PrimaryActionButtonStyle())
+                    }
+
+                    Button {
+                        investigationMode = .demo
+                        session.enterInvestigation()
+                    } label: {
+                        Text(ARInvestigationView.isSupported ? "使用预置现场" : "进入镜头观察模式")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: 50)
+                    }
+                    .buttonStyle(.bordered)
                 }
-                .buttonStyle(PrimaryActionButtonStyle())
             }
         }
     }
@@ -192,27 +219,59 @@ struct QuestFlowView: View {
         let evidence = quest.evidence[session.evidenceIndex]
 
         return ZStack {
-            InvestigationCameraBackdrop()
+            if investigationMode == .augmentedReality {
+                ARInvestigationView(
+                    isAreaLocked: $isARAreaLocked,
+                    guidance: $arGuidance,
+                    resetToken: arResetToken
+                )
+                .ignoresSafeArea()
+            } else {
+                InvestigationCameraBackdrop()
+            }
 
             VStack(spacing: 0) {
                 InvestigationTopBar(
                     current: session.evidenceIndex,
                     total: quest.evidence.count,
+                    isLiveAR: investigationMode == .augmentedReality,
+                    onReset: {
+                        arResetToken += 1
+                    },
                     onClose: { showExitConfirmation = true }
                 )
 
                 Spacer()
 
-                ObservationReticle(symbol: evidence.symbol)
+                if investigationMode == .demo || isARAreaLocked {
+                    ObservationReticle(symbol: evidence.symbol)
+                } else {
+                    VStack(spacing: PQSpacing.sm) {
+                        Image(systemName: "viewfinder")
+                            .font(.system(size: 54, weight: .light))
+                        Text("轻点地面锁定调查区域")
+                            .font(.headline)
+                    }
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.35), radius: 8)
+                }
 
                 Spacer()
 
                 VStack(spacing: PQSpacing.md) {
                     VStack(spacing: 6) {
-                        Text("线索 \(session.evidenceIndex + 1) · \(evidence.title)")
+                        Text(
+                            investigationMode == .augmentedReality && !isARAreaLocked
+                                ? "建立现场坐标"
+                                : "线索 \(session.evidenceIndex + 1) · \(evidence.title)"
+                        )
                             .font(.headline)
                             .foregroundStyle(PQColor.ink)
-                        Text(evidence.instruction)
+                        Text(
+                            investigationMode == .augmentedReality && !isARAreaLocked
+                                ? arGuidance
+                                : evidence.instruction
+                        )
                             .font(.subheadline)
                             .multilineTextAlignment(.center)
                             .foregroundStyle(PQColor.mutedInk)
@@ -224,6 +283,8 @@ struct QuestFlowView: View {
                         Label("收集这条证据", systemImage: "camera.fill")
                     }
                     .buttonStyle(PrimaryActionButtonStyle())
+                    .disabled(investigationMode == .augmentedReality && !isARAreaLocked)
+                    .opacity(investigationMode == .augmentedReality && !isARAreaLocked ? 0.48 : 1)
                 }
                 .padding(PQSpacing.md)
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28))
@@ -583,6 +644,8 @@ private struct InvestigationCameraBackdrop: View {
 private struct InvestigationTopBar: View {
     let current: Int
     let total: Int
+    let isLiveAR: Bool
+    let onReset: () -> Void
     let onClose: () -> Void
 
     var body: some View {
@@ -604,12 +667,22 @@ private struct InvestigationTopBar: View {
             }
             Spacer()
 
-            Text("演示")
-                .font(.caption.bold())
-                .foregroundStyle(PQColor.ink)
-                .frame(width: 52, height: 34)
-                .background(PQColor.sunlight, in: Capsule())
-                .frame(width: 44, height: 44)
+            if isLiveAR {
+                Button(action: onReset) {
+                    Image(systemName: "arrow.clockwise")
+                        .frame(width: 44, height: 44)
+                        .background(.ultraThinMaterial, in: Circle())
+                }
+                .foregroundStyle(.white)
+                .accessibilityLabel("重新定位调查区域")
+            } else {
+                Text("演示")
+                    .font(.caption.bold())
+                    .foregroundStyle(PQColor.ink)
+                    .frame(width: 52, height: 34)
+                    .background(PQColor.sunlight, in: Capsule())
+                    .frame(width: 44, height: 44)
+            }
         }
         .padding(.horizontal, PQSpacing.md)
         .padding(.top, 54)
