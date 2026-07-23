@@ -61,8 +61,8 @@ struct SettingsView: View {
 
                         SettingsSection(title: "隐私与数据", symbol: "hand.raised.fill") {
                             SettingsToggleRow(
-                                title: "在证据中保存位置",
-                                subtitle: "默认关闭；PlantQuest 不会持续追踪位置",
+                                title: "在手账中保存调查点",
+                                subtitle: "默认关闭；只记录任务点名称，不保存精确坐标",
                                 symbol: "location.fill",
                                 isOn: $saveLocationWithEvidence
                             )

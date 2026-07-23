@@ -130,6 +130,8 @@ private struct JournalView: View {
 }
 
 private struct CompletedCaseCard: View {
+    @AppStorage("saveLocationWithEvidence") private var saveLocationWithEvidence = false
+
     let quest: Quest
     let session: QuestSession?
     let photoPaths: [String: String]
@@ -153,7 +155,9 @@ private struct CompletedCaseCard: View {
             }
 
             HStack(spacing: PQSpacing.md) {
-                Label(quest.location, systemImage: "mappin.and.ellipse")
+                if saveLocationWithEvidence {
+                    Label(quest.location, systemImage: "mappin.and.ellipse")
+                }
                 if let completedAt = session?.completedAt {
                     Label(
                         completedAt.formatted(
