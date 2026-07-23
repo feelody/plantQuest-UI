@@ -3,21 +3,28 @@ import SwiftUI
 struct QuickStartPresentation: Equatable {
     let quest: Quest
     let progress: InvestigatorProgress
+    let hasAcceptedQuest: Bool
     let hasCompletedQuest: Bool
 
     var statusTitle: String {
-        hasCompletedQuest ? "已完成案件" : "今日委托"
+        if hasCompletedQuest {
+            return "已完成案件"
+        }
+        return hasAcceptedQuest ? "委托已接受" : "今日委托"
     }
 
     var evidenceSummary: String {
         if hasCompletedQuest {
             return "\(quest.evidence.count) 条证据已归档，完整结论保存在本机"
         }
+        if hasAcceptedQuest {
+            return "委托已加入调查局，等待前往现场收集 \(quest.evidence.count) 条证据"
+        }
         return "叶片边缘发现多处缺口，原因尚待调查"
     }
 
     var actionTitle: String {
-        hasCompletedQuest ? "进入调查局" : "接受委托"
+        hasAcceptedQuest || hasCompletedQuest ? "进入调查局" : "接受委托"
     }
 
     var caseCode: String {
@@ -40,6 +47,7 @@ struct QuickStartView: View {
         QuickStartPresentation(
             quest: quest,
             progress: appState.investigatorProgress,
+            hasAcceptedQuest: appState.hasAccepted(quest.id),
             hasCompletedQuest: appState.hasCompleted(quest.id)
         )
     }
@@ -230,6 +238,7 @@ struct QuickStartView: View {
 
     private var acceptButton: some View {
         Button {
+            appState.accept(quest.id)
             HapticFeedback.investigationCompleted()
             onComplete()
         } label: {

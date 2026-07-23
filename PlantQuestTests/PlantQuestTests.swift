@@ -59,6 +59,7 @@ struct PlantQuestTests {
         #expect(state.collectedEvidenceCount == quest.evidence.count)
 
         let restoredState = AppState(defaults: defaults)
+        #expect(restoredState.hasAccepted(quest.id))
         #expect(restoredState.hasCompleted(quest.id))
         #expect(restoredState.collectedEvidenceCount == quest.evidence.count)
         #expect(restoredState.evidencePhotoPaths == photoPaths)
@@ -107,6 +108,7 @@ struct PlantQuestTests {
         let initial = QuickStartPresentation(
             quest: quest,
             progress: InvestigatorProgress(totalExperience: 0),
+            hasAcceptedQuest: false,
             hasCompletedQuest: false
         )
 
@@ -119,6 +121,7 @@ struct PlantQuestTests {
         let completed = QuickStartPresentation(
             quest: quest,
             progress: InvestigatorProgress(totalExperience: 230),
+            hasAcceptedQuest: true,
             hasCompletedQuest: true
         )
 
@@ -127,5 +130,32 @@ struct PlantQuestTests {
         #expect(completed.evidenceSummary == "4 条证据已归档，完整结论保存在本机")
         #expect(completed.progress.level == 2)
         #expect(completed.progress.title == "叶片侦探")
+    }
+
+    @Test func acceptedCommissionPersistsWithoutAwardingExperience() {
+        let suiteName = "PlantQuestAcceptedQuest.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let state = AppState(defaults: defaults)
+        state.accept(quest.id)
+
+        #expect(state.hasAccepted(quest.id))
+        #expect(!state.hasCompleted(quest.id))
+        #expect(state.experiencePoints == 0)
+
+        let accepted = QuickStartPresentation(
+            quest: quest,
+            progress: state.investigatorProgress,
+            hasAcceptedQuest: state.hasAccepted(quest.id),
+            hasCompletedQuest: state.hasCompleted(quest.id)
+        )
+
+        #expect(accepted.statusTitle == "委托已接受")
+        #expect(accepted.actionTitle == "进入调查局")
+        #expect(
+            accepted.evidenceSummary
+                == "委托已加入调查局，等待前往现场收集 4 条证据"
+        )
     }
 }

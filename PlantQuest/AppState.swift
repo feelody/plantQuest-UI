@@ -3,6 +3,7 @@ import Foundation
 
 final class AppState: ObservableObject {
     private enum Key {
+        static let acceptedQuestIDs = "acceptedQuestIDs"
         static let completedQuestIDs = "completedQuestIDs"
         static let collectedEvidenceCount = "collectedEvidenceCount"
         static let evidencePhotoPaths = "evidencePhotoPaths"
@@ -12,6 +13,7 @@ final class AppState: ObservableObject {
 
     private let defaults: UserDefaults
 
+    @Published private(set) var acceptedQuestIDs: Set<String>
     @Published private(set) var completedQuestIDs: Set<String>
     @Published private(set) var collectedEvidenceCount: Int
     @Published private(set) var evidencePhotoPaths: [String: String]
@@ -20,6 +22,9 @@ final class AppState: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        acceptedQuestIDs = Set(
+            defaults.stringArray(forKey: Key.acceptedQuestIDs) ?? []
+        )
         let storedCompletedQuestIDs = Set(
             defaults.stringArray(forKey: Key.completedQuestIDs) ?? []
         )
@@ -41,11 +46,21 @@ final class AppState: ObservableObject {
         completedQuestIDs.contains(questID)
     }
 
+    func hasAccepted(_ questID: String) -> Bool {
+        acceptedQuestIDs.contains(questID)
+    }
+
+    func accept(_ questID: String) {
+        guard acceptedQuestIDs.insert(questID).inserted else { return }
+        persist()
+    }
+
     func recordCompletion(
         of questID: String,
         evidenceCount: Int,
         photoPaths: [String: String] = [:]
     ) {
+        acceptedQuestIDs.insert(questID)
         let isNewCompletion = completedQuestIDs.insert(questID).inserted
         if isNewCompletion {
             collectedEvidenceCount += evidenceCount
@@ -58,6 +73,7 @@ final class AppState: ObservableObject {
     }
 
     private func persist() {
+        defaults.set(Array(acceptedQuestIDs).sorted(), forKey: Key.acceptedQuestIDs)
         defaults.set(Array(completedQuestIDs).sorted(), forKey: Key.completedQuestIDs)
         defaults.set(collectedEvidenceCount, forKey: Key.collectedEvidenceCount)
         defaults.set(evidencePhotoPaths, forKey: Key.evidencePhotoPaths)
