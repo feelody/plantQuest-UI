@@ -13,6 +13,8 @@ struct QuestFlowView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var appState: AppState
     @State private var session: QuestSession
     @State private var showExitConfirmation = false
@@ -102,9 +104,17 @@ struct QuestFlowView: View {
             if let savedSession = appState.activeSession(for: quest.id) {
                 session = savedSession
             }
+            if session.stage == .investigating {
+                AudioFeedback.startAmbientNature()
+            }
         }
         .onChange(of: session) {
             let snapshot = session
+            if snapshot.stage == .investigating {
+                AudioFeedback.startAmbientNature()
+            } else {
+                AudioFeedback.stopAmbientNature()
+            }
             persistenceTask?.cancel()
             persistenceTask = Task {
                 try? await Task.sleep(for: .milliseconds(240))
@@ -114,6 +124,7 @@ struct QuestFlowView: View {
         }
         .onDisappear {
             persistenceTask?.cancel()
+            AudioFeedback.stopAmbientNature()
             if session.stage != .completed {
                 appState.saveActiveSession(session)
             }
@@ -413,7 +424,15 @@ struct QuestFlowView: View {
                     )
                 }
                 .padding(PQSpacing.md)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28))
+                .background {
+                    if reduceTransparency {
+                        RoundedRectangle(cornerRadius: 28)
+                            .fill(PQColor.fieldPaper)
+                    } else {
+                        RoundedRectangle(cornerRadius: 28)
+                            .fill(.ultraThinMaterial)
+                    }
+                }
                 .padding(PQSpacing.md)
             }
         }
@@ -546,7 +565,7 @@ struct QuestFlowView: View {
                         .foregroundStyle(PQColor.mutedInk)
                 }
 
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: PQSpacing.sm) {
+                LazyVGrid(columns: reasoningColumns, spacing: PQSpacing.sm) {
                     ForEach(quest.suspects) { suspect in
                         SuspectCard(
                             suspect: suspect,
@@ -750,6 +769,13 @@ struct QuestFlowView: View {
         quest.suspects.first(where: { $0.id == session.selectedSuspectID })
     }
 
+    private var reasoningColumns: [GridItem] {
+        if dynamicTypeSize.isAccessibilitySize {
+            return [GridItem(.flexible())]
+        }
+        return [GridItem(.flexible()), GridItem(.flexible())]
+    }
+
     private var selectedAssessmentCount: Int {
         guard let suspectID = session.selectedSuspectID else { return 0 }
         return session.assessedEvidenceCount(
@@ -841,6 +867,7 @@ struct QuestFlowView: View {
 
     private func saveCapturedImage(_ image: UIImage, for evidence: Evidence) {
         do {
+            AudioFeedback.play(.cameraShutter)
             let path = try EvidencePhotoStore.save(
                 image,
                 questID: quest.id,
@@ -1136,6 +1163,8 @@ private struct InvestigationCameraBackdrop: View {
 }
 
 private struct InvestigationTopBar: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
     let current: Int
     let total: Int
     let isLiveAR: Bool
@@ -1147,7 +1176,13 @@ private struct InvestigationTopBar: View {
             Button(action: onClose) {
                 Image(systemName: "xmark")
                     .frame(width: 44, height: 44)
-                    .background(.ultraThinMaterial, in: Circle())
+                    .background {
+                        if reduceTransparency {
+                            Circle().fill(PQColor.ink.opacity(0.78))
+                        } else {
+                            Circle().fill(.ultraThinMaterial)
+                        }
+                    }
             }
             .foregroundStyle(.white)
             .accessibilityLabel("离开调查")
@@ -1165,7 +1200,13 @@ private struct InvestigationTopBar: View {
                 Button(action: onReset) {
                     Image(systemName: "arrow.clockwise")
                         .frame(width: 44, height: 44)
-                        .background(.ultraThinMaterial, in: Circle())
+                        .background {
+                            if reduceTransparency {
+                                Circle().fill(PQColor.ink.opacity(0.78))
+                            } else {
+                                Circle().fill(.ultraThinMaterial)
+                            }
+                        }
                 }
                 .foregroundStyle(.white)
                 .accessibilityLabel("重新定位调查区域")

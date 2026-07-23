@@ -54,13 +54,15 @@ enum PQMotion {
 }
 
 struct PaperBackground: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+
     var body: some View {
         ZStack {
             LinearGradient(
                 colors: [
                     PQColor.parchment,
-                    PQColor.sproutSurface.opacity(0.76),
-                    PQColor.paper.opacity(0.88)
+                    PQColor.sproutSurface.opacity(contrast == .increased ? 0.92 : 0.76),
+                    PQColor.paper.opacity(contrast == .increased ? 1 : 0.88)
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
@@ -83,6 +85,8 @@ struct PaperBackground: View {
 }
 
 struct PaperCardModifier: ViewModifier {
+    @Environment(\.colorSchemeContrast) private var contrast
+
     var padding: CGFloat = PQSpacing.md
 
     func body(content: Content) -> some View {
@@ -91,9 +95,16 @@ struct PaperCardModifier: ViewModifier {
             .background(PQColor.parchment.opacity(0.92), in: RoundedRectangle(cornerRadius: 24))
             .overlay {
                 RoundedRectangle(cornerRadius: 24)
-                    .stroke(PQColor.forest.opacity(0.09), lineWidth: 1)
+                    .stroke(
+                        PQColor.forest.opacity(contrast == .increased ? 0.34 : 0.09),
+                        lineWidth: contrast == .increased ? 1.6 : 1
+                    )
             }
-            .shadow(color: PQColor.ink.opacity(0.07), radius: 18, y: 9)
+            .shadow(
+                color: PQColor.ink.opacity(contrast == .increased ? 0.12 : 0.07),
+                radius: contrast == .increased ? 9 : 18,
+                y: contrast == .increased ? 4 : 9
+            )
     }
 }
 

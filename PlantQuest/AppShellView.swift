@@ -29,6 +29,7 @@ struct AppShellView: View {
 
 private struct JournalView: View {
     @EnvironmentObject private var appState: AppState
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var selectedAchievement: Achievement?
 
     var body: some View {
@@ -85,7 +86,9 @@ private struct JournalView: View {
                             }
 
                             LazyVGrid(
-                                columns: [GridItem(.flexible()), GridItem(.flexible())],
+                                columns: dynamicTypeSize.isAccessibilitySize
+                                    ? [GridItem(.flexible())]
+                                    : [GridItem(.flexible()), GridItem(.flexible())],
                                 spacing: PQSpacing.sm
                             ) {
                                 ForEach(AchievementCatalog.all) { achievement in
@@ -147,12 +150,15 @@ private struct CompletedCaseCard: View {
                     .foregroundStyle(PQColor.terracotta)
             }
 
-            HStack(spacing: 8) {
-                ForEach(quest.evidence) { evidence in
-                    JournalEvidenceThumbnail(
-                        path: photoPaths[evidence.id],
-                        symbol: evidence.symbol
-                    )
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(quest.evidence) { evidence in
+                        JournalEvidenceThumbnail(
+                            path: photoPaths[evidence.id],
+                            symbol: evidence.symbol
+                        )
+                        .frame(width: 74)
+                    }
                 }
             }
 
@@ -374,6 +380,8 @@ private struct PlantDetailView: View {
 }
 
 private struct PlantTraitGrid: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     let plant: PlantProfile
 
     private var traits: [(String, String, String)] {
@@ -387,7 +395,9 @@ private struct PlantTraitGrid: View {
 
     var body: some View {
         LazyVGrid(
-            columns: [GridItem(.flexible()), GridItem(.flexible())],
+            columns: dynamicTypeSize.isAccessibilitySize
+                ? [GridItem(.flexible())]
+                : [GridItem(.flexible()), GridItem(.flexible())],
             spacing: 10
         ) {
             ForEach(Array(traits.enumerated()), id: \.offset) { _, trait in

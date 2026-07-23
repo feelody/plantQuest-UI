@@ -129,6 +129,7 @@ final class CampusLocationService: NSObject, ObservableObject, CLLocationManager
 
 struct CampusQuestMap: View {
     @EnvironmentObject private var appState: AppState
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @StateObject private var locationService = CampusLocationService()
     @State private var selectedPointID: String?
     @State private var cameraPosition: MapCameraPosition = .region(
@@ -200,7 +201,13 @@ struct CampusQuestMap: View {
                                 : "location"
                         )
                         .frame(width: 44, height: 44)
-                        .background(.ultraThinMaterial, in: Circle())
+                        .background {
+                            if reduceTransparency {
+                                Circle().fill(PQColor.fieldPaper)
+                            } else {
+                                Circle().fill(.ultraThinMaterial)
+                            }
+                        }
                     }
                     .foregroundStyle(PQColor.forest)
                     .accessibilityLabel("显示我的位置")

@@ -11,16 +11,19 @@ enum HapticFeedback {
     }
 
     static func evidenceFound() {
+        AudioFeedback.play(.paperSlide)
         guard isEnabled else { return }
         UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.78)
     }
 
     static func hypothesisChanged() {
+        AudioFeedback.play(.pencilMark)
         guard isEnabled else { return }
         UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.7)
     }
 
     static func investigationCompleted() {
+        AudioFeedback.play(.completionStamp)
         guard isEnabled else { return }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }

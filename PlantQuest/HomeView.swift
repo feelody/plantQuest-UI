@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HomeView: View {
     @EnvironmentObject private var appState: AppState
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var activeQuest: Quest?
     @State private var isSettingsPresented = false
     @State private var isMapPresented = false
@@ -300,21 +301,32 @@ struct HomeView: View {
                     .foregroundStyle(PQColor.mutedInk)
             }
 
-            HStack(spacing: 12) {
-                ForEach(Array(SampleContent.allQuests.dropFirst())) { secondaryQuest in
-                    Button {
-                        appState.accept(secondaryQuest.id)
-                        activeQuest = secondaryQuest
-                    } label: {
-                        SecondaryCaseFile(
-                            quest: secondaryQuest,
-                            isAccepted: appState.hasAccepted(secondaryQuest.id),
-                            isCompleted: appState.hasCompleted(secondaryQuest.id)
-                        )
-                    }
-                    .buttonStyle(.plain)
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: 12) {
+                    secondaryCaseButtons
+                }
+            } else {
+                HStack(spacing: 12) {
+                    secondaryCaseButtons
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var secondaryCaseButtons: some View {
+        ForEach(Array(SampleContent.allQuests.dropFirst())) { secondaryQuest in
+            Button {
+                appState.accept(secondaryQuest.id)
+                activeQuest = secondaryQuest
+            } label: {
+                SecondaryCaseFile(
+                    quest: secondaryQuest,
+                    isAccepted: appState.hasAccepted(secondaryQuest.id),
+                    isCompleted: appState.hasCompleted(secondaryQuest.id)
+                )
+            }
+            .buttonStyle(.plain)
         }
     }
 }
