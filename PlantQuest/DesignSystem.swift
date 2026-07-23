@@ -1,0 +1,126 @@
+import SwiftUI
+
+enum PQColor {
+    static let forest = Color(red: 0.18, green: 0.33, blue: 0.17)
+    static let moss = Color(red: 0.38, green: 0.51, blue: 0.27)
+    static let sprout = Color(red: 0.69, green: 0.78, blue: 0.42)
+    static let sunlight = Color(red: 0.93, green: 0.72, blue: 0.28)
+    static let terracotta = Color(red: 0.74, green: 0.38, blue: 0.22)
+    static let paper = Color(red: 0.96, green: 0.94, blue: 0.87)
+    static let paperDeep = Color(red: 0.90, green: 0.86, blue: 0.75)
+    static let ink = Color(red: 0.10, green: 0.17, blue: 0.10)
+    static let mutedInk = Color(red: 0.34, green: 0.39, blue: 0.31)
+}
+
+enum PQSpacing {
+    static let xs: CGFloat = 6
+    static let sm: CGFloat = 10
+    static let md: CGFloat = 16
+    static let lg: CGFloat = 24
+    static let xl: CGFloat = 32
+}
+
+struct PaperBackground: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [PQColor.paper, Color.white, PQColor.paper.opacity(0.82)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            Canvas { context, size in
+                let dot = Path(ellipseIn: CGRect(x: 0, y: 0, width: 1.2, height: 1.2))
+                for x in stride(from: 10.0, through: size.width, by: 22.0) {
+                    for y in stride(from: 12.0, through: size.height, by: 25.0) {
+                        context.fill(
+                            dot.offsetBy(dx: x, dy: y),
+                            with: .color(PQColor.forest.opacity(0.035))
+                        )
+                    }
+                }
+            }
+        }
+        .ignoresSafeArea()
+    }
+}
+
+struct PaperCardModifier: ViewModifier {
+    var padding: CGFloat = PQSpacing.md
+
+    func body(content: Content) -> some View {
+        content
+            .padding(padding)
+            .background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 24))
+            .overlay {
+                RoundedRectangle(cornerRadius: 24)
+                    .stroke(PQColor.forest.opacity(0.09), lineWidth: 1)
+            }
+            .shadow(color: PQColor.ink.opacity(0.07), radius: 18, y: 9)
+    }
+}
+
+extension View {
+    func paperCard(padding: CGFloat = PQSpacing.md) -> some View {
+        modifier(PaperCardModifier(padding: padding))
+    }
+}
+
+struct PrimaryActionButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: 54)
+            .background(
+                configuration.isPressed ? PQColor.moss : PQColor.forest,
+                in: RoundedRectangle(cornerRadius: 18)
+            )
+            .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            .animation(.easeOut(duration: 0.16), value: configuration.isPressed)
+    }
+}
+
+struct SectionEyebrow: View {
+    let text: String
+
+    var body: some View {
+        Text(text.uppercased())
+            .font(.caption.weight(.bold))
+            .tracking(1.4)
+            .foregroundStyle(PQColor.moss)
+    }
+}
+
+struct BotanicalMark: View {
+    var size: CGFloat = 140
+    var color: Color = PQColor.sprout
+
+    var body: some View {
+        Image(systemName: "leaf.fill")
+            .font(.system(size: size, weight: .light))
+            .foregroundStyle(color.opacity(0.22))
+            .rotationEffect(.degrees(-24))
+            .accessibilityHidden(true)
+    }
+}
+
+struct ProgressPips: View {
+    let current: Int
+    let total: Int
+
+    var body: some View {
+        HStack(spacing: 7) {
+            ForEach(0..<total, id: \.self) { index in
+                Capsule()
+                    .fill(index <= current ? PQColor.forest : PQColor.forest.opacity(0.14))
+                    .frame(maxWidth: index == current ? 30 : 10)
+                    .frame(height: 7)
+                    .animation(.snappy, value: current)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("调查进度 \(current + 1) / \(total)")
+    }
+}

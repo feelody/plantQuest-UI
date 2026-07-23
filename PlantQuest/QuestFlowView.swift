@@ -1,0 +1,696 @@
+import SwiftUI
+
+struct QuestFlowView: View {
+    let quest: Quest
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var session: QuestSession
+    @State private var showExitConfirmation = false
+
+    init(quest: Quest) {
+        self.quest = quest
+        _session = State(initialValue: QuestSession(questID: quest.id))
+    }
+
+    var body: some View {
+        ZStack {
+            screen
+                .id(session.stage)
+                .transition(reduceMotion ? .opacity : .asymmetric(
+                    insertion: .move(edge: .trailing).combined(with: .opacity),
+                    removal: .move(edge: .leading).combined(with: .opacity)
+                ))
+        }
+        .animation(.easeInOut(duration: reduceMotion ? 0.18 : 0.34), value: session.stage)
+        .confirmationDialog("暂时离开调查？", isPresented: $showExitConfirmation) {
+            Button("保存进度并离开") {
+                dismiss()
+            }
+            Button("继续调查", role: .cancel) {}
+        } message: {
+            Text("你的证据会保留在本机。")
+        }
+    }
+
+    @ViewBuilder
+    private var screen: some View {
+        switch session.stage {
+        case .briefing:
+            briefing
+        case .locating:
+            locating
+        case .investigating:
+            investigation
+        case .reviewingEvidence:
+            evidenceReview
+        case .reasoning:
+            reasoning
+        case .conclusion:
+            conclusion
+        case .completed:
+            completion
+        }
+    }
+
+    private var briefing: some View {
+        QuestPageContainer(onClose: { showExitConfirmation = true }) {
+            VStack(alignment: .leading, spacing: PQSpacing.lg) {
+                dossierArtwork
+
+                VStack(alignment: .leading, spacing: PQSpacing.sm) {
+                    SectionEyebrow(text: quest.caseNumber)
+                    Text(quest.title)
+                        .font(.system(size: 40, weight: .bold, design: .serif))
+                        .foregroundStyle(PQColor.ink)
+                    Text(quest.hook)
+                        .font(.title2.weight(.medium))
+                        .foregroundStyle(PQColor.forest)
+                }
+
+                Text("今天上午，林荫道旁发现了一片边缘残缺的叶子。没有目击者，只留下了几处不完整的痕迹。")
+                    .font(.body)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .lineSpacing(5)
+
+                HStack(spacing: PQSpacing.sm) {
+                    BriefingFact(symbol: "clock", title: "\(quest.duration) 分钟", caption: "预计用时")
+                    BriefingFact(symbol: "location", title: quest.location, caption: "调查地点")
+                    BriefingFact(symbol: "camera", title: "4 项", caption: "观察证据")
+                }
+
+                PrivacyNote()
+
+                Button("前往现场") {
+                    session.begin()
+                }
+                .buttonStyle(PrimaryActionButtonStyle())
+            }
+        }
+    }
+
+    private var dossierArtwork: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 28)
+                .fill(
+                    LinearGradient(
+                        colors: [PQColor.sprout.opacity(0.65), PQColor.forest.opacity(0.92)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+
+            Image(systemName: "leaf.fill")
+                .font(.system(size: 138))
+                .foregroundStyle(.white.opacity(0.78))
+                .rotationEffect(.degrees(-18))
+
+            Circle()
+                .stroke(.white.opacity(0.88), style: StrokeStyle(lineWidth: 3, dash: [8, 7]))
+                .frame(width: 134, height: 134)
+                .offset(x: 38, y: 8)
+
+            VStack {
+                Spacer()
+                HStack {
+                    Label("待调查", systemImage: "exclamationmark.magnifyingglass")
+                        .font(.caption.bold())
+                        .foregroundStyle(PQColor.ink)
+                        .padding(.horizontal, 13)
+                        .padding(.vertical, 8)
+                        .background(PQColor.sunlight, in: Capsule())
+                    Spacer()
+                }
+            }
+            .padding(PQSpacing.md)
+        }
+        .frame(height: 230)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("一片边缘残缺的叶片，等待调查")
+    }
+
+    private var locating: some View {
+        QuestPageContainer(onClose: { showExitConfirmation = true }) {
+            VStack(alignment: .leading, spacing: PQSpacing.lg) {
+                VStack(alignment: .leading, spacing: PQSpacing.xs) {
+                    SectionEyebrow(text: "前往现场")
+                    Text("林荫道调查点")
+                        .font(.system(.largeTitle, design: .serif, weight: .bold))
+                        .foregroundStyle(PQColor.ink)
+                    Text("真实模式将在这里显示校园地图和任务点。")
+                        .font(.subheadline)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+
+                ZStack {
+                    RoundedRectangle(cornerRadius: 28)
+                        .fill(PQColor.paperDeep.opacity(0.8))
+
+                    MapSketch()
+
+                    VStack {
+                        Spacer()
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("银杏道调查点")
+                                    .font(.headline)
+                                Text("预置现场 · 随时可调查")
+                                    .font(.caption)
+                                    .foregroundStyle(PQColor.mutedInk)
+                            }
+                            Spacer()
+                            Image(systemName: "location.fill")
+                                .foregroundStyle(PQColor.terracotta)
+                        }
+                        .paperCard(padding: 14)
+                        .padding(12)
+                    }
+                }
+                .frame(height: 360)
+
+                VStack(alignment: .leading, spacing: PQSpacing.sm) {
+                    Label("演示模式已就绪", systemImage: "checkmark.shield.fill")
+                        .font(.headline)
+                        .foregroundStyle(PQColor.forest)
+                    Text("不依赖定位或网络，可稳定完成整场调查。接入真机后会增加真实地图模式。")
+                        .font(.subheadline)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+                .paperCard()
+
+                Button("使用预置现场开始") {
+                    session.enterInvestigation()
+                }
+                .buttonStyle(PrimaryActionButtonStyle())
+            }
+        }
+    }
+
+    private var investigation: some View {
+        let evidence = quest.evidence[session.evidenceIndex]
+
+        return ZStack {
+            InvestigationCameraBackdrop()
+
+            VStack(spacing: 0) {
+                InvestigationTopBar(
+                    current: session.evidenceIndex,
+                    total: quest.evidence.count,
+                    onClose: { showExitConfirmation = true }
+                )
+
+                Spacer()
+
+                ObservationReticle(symbol: evidence.symbol)
+
+                Spacer()
+
+                VStack(spacing: PQSpacing.md) {
+                    VStack(spacing: 6) {
+                        Text("线索 \(session.evidenceIndex + 1) · \(evidence.title)")
+                            .font(.headline)
+                            .foregroundStyle(PQColor.ink)
+                        Text(evidence.instruction)
+                            .font(.subheadline)
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(PQColor.mutedInk)
+                    }
+
+                    Button {
+                        session.collect(evidence, totalEvidence: quest.evidence.count)
+                    } label: {
+                        Label("收集这条证据", systemImage: "camera.fill")
+                    }
+                    .buttonStyle(PrimaryActionButtonStyle())
+                }
+                .padding(PQSpacing.md)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28))
+                .padding(PQSpacing.md)
+            }
+        }
+        .ignoresSafeArea()
+        .safeAreaInset(edge: .top) {
+            Color.clear.frame(height: 1)
+        }
+    }
+
+    private var evidenceReview: some View {
+        QuestPageContainer(onClose: { showExitConfirmation = true }) {
+            VStack(alignment: .leading, spacing: PQSpacing.lg) {
+                VStack(alignment: .leading, spacing: PQSpacing.xs) {
+                    SectionEyebrow(text: "现场证据袋")
+                    Text("观察完成")
+                        .font(.system(.largeTitle, design: .serif, weight: .bold))
+                        .foregroundStyle(PQColor.ink)
+                    Text("证据不会替你宣布答案，但会帮助你检验假设。")
+                        .font(.subheadline)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+
+                VStack(spacing: PQSpacing.sm) {
+                    ForEach(Array(quest.evidence.enumerated()), id: \.element.id) { index, evidence in
+                        HStack(alignment: .top, spacing: PQSpacing.md) {
+                            ZStack {
+                                Circle()
+                                    .fill(PQColor.sprout.opacity(0.22))
+                                Image(systemName: evidence.symbol)
+                                    .foregroundStyle(PQColor.forest)
+                            }
+                            .frame(width: 46, height: 46)
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("\(index + 1). \(evidence.title)")
+                                    .font(.headline)
+                                    .foregroundStyle(PQColor.ink)
+                                Text(evidence.finding)
+                                    .font(.subheadline)
+                                    .foregroundStyle(PQColor.mutedInk)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer()
+                            Image(systemName: "checkmark.seal.fill")
+                                .foregroundStyle(PQColor.moss)
+                        }
+                        .paperCard(padding: 14)
+                    }
+                }
+
+                Button("开始推理") {
+                    session.beginReasoning()
+                }
+                .buttonStyle(PrimaryActionButtonStyle())
+            }
+        }
+    }
+
+    private var reasoning: some View {
+        QuestPageContainer(onClose: { showExitConfirmation = true }) {
+            VStack(alignment: .leading, spacing: PQSpacing.lg) {
+                VStack(alignment: .leading, spacing: PQSpacing.xs) {
+                    SectionEyebrow(text: "建立假设")
+                    Text("谁最可能留下痕迹？")
+                        .font(.system(.largeTitle, design: .serif, weight: .bold))
+                        .foregroundStyle(PQColor.ink)
+                    Text("结合全部证据，选择当前最合理的解释。你随时可以修改判断。")
+                        .font(.subheadline)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: PQSpacing.sm) {
+                    ForEach(quest.suspects) { suspect in
+                        SuspectCard(
+                            suspect: suspect,
+                            isSelected: session.selectedSuspectID == suspect.id
+                        ) {
+                            session.selectSuspect(suspect)
+                        }
+                    }
+                }
+
+                if session.selectedSuspectID != nil {
+                    Label(
+                        session.selectedSuspectID == "slug"
+                            ? "这项假设能解释平滑缺口、近地损伤和湿润环境。"
+                            : "这个解释仍有可能。再与每条证据核对一次。",
+                        systemImage: "lightbulb.fill"
+                    )
+                    .font(.subheadline)
+                    .foregroundStyle(PQColor.forest)
+                    .paperCard()
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+                }
+
+                Button("提交推理") {
+                    session.conclude()
+                }
+                .buttonStyle(PrimaryActionButtonStyle())
+                .disabled(session.selectedSuspectID == nil)
+                .opacity(session.selectedSuspectID == nil ? 0.48 : 1)
+            }
+        }
+    }
+
+    private var conclusion: some View {
+        QuestPageContainer(onClose: { showExitConfirmation = true }) {
+            VStack(alignment: .leading, spacing: PQSpacing.lg) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 30)
+                        .fill(
+                            LinearGradient(
+                                colors: [PQColor.forest, PQColor.moss],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+
+                    BotanicalMark(size: 190, color: .white)
+                        .offset(x: 110, y: 40)
+
+                    VStack(alignment: .leading, spacing: PQSpacing.sm) {
+                        Image(systemName: "checkmark.seal.fill")
+                            .font(.system(size: 48))
+                            .foregroundStyle(PQColor.sunlight)
+                        Text("调查完成")
+                            .font(.system(size: 38, weight: .bold, design: .serif))
+                            .foregroundStyle(.white)
+                        Text("最可能原因")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.white.opacity(0.68))
+                        Text(conclusionTitle)
+                            .font(.title2.bold())
+                            .foregroundStyle(.white)
+                        Text(session.selectedSuspectID == "slug" ? "判断可信度：较高" : "判断可信度：待补充证据")
+                            .font(.subheadline)
+                            .foregroundStyle(.white.opacity(0.82))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(PQSpacing.lg)
+                }
+                .frame(height: 290)
+
+                VStack(alignment: .leading, spacing: PQSpacing.md) {
+                    Text("你的证据链")
+                        .font(.title3.bold())
+                        .foregroundStyle(PQColor.ink)
+
+                    EvidenceChainRow(text: "缺口边缘相对平滑", isSupporting: true)
+                    EvidenceChainRow(text: "损伤集中在近地叶片", isSupporting: true)
+                    EvidenceChainRow(text: "周围环境较湿润", isSupporting: true)
+                    EvidenceChainRow(text: "未发现明显虫粪", isSupporting: false)
+                }
+                .paperCard()
+
+                Text("科学调查允许保留不确定性。一次观察得出的是“当前最合理的解释”，而不是永远不变的答案。")
+                    .font(.footnote)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .lineSpacing(3)
+
+                Button("收入探植手账") {
+                    session.complete()
+                }
+                .buttonStyle(PrimaryActionButtonStyle())
+            }
+        }
+    }
+
+    private var completion: some View {
+        ZStack {
+            PaperBackground()
+
+            VStack(spacing: PQSpacing.lg) {
+                ZStack {
+                    Circle()
+                        .fill(PQColor.sprout.opacity(0.22))
+                        .frame(width: 150, height: 150)
+                    Image(systemName: "book.closed.fill")
+                        .font(.system(size: 62))
+                        .foregroundStyle(PQColor.forest)
+                }
+
+                VStack(spacing: 8) {
+                    Text("档案已收录")
+                        .font(.system(.largeTitle, design: .serif, weight: .bold))
+                        .foregroundStyle(PQColor.ink)
+                    Text("你完成了第一条有证据链的自然观察。")
+                        .font(.body)
+                        .foregroundStyle(PQColor.mutedInk)
+                        .multilineTextAlignment(.center)
+                }
+
+                Label("解锁徽章 · 叶片侦探", systemImage: "seal.fill")
+                    .font(.headline)
+                    .foregroundStyle(PQColor.terracotta)
+                    .padding(.horizontal, PQSpacing.md)
+                    .padding(.vertical, 12)
+                    .background(PQColor.terracotta.opacity(0.1), in: Capsule())
+
+                Button("返回调查局") {
+                    dismiss()
+                }
+                .buttonStyle(PrimaryActionButtonStyle())
+            }
+            .padding(PQSpacing.lg)
+        }
+    }
+
+    private var conclusionTitle: String {
+        quest.suspects.first(where: { $0.id == session.selectedSuspectID })?.name ?? "仍需调查"
+    }
+}
+
+private struct QuestPageContainer<Content: View>: View {
+    let onClose: () -> Void
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                PaperBackground()
+                ScrollView {
+                    content()
+                        .padding(PQSpacing.md)
+                        .padding(.bottom, PQSpacing.xl)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(action: onClose) {
+                        Image(systemName: "xmark")
+                    }
+                    .accessibilityLabel("离开调查")
+                }
+            }
+        }
+    }
+}
+
+private struct BriefingFact: View {
+    let symbol: String
+    let title: String
+    let caption: String
+
+    var body: some View {
+        VStack(spacing: 7) {
+            Image(systemName: symbol)
+                .foregroundStyle(PQColor.moss)
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(PQColor.ink)
+            Text(caption)
+                .font(.caption2)
+                .foregroundStyle(PQColor.mutedInk)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 13)
+        .background(Color.white.opacity(0.7), in: RoundedRectangle(cornerRadius: 17))
+    }
+}
+
+private struct PrivacyNote: View {
+    var body: some View {
+        HStack(alignment: .top, spacing: PQSpacing.sm) {
+            Image(systemName: "hand.raised.fill")
+                .foregroundStyle(PQColor.forest)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("照片只保存在本机")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(PQColor.ink)
+                Text("相机仅用于记录植物线索，不会自动上传。")
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .paperCard(padding: 14)
+    }
+}
+
+private struct MapSketch: View {
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack {
+                Path { path in
+                    path.move(to: CGPoint(x: -20, y: proxy.size.height * 0.72))
+                    path.addCurve(
+                        to: CGPoint(x: proxy.size.width + 20, y: proxy.size.height * 0.25),
+                        control1: CGPoint(x: proxy.size.width * 0.28, y: proxy.size.height * 0.52),
+                        control2: CGPoint(x: proxy.size.width * 0.72, y: proxy.size.height * 0.48)
+                    )
+                }
+                .stroke(Color.white.opacity(0.72), style: StrokeStyle(lineWidth: 22, lineCap: .round))
+
+                ForEach(0..<7, id: \.self) { index in
+                    Image(systemName: "tree.fill")
+                        .font(.system(size: 23 + CGFloat(index % 3) * 5))
+                        .foregroundStyle(PQColor.moss.opacity(0.72))
+                        .position(
+                            x: 35 + CGFloat(index) * max((proxy.size.width - 70) / 6, 1),
+                            y: index.isMultiple(of: 2) ? 84 : 218
+                        )
+                }
+
+                ZStack {
+                    Circle()
+                        .fill(PQColor.terracotta)
+                        .frame(width: 46, height: 46)
+                        .shadow(color: PQColor.terracotta.opacity(0.3), radius: 10)
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(.white)
+                }
+                .position(x: proxy.size.width * 0.62, y: proxy.size.height * 0.42)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("林荫道预置调查点示意图")
+    }
+}
+
+private struct InvestigationCameraBackdrop: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(red: 0.07, green: 0.14, blue: 0.08),
+                    Color(red: 0.22, green: 0.38, blue: 0.17),
+                    Color(red: 0.48, green: 0.58, blue: 0.29)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            ForEach(0..<8, id: \.self) { index in
+                Image(systemName: "leaf.fill")
+                    .font(.system(size: 74 + CGFloat(index % 3) * 28))
+                    .foregroundStyle(.white.opacity(0.08 + Double(index % 2) * 0.05))
+                    .rotationEffect(.degrees(Double(index * 37)))
+                    .offset(
+                        x: CGFloat((index % 3) - 1) * 115,
+                        y: CGFloat(index - 4) * 72
+                    )
+            }
+
+            Color.black.opacity(0.08)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+private struct InvestigationTopBar: View {
+    let current: Int
+    let total: Int
+    let onClose: () -> Void
+
+    var body: some View {
+        HStack {
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .frame(width: 44, height: 44)
+                    .background(.ultraThinMaterial, in: Circle())
+            }
+            .foregroundStyle(.white)
+            .accessibilityLabel("离开调查")
+
+            Spacer()
+            VStack(spacing: 6) {
+                Text("现场调查")
+                    .font(.caption.bold())
+                    .foregroundStyle(.white)
+                ProgressPips(current: current, total: total)
+            }
+            Spacer()
+
+            Text("演示")
+                .font(.caption.bold())
+                .foregroundStyle(PQColor.ink)
+                .frame(width: 52, height: 34)
+                .background(PQColor.sunlight, in: Capsule())
+                .frame(width: 44, height: 44)
+        }
+        .padding(.horizontal, PQSpacing.md)
+        .padding(.top, 54)
+    }
+}
+
+private struct ObservationReticle: View {
+    let symbol: String
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 28)
+                .stroke(.white.opacity(0.9), style: StrokeStyle(lineWidth: 2, dash: [14, 9]))
+                .frame(width: 250, height: 250)
+
+            Circle()
+                .stroke(PQColor.sunlight.opacity(0.9), lineWidth: 2)
+                .frame(width: 74, height: 74)
+
+            Image(systemName: symbol)
+                .font(.title)
+                .foregroundStyle(.white)
+        }
+        .shadow(color: .black.opacity(0.22), radius: 12)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("将观察对象放入取景框")
+    }
+}
+
+private struct SuspectCard: View {
+    let suspect: Suspect
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: PQSpacing.sm) {
+                HStack {
+                    Image(systemName: suspect.symbol)
+                        .font(.title2)
+                        .foregroundStyle(isSelected ? .white : PQColor.forest)
+                    Spacer()
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(isSelected ? .white : PQColor.mutedInk.opacity(0.45))
+                }
+                Text(suspect.name)
+                    .font(.headline)
+                    .foregroundStyle(isSelected ? .white : PQColor.ink)
+                Text(suspect.subtitle)
+                    .font(.caption)
+                    .foregroundStyle(isSelected ? .white.opacity(0.82) : PQColor.mutedInk)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 138, alignment: .topLeading)
+            .padding(PQSpacing.md)
+            .background(
+                isSelected ? PQColor.forest : Color.white.opacity(0.8),
+                in: RoundedRectangle(cornerRadius: 22)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 22)
+                    .stroke(isSelected ? PQColor.forest : PQColor.forest.opacity(0.1), lineWidth: 1)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(suspect.name)，\(suspect.subtitle)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+private struct EvidenceChainRow: View {
+    let text: String
+    let isSupporting: Bool
+
+    var body: some View {
+        HStack(spacing: PQSpacing.sm) {
+            Image(systemName: isSupporting ? "checkmark.circle.fill" : "questionmark.circle.fill")
+                .foregroundStyle(isSupporting ? PQColor.moss : PQColor.terracotta)
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(PQColor.ink)
+            Spacer()
+            Text(isSupporting ? "支持" : "待确认")
+                .font(.caption.bold())
+                .foregroundStyle(isSupporting ? PQColor.moss : PQColor.terracotta)
+        }
+    }
+}
