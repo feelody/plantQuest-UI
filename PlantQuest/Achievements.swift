@@ -180,7 +180,7 @@ struct AchievementBadge: View {
                     lineWidth: 1.5
                 )
         }
-        .shadow(color: PQColor.ink.opacity(0.05), radius: 8, y: 3)
+        .shadow(color: .black.opacity(0.08), radius: 8, y: 3)
     }
 }
 
@@ -208,7 +208,7 @@ struct AchievementMedallion: View {
 
             Image(systemName: achievement.symbol)
                 .font(.system(size: size * 0.34, weight: .semibold))
-                .foregroundStyle(isUnlocked ? Color.white : PQColor.fieldPaper.opacity(0.82))
+                .foregroundStyle(isUnlocked ? Color.white : PQColor.ink.opacity(0.82))
 
             if isUnlocked {
                 Image(systemName: "checkmark")

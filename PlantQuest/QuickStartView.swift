@@ -509,7 +509,7 @@ private struct EvidenceDossierCard: View {
                 .foregroundStyle(PQColor.mutedInk.opacity(0.75))
                 .offset(x: 14, y: -8)
         }
-        .shadow(color: PQColor.ink.opacity(0.16), radius: 12, y: 8)
+        .shadow(color: .black.opacity(0.16), radius: 12, y: 8)
     }
 }
 
@@ -521,9 +521,9 @@ private struct EvidenceSeal: View {
                 .foregroundStyle(PQColor.commissionOrange)
             Image(systemName: "leaf.fill")
                 .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(PQColor.fieldPaper)
+                .foregroundStyle(.white.opacity(0.92))
         }
-        .shadow(color: PQColor.ink.opacity(0.16), radius: 6, y: 4)
+        .shadow(color: .black.opacity(0.16), radius: 6, y: 4)
         .accessibilityHidden(true)
     }
 }
@@ -545,15 +545,15 @@ private struct CaseNumberTag: View {
             Image(systemName: "leaf.fill")
                 .font(.caption)
         }
-        .foregroundStyle(PQColor.fieldPaper)
+        .foregroundStyle(.white.opacity(0.92))
         .frame(width: 64, height: 112)
-        .background(PQColor.forest, in: RoundedRectangle(cornerRadius: 5))
+        .background(PQColor.forestSolid, in: RoundedRectangle(cornerRadius: 5))
         .overlay {
             RoundedRectangle(cornerRadius: 5)
                 .stroke(PQColor.sunlight.opacity(0.52), lineWidth: 1)
                 .padding(4)
         }
-        .shadow(color: PQColor.ink.opacity(0.18), radius: 8, y: 6)
+        .shadow(color: .black.opacity(0.18), radius: 8, y: 6)
         .accessibilityLabel(code)
     }
 }

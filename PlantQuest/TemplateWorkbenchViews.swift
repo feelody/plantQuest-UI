@@ -321,7 +321,7 @@ private struct WorkbenchCheckpointRow: View {
                     .foregroundStyle(isSelected ? .white : PQColor.forest)
                     .frame(width: 40, height: 40)
                     .background(
-                        isSelected ? PQColor.forest : PQColor.sprout.opacity(0.16),
+                        isSelected ? PQColor.forestSolid : PQColor.sprout.opacity(0.16),
                         in: Circle()
                     )
                 VStack(alignment: .leading, spacing: 3) {

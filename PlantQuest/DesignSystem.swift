@@ -1,21 +1,83 @@
 import SwiftUI
+import UIKit
 
 enum PQColor {
-    static let forest = Color(red: 0.18, green: 0.33, blue: 0.17)
-    static let moss = Color(red: 0.38, green: 0.51, blue: 0.27)
-    static let sprout = Color(red: 0.69, green: 0.78, blue: 0.42)
+    static let forest = Color(
+        light: (0.18, 0.33, 0.17),
+        dark: (0.67, 0.80, 0.51)
+    )
+    static let moss = Color(
+        light: (0.38, 0.51, 0.27),
+        dark: (0.75, 0.83, 0.59)
+    )
+    static let sprout = Color(
+        light: (0.69, 0.78, 0.42),
+        dark: (0.58, 0.68, 0.34)
+    )
     static let sunlight = Color(red: 0.93, green: 0.72, blue: 0.28)
-    static let terracotta = Color(red: 0.74, green: 0.38, blue: 0.22)
+    static let terracotta = Color(
+        light: (0.74, 0.38, 0.22),
+        dark: (0.94, 0.57, 0.39)
+    )
     static let commissionOrange = Color(red: 0.87, green: 0.42, blue: 0.16)
-    static let fieldPaper = Color(red: 0.95, green: 0.92, blue: 0.86)
-    static let paperBoard = Color(red: 0.77, green: 0.67, blue: 0.51)
-    static let paper = Color(red: 0.96, green: 0.90, blue: 0.72)
-    static let paperDeep = Color(red: 0.89, green: 0.82, blue: 0.61)
-    static let parchment = Color(red: 0.98, green: 0.93, blue: 0.80)
-    static let sproutSurface = Color(red: 0.87, green: 0.93, blue: 0.70)
-    static let skySurface = Color(red: 0.82, green: 0.91, blue: 0.86)
-    static let ink = Color(red: 0.10, green: 0.17, blue: 0.10)
-    static let mutedInk = Color(red: 0.34, green: 0.39, blue: 0.31)
+    static let fieldPaper = Color(
+        light: (0.95, 0.92, 0.86),
+        dark: (0.12, 0.15, 0.10)
+    )
+    static let paperBoard = Color(
+        light: (0.77, 0.67, 0.51),
+        dark: (0.25, 0.23, 0.17)
+    )
+    static let paper = Color(
+        light: (0.96, 0.90, 0.72),
+        dark: (0.25, 0.24, 0.16)
+    )
+    static let paperDeep = Color(
+        light: (0.89, 0.82, 0.61),
+        dark: (0.33, 0.30, 0.20)
+    )
+    static let parchment = Color(
+        light: (0.98, 0.93, 0.80),
+        dark: (0.18, 0.18, 0.14)
+    )
+    static let sproutSurface = Color(
+        light: (0.87, 0.93, 0.70),
+        dark: (0.13, 0.19, 0.10)
+    )
+    static let skySurface = Color(
+        light: (0.82, 0.91, 0.86),
+        dark: (0.12, 0.19, 0.17)
+    )
+    static let ink = Color(
+        light: (0.10, 0.17, 0.10),
+        dark: (0.94, 0.92, 0.82)
+    )
+    static let mutedInk = Color(
+        light: (0.34, 0.39, 0.31),
+        dark: (0.73, 0.74, 0.65)
+    )
+
+    static let forestSolid = Color(red: 0.18, green: 0.33, blue: 0.17)
+    static let mossSolid = Color(red: 0.38, green: 0.51, blue: 0.27)
+}
+
+private extension Color {
+    init(
+        light: (red: CGFloat, green: CGFloat, blue: CGFloat),
+        dark: (red: CGFloat, green: CGFloat, blue: CGFloat)
+    ) {
+        self.init(
+            uiColor: UIColor { traits in
+                let components = traits.userInterfaceStyle == .dark ? dark : light
+                return UIColor(
+                    red: components.red,
+                    green: components.green,
+                    blue: components.blue,
+                    alpha: 1
+                )
+            }
+        )
+    }
 }
 
 enum PQSpacing {
@@ -101,7 +163,7 @@ struct PaperCardModifier: ViewModifier {
                     )
             }
             .shadow(
-                color: PQColor.ink.opacity(contrast == .increased ? 0.12 : 0.07),
+                color: .black.opacity(contrast == .increased ? 0.16 : 0.10),
                 radius: contrast == .increased ? 9 : 18,
                 y: contrast == .increased ? 4 : 9
             )
@@ -122,7 +184,7 @@ struct PrimaryActionButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity)
             .frame(minHeight: 54)
             .background(
-                configuration.isPressed ? PQColor.moss : PQColor.forest,
+                configuration.isPressed ? PQColor.mossSolid : PQColor.forestSolid,
                 in: RoundedRectangle(cornerRadius: 18)
             )
             .scaleEffect(configuration.isPressed ? 0.985 : 1)

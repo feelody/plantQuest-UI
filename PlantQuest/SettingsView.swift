@@ -125,7 +125,7 @@ struct SettingsView: View {
         HStack(spacing: PQSpacing.md) {
             ZStack {
                 Circle()
-                    .fill(PQColor.forest)
+                    .fill(PQColor.forestSolid)
                 Image(systemName: "leaf.fill")
                     .font(.title2)
                     .foregroundStyle(.white)
@@ -232,7 +232,7 @@ private struct HelpStep: View {
             }
             .foregroundStyle(.white)
             .frame(width: 48, height: 58)
-            .background(PQColor.forest, in: RoundedRectangle(cornerRadius: 15))
+            .background(PQColor.forestSolid, in: RoundedRectangle(cornerRadius: 15))
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(title)

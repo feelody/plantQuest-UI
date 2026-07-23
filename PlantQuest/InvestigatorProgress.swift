@@ -65,7 +65,7 @@ struct InvestigatorLevelCard: View {
                 Circle()
                     .fill(
                         LinearGradient(
-                            colors: [Color(red: 0.30, green: 0.76, blue: 0.30), PQColor.forest],
+                            colors: [Color(red: 0.30, green: 0.76, blue: 0.30), PQColor.forestSolid],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )

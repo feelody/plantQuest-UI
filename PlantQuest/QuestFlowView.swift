@@ -226,7 +226,7 @@ struct QuestFlowView: View {
             RoundedRectangle(cornerRadius: 28)
                 .fill(
                     LinearGradient(
-                        colors: [PQColor.sprout.opacity(0.65), PQColor.forest.opacity(0.92)],
+                        colors: [PQColor.sprout.opacity(0.65), PQColor.forestSolid.opacity(0.92)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -673,7 +673,7 @@ struct QuestFlowView: View {
                     RoundedRectangle(cornerRadius: 30)
                         .fill(
                             LinearGradient(
-                                colors: [PQColor.forest, PQColor.moss],
+                                colors: [PQColor.forestSolid, PQColor.mossSolid],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             )
@@ -1423,12 +1423,12 @@ private struct SuspectCard: View {
             .frame(maxWidth: .infinity, minHeight: 168, alignment: .topLeading)
             .padding(PQSpacing.md)
             .background(
-                isSelected ? PQColor.forest : PQColor.parchment.opacity(0.92),
+                isSelected ? PQColor.forestSolid : PQColor.parchment.opacity(0.92),
                 in: RoundedRectangle(cornerRadius: 22)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 22)
-                    .stroke(isSelected ? PQColor.forest : PQColor.forest.opacity(0.1), lineWidth: 1)
+                    .stroke(isSelected ? PQColor.forestSolid : PQColor.forest.opacity(0.1), lineWidth: 1)
             }
         }
         .buttonStyle(.plain)
@@ -1646,7 +1646,7 @@ private struct ConclusionEvidenceAssembly: View {
             }
             .foregroundStyle(.white)
             .padding(14)
-            .background(PQColor.forest, in: RoundedRectangle(cornerRadius: 16))
+            .background(PQColor.forestSolid, in: RoundedRectangle(cornerRadius: 16))
             .opacity(isConclusionVisible ? 1 : 0)
             .scaleEffect(reduceMotion || isConclusionVisible ? 1 : 0.94)
         }

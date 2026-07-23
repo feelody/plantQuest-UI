@@ -159,7 +159,7 @@ struct TraceComparisonView: View {
             RoundedRectangle(cornerRadius: 28)
                 .stroke(Color.white.opacity(0.7), lineWidth: 1)
         }
-        .shadow(color: PQColor.ink.opacity(0.12), radius: 18, y: 9)
+        .shadow(color: .black.opacity(0.15), radius: 18, y: 9)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("叶缘照片与\(selectedPattern.title)轮廓叠层")
     }
@@ -221,7 +221,7 @@ struct TraceComparisonView: View {
                             .frame(width: 142, height: 112, alignment: .topLeading)
                             .padding(13)
                             .background(
-                                selectedPattern == pattern ? PQColor.forest : PQColor.parchment.opacity(0.88),
+                                selectedPattern == pattern ? PQColor.forestSolid : PQColor.parchment.opacity(0.88),
                                 in: RoundedRectangle(cornerRadius: 19)
                             )
                         }

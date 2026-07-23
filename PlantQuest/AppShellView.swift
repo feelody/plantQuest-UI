@@ -425,7 +425,7 @@ private struct PlantArchiveThumbnail: View {
                     .font(.caption.bold())
                     .foregroundStyle(.white)
                     .padding(7)
-                    .background(PQColor.forest.opacity(0.78), in: Circle())
+                    .background(PQColor.forestSolid.opacity(0.78), in: Circle())
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .padding(7)
             } else {
@@ -493,7 +493,7 @@ private struct PlantDetailView: View {
                             RoundedRectangle(cornerRadius: 30)
                                 .stroke(.white.opacity(0.22), lineWidth: 1)
                         }
-                        .shadow(color: PQColor.ink.opacity(0.14), radius: 18, y: 10)
+                        .shadow(color: .black.opacity(0.14), radius: 18, y: 10)
                         .accessibilityElement(children: .combine)
                         .accessibilityLabel("\(plant.name)，\(plant.scientificName)")
 

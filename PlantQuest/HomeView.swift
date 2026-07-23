@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject private var appState: AppState
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorScheme) private var colorScheme
     @State private var activeQuest: Quest?
     @State private var isSettingsPresented = false
     @State private var isMapPresented = false
@@ -53,7 +54,11 @@ struct HomeView: View {
                 Image("PaperTexture")
                     .resizable(resizingMode: .tile)
                     .ignoresSafeArea()
-                    .overlay(PQColor.fieldPaper.opacity(0.2))
+                    .overlay(
+                        colorScheme == .dark
+                            ? Color.black.opacity(0.68)
+                            : PQColor.fieldPaper.opacity(0.2)
+                    )
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
@@ -151,7 +156,7 @@ struct HomeView: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 11)
                         .padding(.vertical, 7)
-                        .background(PQColor.forest.opacity(0.88), in: Capsule())
+                        .background(PQColor.forestSolid.opacity(0.88), in: Capsule())
 
                     Spacer()
 
@@ -227,7 +232,7 @@ struct HomeView: View {
             RoundedRectangle(cornerRadius: 12)
                 .stroke(PQColor.forest.opacity(0.12), lineWidth: 1)
         }
-        .shadow(color: PQColor.ink.opacity(0.15), radius: 18, y: 10)
+        .shadow(color: .black.opacity(0.15), radius: 18, y: 10)
     }
 
     private var investigationPrinciple: some View {
@@ -263,7 +268,7 @@ struct HomeView: View {
                     .font(.title2)
                     .foregroundStyle(.white)
                     .frame(width: 52, height: 52)
-                    .background(PQColor.forest, in: RoundedRectangle(cornerRadius: 16))
+                    .background(PQColor.forestSolid, in: RoundedRectangle(cornerRadius: 16))
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("校园探索地图")
@@ -416,7 +421,7 @@ private struct SecondaryCaseFile: View {
             RoundedRectangle(cornerRadius: 8)
                 .stroke(PQColor.forest.opacity(0.1), lineWidth: 1)
         }
-        .shadow(color: PQColor.ink.opacity(0.08), radius: 9, y: 5)
+        .shadow(color: .black.opacity(0.08), radius: 9, y: 5)
         .accessibilityElement(children: .combine)
         .accessibilityHint("打开\(quest.title)")
     }
