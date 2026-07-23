@@ -7,6 +7,7 @@ struct ARInvestigationView: UIViewRepresentable {
     @Binding var guidance: String
     let resetToken: Int
     let captureRequestToken: Int
+    let activeEvidenceIndex: Int
     let onCapture: (UIImage) -> Void
 
     static var isSupported: Bool {
@@ -53,6 +54,7 @@ struct ARInvestigationView: UIViewRepresentable {
     func updateUIView(_ view: ARView, context: Context) {
         context.coordinator.parent = self
         context.coordinator.captureIfRequested(token: captureRequestToken)
+        context.coordinator.updateActiveClue(index: activeEvidenceIndex)
         guard resetToken != context.coordinator.appliedResetToken else { return }
         context.coordinator.appliedResetToken = resetToken
         context.coordinator.resetInvestigation()
@@ -192,6 +194,71 @@ struct ARInvestigationView: UIViewRepresentable {
             )
             center.position = SIMD3(0, 0.035, 0)
             anchor.addChild(center)
+
+            addClueBeacons(to: anchor)
+            updateActiveClue(index: parent.activeEvidenceIndex)
+        }
+
+        private func addClueBeacons(to anchor: AnchorEntity) {
+            let positions: [SIMD3<Float>] = [
+                SIMD3(-0.24, 0.22, -0.12),
+                SIMD3(0.23, 0.30, -0.04),
+                SIMD3(0.08, 0.10, 0.29),
+                SIMD3(-0.22, 0.25, 0.22)
+            ]
+
+            for (index, position) in positions.enumerated() {
+                let material = SimpleMaterial(
+                    color: UIColor(
+                        red: 0.82,
+                        green: 0.88,
+                        blue: 0.68,
+                        alpha: 0.62
+                    ),
+                    isMetallic: false
+                )
+                let beacon = ModelEntity(
+                    mesh: .generateSphere(radius: 0.032),
+                    materials: [material]
+                )
+                beacon.name = "plantquest-clue-\(index)"
+                beacon.position = position
+                anchor.addChild(beacon)
+
+                let stem = ModelEntity(
+                    mesh: .generateBox(size: 0.012),
+                    materials: [material]
+                )
+                stem.name = "plantquest-clue-stem-\(index)"
+                stem.position = SIMD3(position.x, max(position.y / 2, 0.03), position.z)
+                stem.scale = SIMD3(0.7, max(position.y / 0.012, 1), 0.7)
+                anchor.addChild(stem)
+            }
+        }
+
+        func updateActiveClue(index: Int) {
+            guard let arView else { return }
+
+            for clueIndex in 0..<4 {
+                let isActive = clueIndex == index
+                let color = isActive
+                    ? UIColor(red: 0.96, green: 0.73, blue: 0.24, alpha: 0.96)
+                    : UIColor(red: 0.76, green: 0.84, blue: 0.60, alpha: 0.42)
+                let material = SimpleMaterial(color: color, isMetallic: false)
+
+                if let beacon = arView.scene.findEntity(
+                    named: "plantquest-clue-\(clueIndex)"
+                ) as? ModelEntity {
+                    beacon.model?.materials = [material]
+                    beacon.scale = SIMD3(repeating: isActive ? 1.48 : 0.82)
+                }
+
+                if let stem = arView.scene.findEntity(
+                    named: "plantquest-clue-stem-\(clueIndex)"
+                ) as? ModelEntity {
+                    stem.model?.materials = [material]
+                }
+            }
         }
     }
 }

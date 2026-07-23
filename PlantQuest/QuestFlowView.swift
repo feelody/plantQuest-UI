@@ -277,6 +277,7 @@ struct QuestFlowView: View {
                     guidance: $arGuidance,
                     resetToken: arResetToken,
                     captureRequestToken: captureRequestToken,
+                    activeEvidenceIndex: session.evidenceIndex,
                     onCapture: { image in
                         saveCapturedImage(image, for: evidence)
                     }
