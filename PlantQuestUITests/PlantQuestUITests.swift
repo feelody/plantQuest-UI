@@ -37,11 +37,23 @@ final class PlantQuestUITests: XCTestCase {
         scrollUntilHittable(slugSuspect, in: app)
         slugSuspect.tap()
 
-        tap("提交推理", in: app)
+        tap("保留嫌疑", in: app)
+        for index in 0..<4 {
+            let relation = app.buttons.matching(
+                NSPredicate(format: "label == %@", "支持")
+            ).element(boundBy: index)
+            scrollUntilHittable(relation, in: app, attempts: 8)
+            relation.tap()
+        }
+
+        tap("提交证据链", in: app)
         tap("收入探植手账", in: app)
         tap("返回调查局", in: app)
 
-        XCTAssertTrue(app.buttons["开始调查"].waitForExistence(timeout: 2))
+        tap("手账", in: app)
+        XCTAssertTrue(app.staticTexts["叶缘失踪案"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["结论：蜗牛或蛞蝓取食"].exists)
+        XCTAssertTrue(app.staticTexts["4 条判断组成了一条可解释的证据链"].exists)
     }
 
     func testLaunchPerformance() throws {
