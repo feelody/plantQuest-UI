@@ -14,6 +14,31 @@ private struct PendingEvidenceCollection: Identifiable {
     let photoPath: String?
 }
 
+struct InvestigationInterruptionResponse: Equatable {
+    let shouldCancelCapture: Bool
+    let trackingIssue: ARTrackingIssue?
+}
+
+enum InvestigationLifecyclePolicy {
+    static func interruptionResponse(
+        stage: QuestStage,
+        mode: InvestigationMode,
+        isCapturing: Bool,
+        isCommittingEvidence: Bool
+    ) -> InvestigationInterruptionResponse {
+        guard stage == .investigating else {
+            return InvestigationInterruptionResponse(
+                shouldCancelCapture: false,
+                trackingIssue: nil
+            )
+        }
+        return InvestigationInterruptionResponse(
+            shouldCancelCapture: isCapturing && !isCommittingEvidence,
+            trackingIssue: mode == .augmentedReality ? .interrupted : nil
+        )
+    }
+}
+
 struct QuestFlowView: View {
     let quest: Quest
     let onQuestCompleted: (QuestSession) -> Void
@@ -22,6 +47,7 @@ struct QuestFlowView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var appState: AppState
     @AppStorage("demoModeEnabled") private var demoModeEnabled = true
     @State private var session: QuestSession
@@ -35,6 +61,7 @@ struct QuestFlowView: View {
     @State private var arClueGuidance: ARClueGuidanceState = .finding
     @State private var captureRequestToken = 0
     @State private var isCapturing = false
+    @State private var wasCaptureInterrupted = false
     @State private var pendingCameraMode: InvestigationMode?
     @State private var cameraAccessIssue: CameraAccessStatus?
     @State private var captureError: String?
@@ -192,6 +219,9 @@ struct QuestFlowView: View {
                 guard !Task.isCancelled else { return }
                 appState.saveActiveSession(snapshot)
             }
+        }
+        .onChange(of: scenePhase) {
+            handleScenePhaseChange(scenePhase)
         }
         .onDisappear {
             persistenceTask?.cancel()
@@ -1121,6 +1151,46 @@ struct QuestFlowView: View {
         }
 
         HapticFeedback.selection()
+    }
+
+    private func handleScenePhaseChange(_ phase: ScenePhase) {
+        switch phase {
+        case .active:
+            guard session.stage == .investigating else { return }
+            AudioFeedback.startAmbientNature()
+            if investigationMode == .augmentedReality,
+               arTrackingIssue == .interrupted
+            {
+                arTrackingIssue = .relocalizing
+            }
+            if wasCaptureInterrupted {
+                wasCaptureInterrupted = false
+                captureError = "拍摄被系统中断。镜头已恢复，请重新拍摄，或先记录这条观察。"
+            }
+
+        case .inactive, .background:
+            AudioFeedback.stopAmbientNature()
+            if session.stage != .completed {
+                appState.saveActiveSession(session)
+            }
+
+            let response = InvestigationLifecyclePolicy.interruptionResponse(
+                stage: session.stage,
+                mode: investigationMode,
+                isCapturing: isCapturing,
+                isCommittingEvidence: pendingEvidenceCollection != nil
+            )
+            if response.shouldCancelCapture {
+                isCapturing = false
+                wasCaptureInterrupted = true
+            }
+            if let trackingIssue = response.trackingIssue {
+                arTrackingIssue = trackingIssue
+            }
+
+        @unknown default:
+            break
+        }
     }
 
     private func reviewCapturedImage(_ image: UIImage, for evidence: Evidence) {

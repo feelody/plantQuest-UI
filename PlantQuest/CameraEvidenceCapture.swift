@@ -317,6 +317,7 @@ struct CameraEvidenceCaptureView: UIViewRepresentable {
     func makeUIView(context: Context) -> CameraPreviewSurface {
         let view = CameraPreviewSurface()
         context.coordinator.previewSurface = view
+        context.coordinator.startObservingApplicationLifecycle()
         context.coordinator.configureSession()
         return view
     }
@@ -327,7 +328,7 @@ struct CameraEvidenceCaptureView: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ view: CameraPreviewSurface, coordinator: Coordinator) {
-        coordinator.stopSession()
+        coordinator.shutdown()
     }
 
     final class Coordinator: NSObject, AVCapturePhotoCaptureDelegate {
@@ -338,6 +339,8 @@ struct CameraEvidenceCaptureView: UIViewRepresentable {
         private let sessionQueue = DispatchQueue(label: "com.feelody.plantquest.camera")
         private var appliedCaptureToken: Int
         private var isConfigured = false
+        private var isSessionReady = false
+        private var lifecycleObservers: [NSObjectProtocol] = []
 
         init(parent: CameraEvidenceCaptureView) {
             self.parent = parent
@@ -371,13 +374,14 @@ struct CameraEvidenceCaptureView: UIViewRepresentable {
                 self.session.addInput(input)
                 self.session.addOutput(self.photoOutput)
                 self.session.commitConfiguration()
+                self.isSessionReady = true
 
                 DispatchQueue.main.async {
                     self.previewSurface?.previewLayer.session = self.session
                     self.previewSurface?.previewLayer.videoGravity = .resizeAspectFill
                 }
 
-                self.session.startRunning()
+                self.startSessionIfPossible()
             }
         }
 
@@ -391,11 +395,45 @@ struct CameraEvidenceCaptureView: UIViewRepresentable {
             photoOutput.capturePhoto(with: AVCapturePhotoSettings(), delegate: self)
         }
 
-        func stopSession() {
+        func startObservingApplicationLifecycle() {
+            guard lifecycleObservers.isEmpty else { return }
+            let center = NotificationCenter.default
+            lifecycleObservers = [
+                center.addObserver(
+                    forName: UIApplication.willResignActiveNotification,
+                    object: nil,
+                    queue: .main
+                ) { [weak self] _ in
+                    self?.pauseSession()
+                },
+                center.addObserver(
+                    forName: UIApplication.didBecomeActiveNotification,
+                    object: nil,
+                    queue: .main
+                ) { [weak self] _ in
+                    self?.resumeSession()
+                }
+            ]
+        }
+
+        func resumeSession() {
+            sessionQueue.async { [weak self] in
+                self?.startSessionIfPossible()
+            }
+        }
+
+        func pauseSession() {
             sessionQueue.async { [weak self] in
                 guard let self, self.session.isRunning else { return }
                 self.session.stopRunning()
             }
+        }
+
+        func shutdown() {
+            let center = NotificationCenter.default
+            lifecycleObservers.forEach(center.removeObserver)
+            lifecycleObservers.removeAll()
+            pauseSession()
         }
 
         func photoOutput(
@@ -425,6 +463,11 @@ struct CameraEvidenceCaptureView: UIViewRepresentable {
             DispatchQueue.main.async {
                 self.parent.onFailure(message)
             }
+        }
+
+        private func startSessionIfPossible() {
+            guard isSessionReady, !session.isRunning else { return }
+            session.startRunning()
         }
     }
 }

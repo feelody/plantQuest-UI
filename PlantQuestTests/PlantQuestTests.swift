@@ -313,6 +313,44 @@ struct PlantQuestTests {
         }
     }
 
+    @Test func lifecycleInterruptionCancelsOnlyAnUncommittedLiveCapture() {
+        let interruptedCapture = InvestigationLifecyclePolicy.interruptionResponse(
+            stage: .investigating,
+            mode: .camera,
+            isCapturing: true,
+            isCommittingEvidence: false
+        )
+        #expect(interruptedCapture.shouldCancelCapture)
+        #expect(interruptedCapture.trackingIssue == nil)
+
+        let committingEvidence = InvestigationLifecyclePolicy.interruptionResponse(
+            stage: .investigating,
+            mode: .camera,
+            isCapturing: true,
+            isCommittingEvidence: true
+        )
+        #expect(!committingEvidence.shouldCancelCapture)
+    }
+
+    @Test func lifecycleInterruptionOffersARRelocalizationOnlyInTheLiveARStage() {
+        let liveAR = InvestigationLifecyclePolicy.interruptionResponse(
+            stage: .investigating,
+            mode: .augmentedReality,
+            isCapturing: false,
+            isCommittingEvidence: false
+        )
+        #expect(liveAR.trackingIssue == .interrupted)
+
+        let reasoning = InvestigationLifecyclePolicy.interruptionResponse(
+            stage: .reasoning,
+            mode: .augmentedReality,
+            isCapturing: true,
+            isCommittingEvidence: false
+        )
+        #expect(!reasoning.shouldCancelCapture)
+        #expect(reasoning.trackingIssue == nil)
+    }
+
     @Test func journalArchivePrefersCaseSessionPhotosOverLegacyKeys() {
         var session = QuestSession(questID: quest.id)
         session.evidencePhotoPaths["edge"] = "/case-leaf-edge/edge.jpg"
