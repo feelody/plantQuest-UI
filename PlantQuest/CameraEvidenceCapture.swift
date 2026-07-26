@@ -1,4 +1,6 @@
 import AVFoundation
+import CoreImage
+import CoreImage.CIFilterBuiltins
 import SwiftUI
 import UIKit
 
@@ -25,31 +27,129 @@ enum EvidencePhotoStore {
     static func save(
         _ image: UIImage,
         questID: String,
-        evidenceID: String
+        evidenceID: String,
+        rootDirectory: URL? = nil
     ) throws -> String {
         let fileManager = FileManager.default
-        let supportDirectory = try fileManager.url(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask,
-            appropriateFor: nil,
-            create: true
-        )
+        let supportDirectory = try rootDirectory ?? fileManager.url(
+                for: .applicationSupportDirectory,
+                in: .userDomainMask,
+                appropriateFor: nil,
+                create: true
+            )
         let directory = supportDirectory
             .appendingPathComponent("PlantQuest", isDirectory: true)
             .appendingPathComponent("Evidence", isDirectory: true)
-            .appendingPathComponent(questID, isDirectory: true)
+            .appendingPathComponent(safePathComponent(questID), isDirectory: true)
 
         try fileManager.createDirectory(
             at: directory,
-            withIntermediateDirectories: true
+            withIntermediateDirectories: true,
+            attributes: [
+                .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication
+            ]
         )
 
-        let fileURL = directory.appendingPathComponent("\(evidenceID).jpg")
+        var resourceValues = URLResourceValues()
+        resourceValues.isExcludedFromBackup = true
+        var protectedDirectory = directory
+        try? protectedDirectory.setResourceValues(resourceValues)
+
+        let fileURL = directory.appendingPathComponent("\(safePathComponent(evidenceID)).jpg")
+        // Re-encoding a UIImage intentionally drops source EXIF and GPS metadata.
         guard let data = image.jpegData(compressionQuality: 0.82) else {
             throw CocoaError(.fileWriteUnknown)
         }
-        try data.write(to: fileURL, options: .atomic)
+        try data.write(
+            to: fileURL,
+            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+        )
         return fileURL.path
+    }
+
+    private static func safePathComponent(_ value: String) -> String {
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_"))
+        let sanitized = value.unicodeScalars.map { scalar in
+            allowed.contains(scalar) ? String(scalar) : "-"
+        }
+        .joined()
+        .trimmingCharacters(in: CharacterSet(charactersIn: "-"))
+        return sanitized.isEmpty ? "evidence" : sanitized
+    }
+}
+
+enum EvidencePhotoPrivacyProcessor {
+    static func obscuringSurroundings(in sourceImage: UIImage) -> UIImage {
+        let normalizedImage = normalized(sourceImage)
+        guard let inputImage = CIImage(image: normalizedImage) else {
+            return normalizedImage
+        }
+
+        let extent = inputImage.extent
+        let blur = CIFilter.gaussianBlur()
+        blur.inputImage = inputImage.clampedToExtent()
+        blur.radius = Float(max(18, min(extent.width, extent.height) * 0.025))
+
+        guard let blurredImage = blur.outputImage?.cropped(to: extent) else {
+            return normalizedImage
+        }
+
+        let maskRendererFormat = UIGraphicsImageRendererFormat()
+        maskRendererFormat.scale = 1
+        maskRendererFormat.opaque = true
+        let mask = UIGraphicsImageRenderer(
+            size: extent.size,
+            format: maskRendererFormat
+        )
+        .image { context in
+            UIColor.black.setFill()
+            context.fill(CGRect(origin: .zero, size: extent.size))
+
+            let clearFrame = CGRect(
+                x: extent.width * 0.12,
+                y: extent.height * 0.13,
+                width: extent.width * 0.76,
+                height: extent.height * 0.7
+            )
+            UIColor.white.setFill()
+            UIBezierPath(
+                roundedRect: clearFrame,
+                cornerRadius: min(clearFrame.width, clearFrame.height) * 0.13
+            )
+            .fill()
+        }
+
+        guard let maskImage = CIImage(image: mask) else {
+            return normalizedImage
+        }
+
+        let feather = CIFilter.gaussianBlur()
+        feather.inputImage = maskImage.clampedToExtent()
+        feather.radius = Float(max(12, min(extent.width, extent.height) * 0.018))
+
+        let blend = CIFilter.blendWithMask()
+        blend.inputImage = inputImage
+        blend.backgroundImage = blurredImage
+        blend.maskImage = feather.outputImage?.cropped(to: extent)
+
+        let context = CIContext(options: [.cacheIntermediates: false])
+        guard
+            let output = blend.outputImage?.cropped(to: extent),
+            let cgImage = context.createCGImage(output, from: extent)
+        else {
+            return normalizedImage
+        }
+        return UIImage(cgImage: cgImage, scale: normalizedImage.scale, orientation: .up)
+    }
+
+    private static func normalized(_ image: UIImage) -> UIImage {
+        guard image.imageOrientation != .up else { return image }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = image.scale
+        let renderer = UIGraphicsImageRenderer(size: image.size, format: format)
+        return renderer.image { _ in
+            image.draw(in: CGRect(origin: .zero, size: image.size))
+        }
     }
 }
 
