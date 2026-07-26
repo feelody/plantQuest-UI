@@ -1,11 +1,18 @@
 import SwiftUI
 
+private struct QuestLaunch: Identifiable {
+    let id = UUID()
+    let quest: Quest
+    let session: QuestSession
+}
+
 struct HomeView: View {
     @EnvironmentObject private var appState: AppState
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorScheme) private var colorScheme
-    @State private var activeQuest: Quest?
+    @State private var activeQuest: QuestLaunch?
     @State private var pendingQuestStart: Quest?
+    @State private var pendingResumeQuest: Quest?
     @State private var isSettingsPresented = false
     @State private var isMapPresented = false
 
@@ -76,11 +83,14 @@ struct HomeView: View {
                 }
                 .scrollIndicators(.hidden)
             }
-            .fullScreenCover(item: $activeQuest) { selectedQuest in
-                QuestFlowView(quest: selectedQuest) { completedSession in
+            .fullScreenCover(item: $activeQuest) { launch in
+                QuestFlowView(
+                    quest: launch.quest,
+                    initialSession: launch.session
+                ) { completedSession in
                     appState.recordCompletion(
-                        of: selectedQuest.id,
-                        evidenceCount: selectedQuest.evidence.count,
+                        of: launch.quest.id,
+                        evidenceCount: launch.quest.evidence.count,
                         photoPaths: completedSession.evidencePhotoPaths,
                         session: completedSession
                     )
@@ -96,7 +106,10 @@ struct HomeView: View {
                         pendingQuestStart = nil
                         Task {
                             try? await Task.sleep(for: .milliseconds(220))
-                            activeQuest = selectedQuest
+                            activeQuest = QuestLaunch(
+                                quest: selectedQuest,
+                                session: QuestSession(questID: selectedQuest.id)
+                            )
                         }
                     },
                     onCancel: {
@@ -104,6 +117,36 @@ struct HomeView: View {
                     }
                 )
                 .presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(32)
+                .presentationBackground(PQColor.fieldPaper)
+            }
+            .sheet(item: $pendingResumeQuest) { selectedQuest in
+                QuestResumeChoiceSheet(
+                    quest: selectedQuest,
+                    latestSession: appState.activeSession(for: selectedQuest.id),
+                    preservedSessions: appState.preservedSessions(
+                        for: selectedQuest.id
+                    ),
+                    onContinueLatest: { latestSession in
+                        launchQuest(selectedQuest, session: latestSession)
+                    },
+                    onStartNew: {
+                        appState.preserveActiveSession(for: selectedQuest.id)
+                        launchQuest(
+                            selectedQuest,
+                            session: QuestSession(questID: selectedQuest.id)
+                        )
+                    },
+                    onLoadPreserved: { preservedSession in
+                        appState.preserveActiveSession(for: selectedQuest.id)
+                        launchQuest(selectedQuest, session: preservedSession)
+                    },
+                    onCancel: {
+                        pendingResumeQuest = nil
+                    }
+                )
+                .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(32)
                 .presentationBackground(PQColor.fieldPaper)
@@ -340,10 +383,174 @@ struct HomeView: View {
 
     private func requestQuestStart(_ selectedQuest: Quest) {
         if appState.activeSession(for: selectedQuest.id) != nil {
-            activeQuest = selectedQuest
+            pendingResumeQuest = selectedQuest
         } else {
             pendingQuestStart = selectedQuest
         }
+    }
+
+    private func launchQuest(_ quest: Quest, session: QuestSession) {
+        pendingResumeQuest = nil
+        Task {
+            try? await Task.sleep(for: .milliseconds(220))
+            activeQuest = QuestLaunch(quest: quest, session: session)
+        }
+    }
+}
+
+private struct QuestResumeChoiceSheet: View {
+    let quest: Quest
+    let latestSession: QuestSession?
+    let preservedSessions: [QuestSession]
+    let onContinueLatest: (QuestSession) -> Void
+    let onStartNew: () -> Void
+    let onLoadPreserved: (QuestSession) -> Void
+    let onCancel: () -> Void
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        ZStack {
+            if reduceTransparency {
+                PQColor.fieldPaper
+            } else {
+                Image("PaperTexture")
+                    .resizable(resizingMode: .tile)
+                    .overlay(PQColor.fieldPaper.opacity(0.18))
+            }
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    HStack(alignment: .top, spacing: 14) {
+                        Image(systemName: "tray.full.fill")
+                            .font(.title2)
+                            .foregroundStyle(.white)
+                            .frame(width: 54, height: 54)
+                            .background(
+                                PQColor.forestSolid,
+                                in: RoundedRectangle(cornerRadius: 17)
+                            )
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(quest.caseNumber)
+                                .font(.caption.bold().monospacedDigit())
+                                .foregroundStyle(PQColor.terracotta)
+                            Text("选择一份调查记录")
+                                .font(.system(.title2, design: .serif, weight: .bold))
+                                .foregroundStyle(PQColor.ink)
+                            Text("新建调查会单独保存，不会覆盖旧记录。")
+                                .font(.subheadline)
+                                .foregroundStyle(PQColor.mutedInk)
+                        }
+                    }
+
+                    if let latestSession {
+                        Button {
+                            onContinueLatest(latestSession)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 7) {
+                                Label(
+                                    "继续上次调查",
+                                    systemImage: "arrow.turn.down.right"
+                                )
+                                .font(.headline)
+                                Text(latestSession.stage.resumeDescription)
+                                    .font(.subheadline)
+                                    .foregroundStyle(PQColor.mutedInk)
+                                Text(sessionTimestamp(latestSession))
+                                    .font(.caption)
+                                    .foregroundStyle(PQColor.forest)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(16)
+                        }
+                        .buttonStyle(.plain)
+                        .background(
+                            PQColor.sprout.opacity(0.16),
+                            in: RoundedRectangle(cornerRadius: 18)
+                        )
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 18)
+                                .stroke(PQColor.forest.opacity(0.18), lineWidth: 1)
+                        }
+                    }
+
+                    Button(action: onStartNew) {
+                        Label("新建一份调查", systemImage: "plus.circle.fill")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                    }
+                    .buttonStyle(PrimaryActionButtonStyle())
+
+                    if !preservedSessions.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("较早的存档")
+                                .font(.headline)
+                                .foregroundStyle(PQColor.ink)
+
+                            ForEach(
+                                Array(preservedSessions.enumerated()),
+                                id: \.offset
+                            ) { index, preservedSession in
+                                Button {
+                                    onLoadPreserved(preservedSession)
+                                } label: {
+                                    HStack(spacing: 12) {
+                                        Image(systemName: "archivebox.fill")
+                                            .foregroundStyle(PQColor.terracotta)
+                                            .frame(width: 34, height: 34)
+                                            .background(
+                                                PQColor.terracotta.opacity(0.12),
+                                                in: Circle()
+                                            )
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Text("存档 \(index + 1)")
+                                                .font(.subheadline.weight(.semibold))
+                                                .foregroundStyle(PQColor.ink)
+                                            Text(
+                                                "\(preservedSession.stage.resumeDescription) · \(sessionTimestamp(preservedSession))"
+                                            )
+                                            .font(.caption)
+                                            .foregroundStyle(PQColor.mutedInk)
+                                            .lineLimit(2)
+                                        }
+                                        Spacer()
+                                        Image(systemName: "chevron.right")
+                                            .font(.caption.bold())
+                                            .foregroundStyle(PQColor.moss)
+                                    }
+                                    .padding(14)
+                                    .background(
+                                        PQColor.parchment.opacity(0.72),
+                                        in: RoundedRectangle(cornerRadius: 16)
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(
+                                    "载入存档 \(index + 1)，\(preservedSession.stage.resumeDescription)"
+                                )
+                            }
+                        }
+                    }
+
+                    Button("暂不进入", action: onCancel)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(PQColor.forest)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 22)
+                .padding(.vertical, 20)
+            }
+        }
+    }
+
+    private func sessionTimestamp(_ session: QuestSession) -> String {
+        guard let startedAt = session.startedAt else {
+            return "尚未进入现场"
+        }
+        return startedAt.formatted(date: .abbreviated, time: .shortened)
     }
 }
 

@@ -109,6 +109,43 @@ struct PlantQuestTests {
         #expect(completed.stage == .completed)
     }
 
+    @Test func preservingAQuestSessionKeepsItWhenANewSessionIsSaved() {
+        let suiteName = "PlantQuestPreservedSessions.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let state = AppState(defaults: defaults)
+        var previousSession = QuestSession(questID: quest.id)
+        previousSession.begin()
+        state.saveActiveSession(previousSession)
+        state.preserveActiveSession(for: quest.id)
+
+        var newSession = QuestSession(questID: quest.id)
+        newSession.begin()
+        newSession.enterInvestigation(mode: .demo)
+        state.saveActiveSession(newSession)
+
+        let restored = AppState(defaults: defaults)
+        #expect(restored.activeSession(for: quest.id) == newSession)
+        #expect(restored.preservedSessions(for: quest.id).contains(previousSession))
+    }
+
+    @Test func legacyProgressSnapshotWithoutPreservedSessionsStillDecodes() throws {
+        let data = Data(
+            """
+            {
+              "schemaVersion": 1,
+              "acceptedQuestIDs": [],
+              "activeSessions": {}
+            }
+            """.utf8
+        )
+
+        let snapshot = try JSONDecoder().decode(ProgressSnapshot.self, from: data)
+        #expect(snapshot.preservedSessions.isEmpty)
+        #expect(snapshot.activeSessions.isEmpty)
+    }
+
     @Test func everyActiveQuestStageReturnsToItsImmediatePreviousStep() {
         let transitions: [(QuestStage, QuestStage)] = [
             (.locating, .briefing),

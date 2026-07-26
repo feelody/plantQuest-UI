@@ -5,6 +5,7 @@ import Foundation
 final class AppState: ObservableObject {
     private let persistence: any ProgressPersistence
     private var activeSessions: [String: QuestSession]
+    private var preservedSessions: [String: [QuestSession]]
 
     @Published private(set) var acceptedQuestIDs: Set<String>
     @Published private(set) var completedQuestIDs: Set<String>
@@ -49,6 +50,9 @@ final class AppState: ObservableObject {
             $0.value.stage != .completed
                 && !storedCompletedQuestIDs.contains($0.key)
         }
+        preservedSessions = snapshot.preservedSessions.mapValues {
+            $0.filter { $0.stage != .completed }
+        }
         persist()
     }
 
@@ -92,6 +96,23 @@ final class AppState: ObservableObject {
 
     func activeSession(for questID: String) -> QuestSession? {
         activeSessions[questID]
+    }
+
+    func preservedSessions(for questID: String) -> [QuestSession] {
+        preservedSessions[questID, default: []]
+            .sorted {
+                ($0.startedAt ?? .distantPast) > ($1.startedAt ?? .distantPast)
+            }
+    }
+
+    func preserveActiveSession(for questID: String) {
+        guard let activeSession = activeSessions[questID] else { return }
+        var sessions = preservedSessions[questID, default: []]
+        if !sessions.contains(activeSession) {
+            sessions.append(activeSession)
+            preservedSessions[questID] = sessions
+            persist()
+        }
     }
 
     func saveActiveSession(_ session: QuestSession) {
@@ -162,7 +183,8 @@ final class AppState: ObservableObject {
                 discoveredPlantCount: discoveredPlantCount,
                 seasonalRevisitCount: seasonalRevisitCount,
                 completedSessions: completedSessions,
-                activeSessions: activeSessions
+                activeSessions: activeSessions,
+                preservedSessions: preservedSessions
             )
         )
     }

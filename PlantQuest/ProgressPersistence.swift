@@ -14,6 +14,95 @@ struct ProgressSnapshot: Codable, Equatable {
     var seasonalRevisitCount = 0
     var completedSessions: [String: QuestSession] = [:]
     var activeSessions: [String: QuestSession] = [:]
+    var preservedSessions: [String: [QuestSession]] = [:]
+
+    init(
+        schemaVersion: Int = currentSchemaVersion,
+        acceptedQuestIDs: Set<String> = [],
+        completedQuestIDs: Set<String> = [],
+        collectedEvidenceCount: Int = 0,
+        evidencePhotoPaths: [String: String] = [:],
+        discoveredPlantIDs: Set<String> = [],
+        discoveredPlantCount: Int = 0,
+        seasonalRevisitCount: Int = 0,
+        completedSessions: [String: QuestSession] = [:],
+        activeSessions: [String: QuestSession] = [:],
+        preservedSessions: [String: [QuestSession]] = [:]
+    ) {
+        self.schemaVersion = schemaVersion
+        self.acceptedQuestIDs = acceptedQuestIDs
+        self.completedQuestIDs = completedQuestIDs
+        self.collectedEvidenceCount = collectedEvidenceCount
+        self.evidencePhotoPaths = evidencePhotoPaths
+        self.discoveredPlantIDs = discoveredPlantIDs
+        self.discoveredPlantCount = discoveredPlantCount
+        self.seasonalRevisitCount = seasonalRevisitCount
+        self.completedSessions = completedSessions
+        self.activeSessions = activeSessions
+        self.preservedSessions = preservedSessions
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion
+        case acceptedQuestIDs
+        case completedQuestIDs
+        case collectedEvidenceCount
+        case evidencePhotoPaths
+        case discoveredPlantIDs
+        case discoveredPlantCount
+        case seasonalRevisitCount
+        case completedSessions
+        case activeSessions
+        case preservedSessions
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decodeIfPresent(
+            Int.self,
+            forKey: .schemaVersion
+        ) ?? Self.currentSchemaVersion
+        acceptedQuestIDs = try container.decodeIfPresent(
+            Set<String>.self,
+            forKey: .acceptedQuestIDs
+        ) ?? []
+        completedQuestIDs = try container.decodeIfPresent(
+            Set<String>.self,
+            forKey: .completedQuestIDs
+        ) ?? []
+        collectedEvidenceCount = try container.decodeIfPresent(
+            Int.self,
+            forKey: .collectedEvidenceCount
+        ) ?? 0
+        evidencePhotoPaths = try container.decodeIfPresent(
+            [String: String].self,
+            forKey: .evidencePhotoPaths
+        ) ?? [:]
+        discoveredPlantIDs = try container.decodeIfPresent(
+            Set<String>.self,
+            forKey: .discoveredPlantIDs
+        ) ?? []
+        discoveredPlantCount = try container.decodeIfPresent(
+            Int.self,
+            forKey: .discoveredPlantCount
+        ) ?? 0
+        seasonalRevisitCount = try container.decodeIfPresent(
+            Int.self,
+            forKey: .seasonalRevisitCount
+        ) ?? 0
+        completedSessions = try container.decodeIfPresent(
+            [String: QuestSession].self,
+            forKey: .completedSessions
+        ) ?? [:]
+        activeSessions = try container.decodeIfPresent(
+            [String: QuestSession].self,
+            forKey: .activeSessions
+        ) ?? [:]
+        preservedSessions = try container.decodeIfPresent(
+            [String: [QuestSession]].self,
+            forKey: .preservedSessions
+        ) ?? [:]
+    }
 }
 
 @MainActor
@@ -174,6 +263,7 @@ final class UserDefaultsProgressPersistence: ProgressPersistence {
         static let discoveredPlantCount = "discoveredPlantCount"
         static let seasonalRevisitCount = "seasonalRevisitCount"
         static let completedSessions = "completedQuestSessions"
+        static let preservedSessions = "preservedQuestSessions"
     }
 
     private let defaults: UserDefaults
@@ -211,6 +301,19 @@ final class UserDefaultsProgressPersistence: ProgressPersistence {
             completedSessions = [:]
         }
 
+        let preservedSessions: [String: [QuestSession]]
+        if
+            let data = defaults.data(forKey: Key.preservedSessions),
+            let sessions = try? JSONDecoder().decode(
+                [String: [QuestSession]].self,
+                from: data
+            )
+        {
+            preservedSessions = sessions
+        } else {
+            preservedSessions = [:]
+        }
+
         return ProgressSnapshot(
             acceptedQuestIDs: Set(
                 defaults.stringArray(forKey: Key.acceptedQuestIDs) ?? []
@@ -234,7 +337,8 @@ final class UserDefaultsProgressPersistence: ProgressPersistence {
                 forKey: Key.seasonalRevisitCount
             ),
             completedSessions: completedSessions,
-            activeSessions: activeSessions
+            activeSessions: activeSessions,
+            preservedSessions: preservedSessions
         )
     }
 
@@ -270,6 +374,10 @@ final class UserDefaultsProgressPersistence: ProgressPersistence {
         defaults.set(
             try JSONEncoder().encode(snapshot.completedSessions),
             forKey: Key.completedSessions
+        )
+        defaults.set(
+            try JSONEncoder().encode(snapshot.preservedSessions),
+            forKey: Key.preservedSessions
         )
 
         for quest in SampleContent.allQuests {
