@@ -4,8 +4,8 @@ import Foundation
 @MainActor
 final class AppState: ObservableObject {
     private let persistence: any ProgressPersistence
-    private var activeSessions: [String: QuestSession]
-    private var preservedSessions: [String: [QuestSession]]
+    @Published private var activeSessions: [String: QuestSession]
+    @Published private var preservedSessions: [String: [QuestSession]]
 
     @Published private(set) var acceptedQuestIDs: Set<String>
     @Published private(set) var completedQuestIDs: Set<String>
@@ -126,6 +126,20 @@ final class AppState: ObservableObject {
 
     func clearActiveSession(for questID: String) {
         activeSessions.removeValue(forKey: questID)
+        persist()
+    }
+
+    func deletePreservedSession(
+        _ session: QuestSession,
+        for questID: String
+    ) {
+        guard var sessions = preservedSessions[questID] else { return }
+        sessions.removeAll { $0 == session }
+        if sessions.isEmpty {
+            preservedSessions.removeValue(forKey: questID)
+        } else {
+            preservedSessions[questID] = sessions
+        }
         persist()
     }
 

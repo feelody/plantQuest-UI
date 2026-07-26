@@ -128,6 +128,12 @@ struct PlantQuestTests {
         let restored = AppState(defaults: defaults)
         #expect(restored.activeSession(for: quest.id) == newSession)
         #expect(restored.preservedSessions(for: quest.id).contains(previousSession))
+
+        restored.deletePreservedSession(previousSession, for: quest.id)
+
+        let afterDeletion = AppState(defaults: defaults)
+        #expect(afterDeletion.preservedSessions(for: quest.id).isEmpty)
+        #expect(afterDeletion.activeSession(for: quest.id) == newSession)
     }
 
     @Test func legacyProgressSnapshotWithoutPreservedSessionsStillDecodes() throws {

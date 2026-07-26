@@ -394,6 +394,15 @@ struct HomeView: View {
                     appState.preserveActiveSession(for: selectedQuest.id)
                     launchQuest(selectedQuest, session: preservedSession)
                 },
+                onDeleteLatest: {
+                    appState.clearActiveSession(for: selectedQuest.id)
+                },
+                onDeletePreserved: { preservedSession in
+                    appState.deletePreservedSession(
+                        preservedSession,
+                        for: selectedQuest.id
+                    )
+                },
                 onCancel: {
                     sheetRoute = nil
                 }
@@ -423,75 +432,21 @@ private struct QuestResumeChoiceSheet: View {
     let onContinueLatest: (QuestSession) -> Void
     let onStartNew: () -> Void
     let onLoadPreserved: (QuestSession) -> Void
+    let onDeleteLatest: () -> Void
+    let onDeletePreserved: (QuestSession) -> Void
     let onCancel: () -> Void
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @State private var pendingDeletion: PendingSaveDeletion?
 
     var body: some View {
         ZStack {
-            if reduceTransparency {
-                PQColor.fieldPaper
-            } else {
-                Image("PaperTexture")
-                    .resizable(resizingMode: .tile)
-                    .overlay(PQColor.fieldPaper.opacity(0.18))
-            }
+            sheetBackground
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    HStack(alignment: .top, spacing: 14) {
-                        Image(systemName: "tray.full.fill")
-                            .font(.title2)
-                            .foregroundStyle(.white)
-                            .frame(width: 54, height: 54)
-                            .background(
-                                PQColor.forestSolid,
-                                in: RoundedRectangle(cornerRadius: 17)
-                            )
-
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(quest.caseNumber)
-                                .font(.caption.bold().monospacedDigit())
-                                .foregroundStyle(PQColor.terracotta)
-                            Text("选择一份调查记录")
-                                .font(.system(.title2, design: .serif, weight: .bold))
-                                .foregroundStyle(PQColor.ink)
-                            Text("新建调查会单独保存，不会覆盖旧记录。")
-                                .font(.subheadline)
-                                .foregroundStyle(PQColor.mutedInk)
-                        }
-                    }
-
-                    if let latestSession {
-                        Button {
-                            onContinueLatest(latestSession)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 7) {
-                                Label(
-                                    "继续上次调查",
-                                    systemImage: "arrow.turn.down.right"
-                                )
-                                .font(.headline)
-                                Text(latestSession.stage.resumeDescription)
-                                    .font(.subheadline)
-                                    .foregroundStyle(PQColor.mutedInk)
-                                Text(sessionTimestamp(latestSession))
-                                    .font(.caption)
-                                    .foregroundStyle(PQColor.forest)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(16)
-                        }
-                        .buttonStyle(.plain)
-                        .background(
-                            PQColor.sprout.opacity(0.16),
-                            in: RoundedRectangle(cornerRadius: 18)
-                        )
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 18)
-                                .stroke(PQColor.forest.opacity(0.18), lineWidth: 1)
-                        }
-                    }
+                    sheetHeader
+                    latestSessionSection
 
                     Button(action: onStartNew) {
                         Label("新建一份调查", systemImage: "plus.circle.fill")
@@ -500,56 +455,7 @@ private struct QuestResumeChoiceSheet: View {
                     }
                     .buttonStyle(PrimaryActionButtonStyle())
 
-                    if !preservedSessions.isEmpty {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("较早的存档")
-                                .font(.headline)
-                                .foregroundStyle(PQColor.ink)
-
-                            ForEach(
-                                Array(preservedSessions.enumerated()),
-                                id: \.offset
-                            ) { index, preservedSession in
-                                Button {
-                                    onLoadPreserved(preservedSession)
-                                } label: {
-                                    HStack(spacing: 12) {
-                                        Image(systemName: "archivebox.fill")
-                                            .foregroundStyle(PQColor.terracotta)
-                                            .frame(width: 34, height: 34)
-                                            .background(
-                                                PQColor.terracotta.opacity(0.12),
-                                                in: Circle()
-                                            )
-                                        VStack(alignment: .leading, spacing: 3) {
-                                            Text("存档 \(index + 1)")
-                                                .font(.subheadline.weight(.semibold))
-                                                .foregroundStyle(PQColor.ink)
-                                            Text(
-                                                "\(preservedSession.stage.resumeDescription) · \(sessionTimestamp(preservedSession))"
-                                            )
-                                            .font(.caption)
-                                            .foregroundStyle(PQColor.mutedInk)
-                                            .lineLimit(2)
-                                        }
-                                        Spacer()
-                                        Image(systemName: "chevron.right")
-                                            .font(.caption.bold())
-                                            .foregroundStyle(PQColor.moss)
-                                    }
-                                    .padding(14)
-                                    .background(
-                                        PQColor.parchment.opacity(0.72),
-                                        in: RoundedRectangle(cornerRadius: 16)
-                                    )
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel(
-                                    "载入存档 \(index + 1)，\(preservedSession.stage.resumeDescription)"
-                                )
-                            }
-                        }
-                    }
+                    preservedSessionSection
 
                     Button("暂不进入", action: onCancel)
                         .font(.subheadline.weight(.semibold))
@@ -562,6 +468,185 @@ private struct QuestResumeChoiceSheet: View {
                 .padding(.vertical, 20)
             }
         }
+        .alert(item: $pendingDeletion) { deletion in
+            Alert(
+                title: Text("删除这份存档？"),
+                message: Text(
+                    "「\(deletion.title)」删除后无法恢复，其他调查记录不会受影响。"
+                ),
+                primaryButton: .destructive(Text("删除")) {
+                    if deletion.isLatest {
+                        onDeleteLatest()
+                    } else {
+                        onDeletePreserved(deletion.session)
+                    }
+                },
+                secondaryButton: .cancel(Text("取消"))
+            )
+        }
+    }
+
+    @ViewBuilder
+    private var sheetBackground: some View {
+        if reduceTransparency {
+            PQColor.fieldPaper
+        } else {
+            Image("PaperTexture")
+                .resizable(resizingMode: .tile)
+                .overlay(PQColor.fieldPaper.opacity(0.18))
+        }
+    }
+
+    private var sheetHeader: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: "tray.full.fill")
+                .font(.title2)
+                .foregroundStyle(.white)
+                .frame(width: 54, height: 54)
+                .background(
+                    PQColor.forestSolid,
+                    in: RoundedRectangle(cornerRadius: 17)
+                )
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(quest.caseNumber)
+                    .font(.caption.bold().monospacedDigit())
+                    .foregroundStyle(PQColor.terracotta)
+                Text("选择一份调查记录")
+                    .font(.system(.title2, design: .serif, weight: .bold))
+                    .foregroundStyle(PQColor.ink)
+                Text("新建调查会单独保存，不会覆盖旧记录。")
+                    .font(.subheadline)
+                    .foregroundStyle(PQColor.mutedInk)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var latestSessionSection: some View {
+        if let latestSession {
+            HStack(spacing: 4) {
+                Button {
+                    onContinueLatest(latestSession)
+                } label: {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Label("继续上次调查", systemImage: "arrow.turn.down.right")
+                            .font(.headline)
+                        Text(latestSession.stage.resumeDescription)
+                            .font(.subheadline)
+                            .foregroundStyle(PQColor.mutedInk)
+                        Text(sessionTimestamp(latestSession))
+                            .font(.caption)
+                            .foregroundStyle(PQColor.forest)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                }
+                .buttonStyle(.plain)
+
+                deleteButton(
+                    label: "删除上次调查存档",
+                    deletion: PendingSaveDeletion(
+                        title: "上次调查",
+                        session: latestSession,
+                        isLatest: true
+                    )
+                )
+                .padding(.trailing, 8)
+            }
+            .background(
+                PQColor.sprout.opacity(0.16),
+                in: RoundedRectangle(cornerRadius: 18)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 18)
+                    .stroke(PQColor.forest.opacity(0.18), lineWidth: 1)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var preservedSessionSection: some View {
+        if !preservedSessions.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("较早的存档")
+                    .font(.headline)
+                    .foregroundStyle(PQColor.ink)
+
+                ForEach(Array(preservedSessions.enumerated()), id: \.offset) {
+                    index,
+                    session in
+                    preservedSessionRow(index: index, session: session)
+                }
+            }
+        }
+    }
+
+    private func preservedSessionRow(
+        index: Int,
+        session: QuestSession
+    ) -> some View {
+        let title = "存档 \(index + 1)"
+        let detail = "\(session.stage.resumeDescription) · \(sessionTimestamp(session))"
+
+        return HStack(spacing: 4) {
+            Button {
+                onLoadPreserved(session)
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "archivebox.fill")
+                        .foregroundStyle(PQColor.terracotta)
+                        .frame(width: 34, height: 34)
+                        .background(PQColor.terracotta.opacity(0.12), in: Circle())
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(PQColor.ink)
+                        Text(detail)
+                            .font(.caption)
+                            .foregroundStyle(PQColor.mutedInk)
+                            .lineLimit(2)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption.bold())
+                        .foregroundStyle(PQColor.moss)
+                }
+                .padding(14)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("载入\(title)，\(session.stage.resumeDescription)")
+
+            deleteButton(
+                label: "删除\(title)",
+                deletion: PendingSaveDeletion(
+                    title: title,
+                    session: session,
+                    isLatest: false
+                )
+            )
+            .padding(.trailing, 6)
+        }
+        .background(
+            PQColor.parchment.opacity(0.72),
+            in: RoundedRectangle(cornerRadius: 16)
+        )
+    }
+
+    private func deleteButton(
+        label: String,
+        deletion: PendingSaveDeletion
+    ) -> some View {
+        Button {
+            pendingDeletion = deletion
+        } label: {
+            Image(systemName: "trash")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.red)
+                .frame(width: 44, height: 44)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     private func sessionTimestamp(_ session: QuestSession) -> String {
@@ -570,6 +655,13 @@ private struct QuestResumeChoiceSheet: View {
         }
         return startedAt.formatted(date: .abbreviated, time: .shortened)
     }
+}
+
+private struct PendingSaveDeletion: Identifiable {
+    let id = UUID()
+    let title: String
+    let session: QuestSession
+    let isLatest: Bool
 }
 
 private struct QuestStartReminderSheet: View {
