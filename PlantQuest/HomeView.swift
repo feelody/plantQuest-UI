@@ -127,28 +127,35 @@ struct HomeView: View {
 
             Spacer(minLength: 4)
 
+            Text("LV.\(appState.investigatorProgress.level)")
+                .font(.caption.bold().monospacedDigit())
+                .foregroundStyle(PQColor.forest)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 36)
+                .background(PQColor.sprout.opacity(0.2), in: Capsule())
+                .accessibilityLabel(
+                    "调查员等级 \(appState.investigatorProgress.level)"
+                )
+
             Button {
                 isSettingsPresented = true
             } label: {
-                VStack(spacing: 2) {
-                    Text("LV.\(appState.investigatorProgress.level)")
-                        .font(.caption.bold().monospacedDigit())
-                    Image(systemName: "gearshape.fill")
-                        .font(.system(size: 17, weight: .semibold))
-                }
-                .foregroundStyle(PQColor.forest)
-                .frame(width: 48, height: 48)
-                .background(PQColor.fieldPaper.opacity(0.84), in: Circle())
-                .overlay {
-                    Circle()
-                        .stroke(PQColor.forest.opacity(0.22), lineWidth: 1)
-                }
+                Label("设置", systemImage: "gearshape.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(PQColor.forest)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 48)
+                    .background(PQColor.fieldPaper.opacity(0.9), in: Capsule())
+                    .overlay {
+                        Capsule()
+                            .stroke(PQColor.forest.opacity(0.22), lineWidth: 1)
+                    }
             }
             .buttonStyle(.plain)
+            .contentShape(Capsule())
+            .zIndex(1)
             .accessibilityLabel("打开调查员设置")
-            .accessibilityValue(
-                "等级 \(appState.investigatorProgress.level)，\(appState.investigatorProgress.title)"
-            )
+            .accessibilityHint("调整声音、触觉、调查体验和隐私选项")
         }
         .frame(minHeight: 60)
     }

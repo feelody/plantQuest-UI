@@ -128,6 +128,29 @@ struct PlantQuestTests {
         }
     }
 
+    @Test func questFlowTransitionDirectionMatchesStageNavigation() {
+        #expect(
+            QuestFlowTransitionPolicy.direction(from: .briefing, to: .locating)
+                == .forward
+        )
+        #expect(
+            QuestFlowTransitionPolicy.direction(from: .locating, to: .briefing)
+                == .backward
+        )
+        #expect(
+            QuestFlowTransitionPolicy.direction(
+                from: .reviewingEvidence,
+                to: .investigating
+            ) == .backward
+        )
+        #expect(
+            QuestFlowTransitionPolicy.direction(
+                from: .reasoning,
+                to: .spatialConclusion
+            ) == .forward
+        )
+    }
+
     @Test func completionPersistsOnlyOnce() {
         let suiteName = "PlantQuestTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!

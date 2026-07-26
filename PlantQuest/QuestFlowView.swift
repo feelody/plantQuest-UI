@@ -39,6 +39,26 @@ enum InvestigationLifecyclePolicy {
     }
 }
 
+enum QuestFlowTransitionDirection: Equatable {
+    case forward
+    case backward
+}
+
+enum QuestFlowTransitionPolicy {
+    static func direction(
+        from previousStage: QuestStage,
+        to currentStage: QuestStage
+    ) -> QuestFlowTransitionDirection {
+        guard
+            let previousIndex = QuestStage.allCases.firstIndex(of: previousStage),
+            let currentIndex = QuestStage.allCases.firstIndex(of: currentStage)
+        else {
+            return .forward
+        }
+        return currentIndex < previousIndex ? .backward : .forward
+    }
+}
+
 struct QuestFlowView: View {
     let quest: Quest
     let onQuestCompleted: (QuestSession) -> Void
@@ -74,6 +94,7 @@ struct QuestFlowView: View {
     @State private var pendingTracePhotoPath: String?
     @State private var unlockedAchievementDuringCompletion = false
     @State private var persistenceTask: Task<Void, Never>?
+    @State private var transitionDirection: QuestFlowTransitionDirection = .forward
 
     init(
         quest: Quest,
@@ -88,10 +109,7 @@ struct QuestFlowView: View {
         ZStack {
             screen
                 .id(session.stage)
-                .transition(reduceMotion ? .opacity : .asymmetric(
-                    insertion: .move(edge: .trailing).combined(with: .opacity),
-                    removal: .move(edge: .leading).combined(with: .opacity)
-                ))
+                .transition(stageTransition)
         }
         .animation(
             PQMotion.respectingReduceMotion(reduceMotion, preferred: PQMotion.page),
@@ -244,6 +262,20 @@ struct QuestFlowView: View {
         }
     }
 
+    private var stageTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+
+        let insertionEdge: Edge =
+            transitionDirection == .forward ? .trailing : .leading
+        let removalEdge: Edge =
+            transitionDirection == .forward ? .leading : .trailing
+
+        return .asymmetric(
+            insertion: .move(edge: insertionEdge).combined(with: .opacity),
+            removal: .move(edge: removalEdge).combined(with: .opacity)
+        )
+    }
+
     @ViewBuilder
     private var screen: some View {
         switch session.stage {
@@ -299,7 +331,7 @@ struct QuestFlowView: View {
                 PrivacyNote()
 
                 Button("前往现场") {
-                    session.begin()
+                    performStageTransition { $0.begin() }
                 }
                 .buttonStyle(PrimaryActionButtonStyle())
             }
@@ -651,7 +683,7 @@ struct QuestFlowView: View {
                 }
 
                 Button(evidenceReviewActionTitle) {
-                    session.beginReasoning()
+                    performStageTransition { $0.beginReasoning() }
                 }
                 .buttonStyle(PrimaryActionButtonStyle())
                 .disabled(!isEvidenceReviewReady)
@@ -830,7 +862,7 @@ struct QuestFlowView: View {
                 }
 
                 Button(submitReasoningTitle) {
-                    session.conclude()
+                    performStageTransition { $0.conclude() }
                 }
                 .buttonStyle(PrimaryActionButtonStyle())
                 .disabled(!isReasoningReady)
@@ -848,7 +880,7 @@ struct QuestFlowView: View {
             onBack: returnToPreviousStage,
             onClose: { showExitConfirmation = true },
             onContinue: {
-                session.finishSpatialConclusion()
+                performStageTransition { $0.finishSpatialConclusion() }
             }
         )
     }
@@ -926,7 +958,7 @@ struct QuestFlowView: View {
 
                 Button("收入探植手账") {
                     let wasUnlocked = appState.isUnlocked(completionAchievement)
-                    session.complete()
+                    performStageTransition { $0.complete() }
                     onQuestCompleted(session)
                     appState.clearActiveSession(for: quest.id)
                     unlockedAchievementDuringCompletion =
@@ -1149,12 +1181,18 @@ struct QuestFlowView: View {
             isARAreaLocked = false
             arResetToken += 1
         }
-        session.enterInvestigation(mode: mode)
+        performStageTransition { $0.enterInvestigation(mode: mode) }
     }
 
     private func returnToPreviousStage() {
         let departingStage = session.stage
-        guard session.returnToPreviousStage() else { return }
+        var updatedSession = session
+        guard updatedSession.returnToPreviousStage() else { return }
+        transitionDirection = QuestFlowTransitionPolicy.direction(
+            from: departingStage,
+            to: updatedSession.stage
+        )
+        session = updatedSession
 
         isCapturing = false
         pendingEvidenceCollection = nil
@@ -1169,6 +1207,19 @@ struct QuestFlowView: View {
         }
 
         HapticFeedback.selection()
+    }
+
+    private func performStageTransition(
+        _ update: (inout QuestSession) -> Void
+    ) {
+        let previousStage = session.stage
+        var updatedSession = session
+        update(&updatedSession)
+        transitionDirection = QuestFlowTransitionPolicy.direction(
+            from: previousStage,
+            to: updatedSession.stage
+        )
+        session = updatedSession
     }
 
     private func handleScenePhaseChange(_ phase: ScenePhase) {
@@ -1303,11 +1354,13 @@ struct QuestFlowView: View {
 
         self.pendingEvidenceCollection = nil
         isCapturing = false
-        session.collect(
-            pendingEvidenceCollection.evidence,
-            photoPath: pendingEvidenceCollection.photoPath,
-            totalEvidence: quest.evidence.count
-        )
+        performStageTransition {
+            $0.collect(
+                pendingEvidenceCollection.evidence,
+                photoPath: pendingEvidenceCollection.photoPath,
+                totalEvidence: quest.evidence.count
+            )
+        }
     }
 }
 
