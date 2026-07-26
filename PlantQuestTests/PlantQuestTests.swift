@@ -6,10 +6,12 @@
 //
 
 import Foundation
+import SwiftData
 import Testing
 import UIKit
 @testable import PlantQuest
 
+@MainActor
 struct PlantQuestTests {
     private let quest = SampleContent.flagshipQuest
 
@@ -91,6 +93,107 @@ struct PlantQuestTests {
             ) == .supports
         )
         #expect(restoredState.completedSession(for: quest.id)?.completedAt != nil)
+        #expect(restoredState.activeSession(for: quest.id) == nil)
+    }
+
+    @Test func SwiftDataPersistsActiveAndCompletedInvestigations() throws {
+        let container = try inMemoryProgressContainer()
+        let store = SwiftDataProgressPersistence(container: container)
+        let state = AppState(persistence: store)
+
+        var activeSession = QuestSession(
+            questID: SampleContent.springQuest.id
+        )
+        activeSession.begin()
+        activeSession.enterInvestigation(mode: .camera)
+        activeSession.collect(
+            SampleContent.springQuest.evidence[0],
+            photoPath: "/tmp/spring-bud.jpg",
+            totalEvidence: SampleContent.springQuest.evidence.count
+        )
+        state.saveActiveSession(activeSession)
+
+        var completedSession = QuestSession(questID: quest.id)
+        completedSession.begin()
+        completedSession.stage = .reasoning
+        completedSession.selectSuspect(quest.suspects[2])
+        completedSession.setDisposition(.retained, for: quest.suspects[2].id)
+        completedSession.complete()
+        state.recordCompletion(
+            of: quest.id,
+            evidenceCount: quest.evidence.count,
+            photoPaths: ["edge": "/tmp/edge.jpg"],
+            session: completedSession
+        )
+
+        let restored = AppState(
+            persistence: SwiftDataProgressPersistence(container: container)
+        )
+        #expect(restored.hasCompleted(quest.id))
+        #expect(
+            restored.completedSession(for: quest.id)?.selectedSuspectID
+                == quest.suspects[2].id
+        )
+        #expect(
+            restored.activeSession(for: SampleContent.springQuest.id)?
+                .evidencePhotoPaths["bud-position"]
+                == "/tmp/spring-bud.jpg"
+        )
+        #expect(
+            restored.activeSession(for: SampleContent.springQuest.id)?
+                .investigationMode == .camera
+        )
+    }
+
+    @Test func SwiftDataImportsLegacyProgressOnlyOnce() throws {
+        let suiteName = "PlantQuestLegacyMigration.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let legacyState = AppState(defaults: defaults)
+        legacyState.accept(quest.id)
+        var session = QuestSession(questID: quest.id)
+        session.begin()
+        session.enterInvestigation(mode: .demo)
+        legacyState.saveActiveSession(session)
+
+        let container = try inMemoryProgressContainer()
+        let migratedStore = try SwiftDataProgressPersistence.migratingLegacy(
+            defaults: defaults,
+            container: container
+        )
+        let migratedState = AppState(persistence: migratedStore)
+        #expect(migratedState.hasAccepted(quest.id))
+        #expect(migratedState.activeSession(for: quest.id)?.stage == .investigating)
+
+        legacyState.accept(SampleContent.springQuest.id)
+        let reopenedStore = try SwiftDataProgressPersistence.migratingLegacy(
+            defaults: defaults,
+            container: container
+        )
+        let reopenedState = AppState(persistence: reopenedStore)
+        #expect(!reopenedState.hasAccepted(SampleContent.springQuest.id))
+    }
+
+    @Test func persistenceFallsBackWhenPrimaryDatabaseFails() {
+        let fallback = MemoryProgressPersistence()
+        let persistence = ResilientProgressPersistence(
+            primary: FailingProgressPersistence(),
+            fallback: fallback
+        )
+        let state = AppState(persistence: persistence)
+
+        state.accept(quest.id)
+        var session = QuestSession(questID: quest.id)
+        session.begin()
+        state.saveActiveSession(session)
+
+        #expect(fallback.snapshot?.acceptedQuestIDs == [quest.id])
+        #expect(fallback.snapshot?.activeSessions[quest.id]?.stage == .locating)
+
+        let restored = AppState(persistence: persistence)
+        #expect(restored.hasAccepted(quest.id))
+        #expect(restored.activeSession(for: quest.id)?.stage == .locating)
     }
 
     @Test func capturedPhotoIsAssociatedWithItsEvidence() {
@@ -544,4 +647,42 @@ struct PlantQuestTests {
             }
         }
     }
+
+    private func inMemoryProgressContainer() throws -> ModelContainer {
+        let configuration = ModelConfiguration(
+            isStoredInMemoryOnly: true
+        )
+        return try ModelContainer(
+            for: LocalProgressRecord.self,
+            configurations: configuration
+        )
+    }
+}
+
+@MainActor
+private final class MemoryProgressPersistence: ProgressPersistence {
+    var snapshot: ProgressSnapshot?
+
+    func load() throws -> ProgressSnapshot? {
+        snapshot
+    }
+
+    func save(_ snapshot: ProgressSnapshot) throws {
+        self.snapshot = snapshot
+    }
+}
+
+@MainActor
+private final class FailingProgressPersistence: ProgressPersistence {
+    func load() throws -> ProgressSnapshot? {
+        throw PersistenceTestError.unavailable
+    }
+
+    func save(_ snapshot: ProgressSnapshot) throws {
+        throw PersistenceTestError.unavailable
+    }
+}
+
+private enum PersistenceTestError: Error {
+    case unavailable
 }

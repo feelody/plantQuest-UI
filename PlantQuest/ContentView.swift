@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ContentView: View {
-    @StateObject private var appState = AppState()
+    @StateObject private var appState = AppState.live()
     @AppStorage("hasCompletedQuickStart") private var hasCompletedQuickStart = false
     @State private var hasDismissedForcedQuickStart = false
 

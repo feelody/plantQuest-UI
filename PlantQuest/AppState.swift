@@ -1,19 +1,10 @@
 import Combine
 import Foundation
 
+@MainActor
 final class AppState: ObservableObject {
-    private enum Key {
-        static let acceptedQuestIDs = "acceptedQuestIDs"
-        static let completedQuestIDs = "completedQuestIDs"
-        static let collectedEvidenceCount = "collectedEvidenceCount"
-        static let evidencePhotoPaths = "evidencePhotoPaths"
-        static let discoveredPlantIDs = "discoveredPlantIDs"
-        static let discoveredPlantCount = "discoveredPlantCount"
-        static let seasonalRevisitCount = "seasonalRevisitCount"
-        static let completedSessions = "completedQuestSessions"
-    }
-
-    private let defaults: UserDefaults
+    private let persistence: any ProgressPersistence
+    private var activeSessions: [String: QuestSession]
 
     @Published private(set) var acceptedQuestIDs: Set<String>
     @Published private(set) var completedQuestIDs: Set<String>
@@ -24,45 +15,59 @@ final class AppState: ObservableObject {
     @Published private(set) var seasonalRevisitCount: Int
     @Published private(set) var completedSessions: [String: QuestSession]
 
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-        let storedCompletedQuestIDs = Set(
-            defaults.stringArray(forKey: Key.completedQuestIDs) ?? []
+    convenience init(defaults: UserDefaults = .standard) {
+        self.init(
+            persistence: UserDefaultsProgressPersistence(defaults: defaults)
         )
-        var storedAcceptedQuestIDs = Set(
-            defaults.stringArray(forKey: Key.acceptedQuestIDs) ?? []
-        )
+    }
+
+    init(persistence: any ProgressPersistence) {
+        self.persistence = persistence
+        let snapshot = (try? persistence.load()) ?? ProgressSnapshot()
+        let storedCompletedQuestIDs = snapshot.completedQuestIDs
+        var storedAcceptedQuestIDs = snapshot.acceptedQuestIDs
         storedAcceptedQuestIDs.formUnion(storedCompletedQuestIDs)
         acceptedQuestIDs = storedAcceptedQuestIDs
         completedQuestIDs = storedCompletedQuestIDs
-        collectedEvidenceCount = defaults.integer(forKey: Key.collectedEvidenceCount)
-        evidencePhotoPaths = defaults.dictionary(forKey: Key.evidencePhotoPaths) as? [String: String] ?? [:]
+        collectedEvidenceCount = snapshot.collectedEvidenceCount
+        evidencePhotoPaths = snapshot.evidencePhotoPaths
         let migratedPlantIDs = Set(
             storedCompletedQuestIDs.flatMap { questID in
                 SampleContent.quest(id: questID)?.plantIDs ?? []
             }
         )
-        var storedDiscoveredPlantIDs = Set(
-            defaults.stringArray(forKey: Key.discoveredPlantIDs) ?? []
-        )
+        var storedDiscoveredPlantIDs = snapshot.discoveredPlantIDs
         storedDiscoveredPlantIDs.formUnion(migratedPlantIDs)
         discoveredPlantIDs = storedDiscoveredPlantIDs
         discoveredPlantCount = max(
-            defaults.integer(forKey: Key.discoveredPlantCount),
+            snapshot.discoveredPlantCount,
             storedDiscoveredPlantIDs.count
         )
-        seasonalRevisitCount = defaults.integer(forKey: Key.seasonalRevisitCount)
+        seasonalRevisitCount = snapshot.seasonalRevisitCount
+        completedSessions = snapshot.completedSessions
+        activeSessions = snapshot.activeSessions.filter {
+            $0.value.stage != .completed
+                && !storedCompletedQuestIDs.contains($0.key)
+        }
+        persist()
+    }
+
+    static func live(defaults: UserDefaults = .standard) -> AppState {
         if
-            let data = defaults.data(forKey: Key.completedSessions),
-            let sessions = try? JSONDecoder().decode(
-                [String: QuestSession].self,
-                from: data
+            let primary = try? SwiftDataProgressPersistence.live(
+                migrating: defaults
             )
         {
-            completedSessions = sessions
-        } else {
-            completedSessions = [:]
+            return AppState(
+                persistence: ResilientProgressPersistence(
+                    primary: primary,
+                    fallback: UserDefaultsProgressPersistence(
+                        defaults: defaults
+                    )
+                )
+            )
         }
+        return AppState(defaults: defaults)
     }
 
     var completedQuestCount: Int {
@@ -86,14 +91,7 @@ final class AppState: ObservableObject {
     }
 
     func activeSession(for questID: String) -> QuestSession? {
-        guard
-            let data = defaults.data(forKey: activeSessionKey(for: questID)),
-            let session = try? JSONDecoder().decode(QuestSession.self, from: data),
-            session.stage != .completed
-        else {
-            return nil
-        }
-        return session
+        activeSessions[questID]
     }
 
     func saveActiveSession(_ session: QuestSession) {
@@ -101,12 +99,13 @@ final class AppState: ObservableObject {
             clearActiveSession(for: session.questID)
             return
         }
-        guard let data = try? JSONEncoder().encode(session) else { return }
-        defaults.set(data, forKey: activeSessionKey(for: session.questID))
+        activeSessions[session.questID] = session
+        persist()
     }
 
     func clearActiveSession(for questID: String) {
-        defaults.removeObject(forKey: activeSessionKey(for: questID))
+        activeSessions.removeValue(forKey: questID)
+        persist()
     }
 
     func accept(_ questID: String) {
@@ -136,23 +135,23 @@ final class AppState: ObservableObject {
         if let session {
             completedSessions[questID] = session
         }
+        activeSessions.removeValue(forKey: questID)
         persist()
     }
 
     private func persist() {
-        defaults.set(Array(acceptedQuestIDs).sorted(), forKey: Key.acceptedQuestIDs)
-        defaults.set(Array(completedQuestIDs).sorted(), forKey: Key.completedQuestIDs)
-        defaults.set(collectedEvidenceCount, forKey: Key.collectedEvidenceCount)
-        defaults.set(evidencePhotoPaths, forKey: Key.evidencePhotoPaths)
-        defaults.set(Array(discoveredPlantIDs).sorted(), forKey: Key.discoveredPlantIDs)
-        defaults.set(discoveredPlantCount, forKey: Key.discoveredPlantCount)
-        defaults.set(seasonalRevisitCount, forKey: Key.seasonalRevisitCount)
-        if let data = try? JSONEncoder().encode(completedSessions) {
-            defaults.set(data, forKey: Key.completedSessions)
-        }
-    }
-
-    private func activeSessionKey(for questID: String) -> String {
-        "activeQuestSession.\(questID)"
+        try? persistence.save(
+            ProgressSnapshot(
+                acceptedQuestIDs: acceptedQuestIDs,
+                completedQuestIDs: completedQuestIDs,
+                collectedEvidenceCount: collectedEvidenceCount,
+                evidencePhotoPaths: evidencePhotoPaths,
+                discoveredPlantIDs: discoveredPlantIDs,
+                discoveredPlantCount: discoveredPlantCount,
+                seasonalRevisitCount: seasonalRevisitCount,
+                completedSessions: completedSessions,
+                activeSessions: activeSessions
+            )
+        )
     }
 }

@@ -1,0 +1,295 @@
+import Foundation
+import SwiftData
+
+struct ProgressSnapshot: Codable, Equatable {
+    static let currentSchemaVersion = 1
+
+    var schemaVersion = currentSchemaVersion
+    var acceptedQuestIDs: Set<String> = []
+    var completedQuestIDs: Set<String> = []
+    var collectedEvidenceCount = 0
+    var evidencePhotoPaths: [String: String] = [:]
+    var discoveredPlantIDs: Set<String> = []
+    var discoveredPlantCount = 0
+    var seasonalRevisitCount = 0
+    var completedSessions: [String: QuestSession] = [:]
+    var activeSessions: [String: QuestSession] = [:]
+}
+
+@MainActor
+protocol ProgressPersistence: AnyObject {
+    func load() throws -> ProgressSnapshot?
+    func save(_ snapshot: ProgressSnapshot) throws
+}
+
+@Model
+final class LocalProgressRecord {
+    @Attribute(.unique) var id: String
+    var schemaVersion: Int
+    @Attribute(.externalStorage) var payload: Data
+    var updatedAt: Date
+
+    init(
+        id: String,
+        schemaVersion: Int,
+        payload: Data,
+        updatedAt: Date = .now
+    ) {
+        self.id = id
+        self.schemaVersion = schemaVersion
+        self.payload = payload
+        self.updatedAt = updatedAt
+    }
+}
+
+@MainActor
+final class SwiftDataProgressPersistence: ProgressPersistence {
+    private static let primaryRecordID = "primary-investigator"
+
+    private let container: ModelContainer
+    private let context: ModelContext
+
+    init(container: ModelContainer) {
+        self.container = container
+        context = ModelContext(container)
+        context.autosaveEnabled = false
+    }
+
+    static func live(
+        migrating defaults: UserDefaults = .standard
+    ) throws -> SwiftDataProgressPersistence {
+        let container = try ModelContainer(for: LocalProgressRecord.self)
+        return try migratingLegacy(defaults: defaults, container: container)
+    }
+
+    static func migratingLegacy(
+        defaults: UserDefaults,
+        container: ModelContainer
+    ) throws -> SwiftDataProgressPersistence {
+        let store = SwiftDataProgressPersistence(container: container)
+        if try store.load() == nil {
+            let legacyStore = UserDefaultsProgressPersistence(defaults: defaults)
+            try store.save(try legacyStore.load() ?? ProgressSnapshot())
+        }
+        return store
+    }
+
+    func load() throws -> ProgressSnapshot? {
+        guard let record = try primaryRecord() else { return nil }
+        guard
+            record.schemaVersion == ProgressSnapshot.currentSchemaVersion
+        else {
+            throw ProgressPersistenceError.unsupportedSchema(
+                record.schemaVersion
+            )
+        }
+        let snapshot = try JSONDecoder().decode(
+            ProgressSnapshot.self,
+            from: record.payload
+        )
+        guard snapshot.schemaVersion == ProgressSnapshot.currentSchemaVersion else {
+            throw ProgressPersistenceError.unsupportedSchema(
+                snapshot.schemaVersion
+            )
+        }
+        return snapshot
+    }
+
+    func save(_ snapshot: ProgressSnapshot) throws {
+        let data = try JSONEncoder().encode(snapshot)
+        if let record = try primaryRecord() {
+            record.schemaVersion = snapshot.schemaVersion
+            record.payload = data
+            record.updatedAt = .now
+        } else {
+            context.insert(
+                LocalProgressRecord(
+                    id: Self.primaryRecordID,
+                    schemaVersion: snapshot.schemaVersion,
+                    payload: data
+                )
+            )
+        }
+        try context.save()
+    }
+
+    private func primaryRecord() throws -> LocalProgressRecord? {
+        var descriptor = FetchDescriptor<LocalProgressRecord>()
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first
+    }
+}
+
+@MainActor
+final class ResilientProgressPersistence: ProgressPersistence {
+    private let primary: any ProgressPersistence
+    private let fallback: any ProgressPersistence
+
+    init(
+        primary: any ProgressPersistence,
+        fallback: any ProgressPersistence
+    ) {
+        self.primary = primary
+        self.fallback = fallback
+    }
+
+    func load() throws -> ProgressSnapshot? {
+        do {
+            if let snapshot = try primary.load() {
+                return snapshot
+            }
+        } catch {
+            return try fallback.load()
+        }
+        return try fallback.load()
+    }
+
+    func save(_ snapshot: ProgressSnapshot) throws {
+        var primarySucceeded = false
+        var primaryError: Error?
+        do {
+            try primary.save(snapshot)
+            primarySucceeded = true
+        } catch {
+            primaryError = error
+        }
+
+        do {
+            try fallback.save(snapshot)
+        } catch {
+            guard !primarySucceeded else { return }
+            throw primaryError ?? error
+        }
+    }
+}
+
+@MainActor
+final class UserDefaultsProgressPersistence: ProgressPersistence {
+    private enum Key {
+        static let acceptedQuestIDs = "acceptedQuestIDs"
+        static let completedQuestIDs = "completedQuestIDs"
+        static let collectedEvidenceCount = "collectedEvidenceCount"
+        static let evidencePhotoPaths = "evidencePhotoPaths"
+        static let discoveredPlantIDs = "discoveredPlantIDs"
+        static let discoveredPlantCount = "discoveredPlantCount"
+        static let seasonalRevisitCount = "seasonalRevisitCount"
+        static let completedSessions = "completedQuestSessions"
+    }
+
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults) {
+        self.defaults = defaults
+    }
+
+    func load() throws -> ProgressSnapshot? {
+        var activeSessions: [String: QuestSession] = [:]
+        for quest in SampleContent.allQuests {
+            guard
+                let data = defaults.data(
+                    forKey: activeSessionKey(for: quest.id)
+                ),
+                let session = try? JSONDecoder().decode(
+                    QuestSession.self,
+                    from: data
+                ),
+                session.stage != .completed
+            else { continue }
+            activeSessions[quest.id] = session
+        }
+
+        let completedSessions: [String: QuestSession]
+        if
+            let data = defaults.data(forKey: Key.completedSessions),
+            let sessions = try? JSONDecoder().decode(
+                [String: QuestSession].self,
+                from: data
+            )
+        {
+            completedSessions = sessions
+        } else {
+            completedSessions = [:]
+        }
+
+        return ProgressSnapshot(
+            acceptedQuestIDs: Set(
+                defaults.stringArray(forKey: Key.acceptedQuestIDs) ?? []
+            ),
+            completedQuestIDs: Set(
+                defaults.stringArray(forKey: Key.completedQuestIDs) ?? []
+            ),
+            collectedEvidenceCount: defaults.integer(
+                forKey: Key.collectedEvidenceCount
+            ),
+            evidencePhotoPaths:
+                defaults.dictionary(forKey: Key.evidencePhotoPaths)
+                as? [String: String] ?? [:],
+            discoveredPlantIDs: Set(
+                defaults.stringArray(forKey: Key.discoveredPlantIDs) ?? []
+            ),
+            discoveredPlantCount: defaults.integer(
+                forKey: Key.discoveredPlantCount
+            ),
+            seasonalRevisitCount: defaults.integer(
+                forKey: Key.seasonalRevisitCount
+            ),
+            completedSessions: completedSessions,
+            activeSessions: activeSessions
+        )
+    }
+
+    func save(_ snapshot: ProgressSnapshot) throws {
+        defaults.set(
+            Array(snapshot.acceptedQuestIDs).sorted(),
+            forKey: Key.acceptedQuestIDs
+        )
+        defaults.set(
+            Array(snapshot.completedQuestIDs).sorted(),
+            forKey: Key.completedQuestIDs
+        )
+        defaults.set(
+            snapshot.collectedEvidenceCount,
+            forKey: Key.collectedEvidenceCount
+        )
+        defaults.set(
+            snapshot.evidencePhotoPaths,
+            forKey: Key.evidencePhotoPaths
+        )
+        defaults.set(
+            Array(snapshot.discoveredPlantIDs).sorted(),
+            forKey: Key.discoveredPlantIDs
+        )
+        defaults.set(
+            snapshot.discoveredPlantCount,
+            forKey: Key.discoveredPlantCount
+        )
+        defaults.set(
+            snapshot.seasonalRevisitCount,
+            forKey: Key.seasonalRevisitCount
+        )
+        defaults.set(
+            try JSONEncoder().encode(snapshot.completedSessions),
+            forKey: Key.completedSessions
+        )
+
+        for quest in SampleContent.allQuests {
+            let key = activeSessionKey(for: quest.id)
+            if let session = snapshot.activeSessions[quest.id] {
+                defaults.set(
+                    try JSONEncoder().encode(session),
+                    forKey: key
+                )
+            } else {
+                defaults.removeObject(forKey: key)
+            }
+        }
+    }
+
+    private func activeSessionKey(for questID: String) -> String {
+        "activeQuestSession.\(questID)"
+    }
+}
+
+enum ProgressPersistenceError: Error, Equatable {
+    case unsupportedSchema(Int)
+}
