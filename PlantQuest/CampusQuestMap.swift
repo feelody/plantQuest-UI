@@ -2,6 +2,53 @@ import Combine
 import CoreLocation
 import MapKit
 import SwiftUI
+import UIKit
+
+enum LocationAccessStatus: Equatable {
+    case authorized
+    case notDetermined
+    case denied
+    case restricted
+}
+
+enum LocationEntryDecision: Equatable {
+    case locate
+    case explainBeforeRequest
+    case offerFallback
+}
+
+enum LocationEntryPolicy {
+    static func decision(for status: LocationAccessStatus) -> LocationEntryDecision {
+        switch status {
+        case .authorized:
+            .locate
+        case .notDetermined:
+            .explainBeforeRequest
+        case .denied, .restricted:
+            .offerFallback
+        }
+    }
+}
+
+enum CampusLocationIssue: Equatable {
+    case temporarilyUnavailable
+
+    var message: String {
+        "暂时无法取得当前位置。所有校园任务点仍可选择，也可以直接使用预置现场。"
+    }
+}
+
+enum CampusDistanceFormatter {
+    static func text(meters: Double) -> String? {
+        guard meters.isFinite, meters >= 0, meters <= 50_000 else {
+            return nil
+        }
+        if meters < 1_000 {
+            return "距离约 \(Int(meters.rounded())) 米"
+        }
+        return String(format: "距离约 %.1f 公里", meters / 1_000)
+    }
+}
 
 enum QuestPointStatus: String, Hashable {
     case available
@@ -71,6 +118,8 @@ struct CampusQuestPoint: Identifiable, Hashable {
 final class CampusLocationService: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published private(set) var authorizationStatus: CLAuthorizationStatus
     @Published private(set) var location: CLLocation?
+    @Published private(set) var issue: CampusLocationIssue?
+    @Published private(set) var isLocating = false
 
     private let manager = CLLocationManager()
 
@@ -86,8 +135,19 @@ final class CampusLocationService: NSObject, ObservableObject, CLLocationManager
             || authorizationStatus == .authorizedAlways
     }
 
-    var isDenied: Bool {
-        authorizationStatus == .denied || authorizationStatus == .restricted
+    var accessStatus: LocationAccessStatus {
+        switch authorizationStatus {
+        case .authorizedAlways, .authorizedWhenInUse:
+            .authorized
+        case .notDetermined:
+            .notDetermined
+        case .denied:
+            .denied
+        case .restricted:
+            .restricted
+        @unknown default:
+            .restricted
+        }
     }
 
     func requestAccess() {
@@ -95,7 +155,7 @@ final class CampusLocationService: NSObject, ObservableObject, CLLocationManager
         case .notDetermined:
             manager.requestWhenInUseAuthorization()
         case .authorizedAlways, .authorizedWhenInUse:
-            manager.requestLocation()
+            requestCurrentLocation()
         case .denied, .restricted:
             break
         @unknown default:
@@ -105,13 +165,15 @@ final class CampusLocationService: NSObject, ObservableObject, CLLocationManager
 
     func requestCurrentLocation() {
         guard isAuthorized else { return }
+        issue = nil
+        isLocating = true
         manager.requestLocation()
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         authorizationStatus = manager.authorizationStatus
         if isAuthorized {
-            manager.requestLocation()
+            requestCurrentLocation()
         }
     }
 
@@ -120,15 +182,24 @@ final class CampusLocationService: NSObject, ObservableObject, CLLocationManager
         didUpdateLocations locations: [CLLocation]
     ) {
         location = locations.last
+        issue = nil
+        isLocating = false
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        // The map remains fully usable with the preconfigured campus points.
+        isLocating = false
+        guard (error as? CLError)?.code != .denied else { return }
+        issue = .temporarilyUnavailable
+    }
+
+    func clearIssue() {
+        issue = nil
     }
 }
 
 struct CampusQuestMap: View {
     @EnvironmentObject private var appState: AppState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @StateObject private var locationService = CampusLocationService()
     @State private var selectedPointID: String?
@@ -139,7 +210,7 @@ struct CampusQuestMap: View {
         )
     )
     @State private var showLocationExplanation = false
-    @State private var showLocationDenied = false
+    @State private var locationAccessIssue: LocationAccessStatus?
 
     private let points = CampusQuestPoint.demoPoints
     private let onOpenQuest: ((Quest) -> Void)?
@@ -156,6 +227,63 @@ struct CampusQuestMap: View {
     }
 
     var body: some View {
+        mapSurface
+            .confirmationDialog(
+                "只在查看地图时使用位置",
+                isPresented: $showLocationExplanation
+            ) {
+                Button("允许显示当前位置") {
+                    locationService.requestAccess()
+                }
+                Button("暂不使用", role: .cancel) {}
+            } message: {
+                Text("位置只用于估算你与调查点的距离。PlantQuest 不会持续追踪，也不会上传位置。")
+            }
+            .alert(
+                "定位权限未开启",
+                isPresented: Binding(
+                    get: { locationAccessIssue != nil },
+                    set: { if !$0 { locationAccessIssue = nil } }
+                )
+            ) {
+                if locationAccessIssue == .denied {
+                    Button("前往系统设置") {
+                        locationAccessIssue = nil
+                        openAppSettings()
+                    }
+                }
+                Button("继续使用预置地图", role: .cancel) {
+                    locationAccessIssue = nil
+                }
+            } message: {
+                Text(locationAccessMessage)
+            }
+            .alert(
+                "暂时无法定位",
+                isPresented: Binding(
+                    get: { locationService.issue != nil },
+                    set: {
+                        if !$0 {
+                            locationService.clearIssue()
+                        }
+                    }
+                )
+            ) {
+                Button("继续使用预置地图", role: .cancel) {
+                    locationService.clearIssue()
+                }
+            } message: {
+                Text(locationService.issue?.message ?? "")
+            }
+            .onReceive(locationService.$location.compactMap { $0 }) { location in
+                centerMap(on: location.coordinate)
+            }
+            .onChange(of: locationService.authorizationStatus) {
+                handleAuthorizationChange()
+            }
+    }
+
+    private var mapSurface: some View {
         ZStack(alignment: .bottom) {
             Map(position: $cameraPosition, selection: $selectedPointID) {
                 ForEach(points) { point in
@@ -195,11 +323,18 @@ struct CampusQuestMap: View {
                     Button {
                         handleLocationButton()
                     } label: {
-                        Image(
-                            systemName: locationService.isAuthorized
-                                ? "location.fill"
-                                : "location"
-                        )
+                        Group {
+                            if locationService.isLocating {
+                                ProgressView()
+                                    .tint(PQColor.forest)
+                            } else {
+                                Image(
+                                    systemName: locationService.isAuthorized
+                                        ? "location.fill"
+                                        : "location"
+                                )
+                            }
+                        }
                         .frame(width: 44, height: 44)
                         .background {
                             if reduceTransparency {
@@ -210,8 +345,11 @@ struct CampusQuestMap: View {
                         }
                     }
                     .foregroundStyle(PQColor.forest)
+                    .disabled(locationService.isLocating)
                     .accessibilityLabel("显示我的位置")
                 }
+
+                localPointSelector
 
                 Spacer()
 
@@ -224,39 +362,50 @@ struct CampusQuestMap: View {
             RoundedRectangle(cornerRadius: 28)
                 .stroke(PQColor.forest.opacity(0.12), lineWidth: 1)
         }
-        .confirmationDialog(
-            "只在查看地图时使用位置",
-            isPresented: $showLocationExplanation
-        ) {
-            Button("允许显示当前位置") {
-                locationService.requestAccess()
-            }
-            Button("暂不使用", role: .cancel) {}
-        } message: {
-            Text("位置只用于估算你与调查点的距离。PlantQuest 不会持续追踪，也不会上传位置。")
-        }
-        .alert("定位权限未开启", isPresented: $showLocationDenied) {
-            Button("继续使用预置地图", role: .cancel) {}
-        } message: {
-            Text("你仍可选择所有调查点，并使用预置现场完成案件。")
-        }
-        .onReceive(locationService.$location.compactMap { $0 }) { location in
-            withAnimation {
-                cameraPosition = .region(
-                    MKCoordinateRegion(
-                        center: location.coordinate,
-                        span: MKCoordinateSpan(
-                            latitudeDelta: 0.0035,
-                            longitudeDelta: 0.0035
-                        )
-                    )
-                )
-            }
-        }
     }
 
     private var selectedPoint: CampusQuestPoint {
         points.first(where: { $0.id == selectedPointID }) ?? points[0]
+    }
+
+    private var localPointSelector: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(points) { point in
+                    let isSelected = selectedPointID == point.id
+                    let pointStatus = status(for: point)
+
+                    Button {
+                        select(point)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: markerSymbol(for: point))
+                            Text(point.name.replacingOccurrences(of: "调查点", with: ""))
+                                .lineLimit(1)
+                        }
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(isSelected ? .white : PQColor.ink)
+                        .padding(.horizontal, 11)
+                        .frame(minHeight: 44)
+                        .background(
+                            isSelected ? pointStatus.color : PQColor.parchment,
+                            in: Capsule()
+                        )
+                        .overlay {
+                            if !isSelected {
+                                Capsule()
+                                    .stroke(pointStatus.color.opacity(0.38), lineWidth: 1)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(point.name)，\(pointStatus.label)")
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+        .accessibilityLabel("本机预置校园任务点")
     }
 
     private var selectedPointCard: some View {
@@ -321,8 +470,14 @@ struct CampusQuestMap: View {
             latitude: point.latitude,
             longitude: point.longitude
         )
-        let distance = Int(location.distance(from: destination).rounded())
-        return "距离约 \(distance) 米 · \(detail)"
+        guard
+            let distanceText = CampusDistanceFormatter.text(
+                meters: location.distance(from: destination)
+            )
+        else {
+            return "预置校园点 · \(detail)"
+        }
+        return "\(distanceText) · \(detail)"
     }
 
     private func status(for point: CampusQuestPoint) -> QuestPointStatus {
@@ -349,13 +504,64 @@ struct CampusQuestMap: View {
     }
 
     private func handleLocationButton() {
-        if locationService.isDenied {
-            showLocationDenied = true
-        } else if locationService.isAuthorized {
+        switch LocationEntryPolicy.decision(for: locationService.accessStatus) {
+        case .locate:
             locationService.requestCurrentLocation()
-        } else {
+        case .explainBeforeRequest:
             showLocationExplanation = true
+        case .offerFallback:
+            locationAccessIssue = locationService.accessStatus
         }
+    }
+
+    private func handleAuthorizationChange() {
+        let status = locationService.accessStatus
+        if status == .denied || status == .restricted {
+            locationAccessIssue = status
+        }
+    }
+
+    private var locationAccessMessage: String {
+        switch locationAccessIssue {
+        case .denied:
+            "位置权限已关闭。你可以前往系统设置开启，或继续选择本机预置的全部调查点。"
+        case .restricted:
+            "此设备限制了位置访问。全部调查点和预置现场仍可离线使用。"
+        case .authorized, .notDetermined, .none:
+            "你仍可选择所有调查点，并使用预置现场完成案件。"
+        }
+    }
+
+    private func select(_ point: CampusQuestPoint) {
+        selectedPointID = point.id
+        centerMap(on: point.coordinate)
+        HapticFeedback.selection()
+    }
+
+    private func centerMap(on coordinate: CLLocationCoordinate2D) {
+        withAnimation(
+            PQMotion.respectingReduceMotion(
+                reduceMotion,
+                preferred: PQMotion.selection
+            )
+        ) {
+            cameraPosition = .region(
+                MKCoordinateRegion(
+                    center: coordinate,
+                    span: MKCoordinateSpan(
+                        latitudeDelta: 0.0035,
+                        longitudeDelta: 0.0035
+                    )
+                )
+            )
+        }
+    }
+
+    private func openAppSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else {
+            return
+        }
+        UIApplication.shared.open(url)
     }
 }
 

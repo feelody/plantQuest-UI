@@ -631,6 +631,26 @@ struct PlantQuestTests {
         )
     }
 
+    @Test func locationEntryPolicyExplainsBeforeTheSystemPrompt() {
+        #expect(
+            LocationEntryPolicy.decision(for: .notDetermined)
+                == .explainBeforeRequest
+        )
+        #expect(LocationEntryPolicy.decision(for: .authorized) == .locate)
+    }
+
+    @Test func locationEntryPolicyKeepsTheLocalMapAvailableWhenDenied() {
+        #expect(LocationEntryPolicy.decision(for: .denied) == .offerFallback)
+        #expect(LocationEntryPolicy.decision(for: .restricted) == .offerFallback)
+    }
+
+    @Test func campusDistanceCopyAvoidsMisleadingLongRangeMeasurements() {
+        #expect(CampusDistanceFormatter.text(meters: 79.6) == "距离约 80 米")
+        #expect(CampusDistanceFormatter.text(meters: 1_250) == "距离约 1.2 公里")
+        #expect(CampusDistanceFormatter.text(meters: 80_000) == nil)
+        #expect(CampusDistanceFormatter.text(meters: .nan) == nil)
+    }
+
     @Test func everyARTrackingFailureHasActionableCopy() {
         #expect(ARTrackingIssue.allCases.count == 6)
         #expect(Set(ARTrackingIssue.allCases.map(\.title)).count == ARTrackingIssue.allCases.count)
