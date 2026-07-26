@@ -79,6 +79,8 @@ struct Quest: Identifiable, Hashable, Codable {
     let recommendedSuspectID: String
     let confidence: String
     let conclusionEvidence: [ConclusionEvidence]
+    let hostCandidateIDs: [String]
+    let recommendedHostPlantID: String?
     let plantIDs: [String]
     let completionAchievementID: String
 }
@@ -117,6 +119,8 @@ struct QuestSession: Equatable, Codable {
     var comparisonOpacity = 0.55
     var isTemplateWorkbenchCompleted = false
     var investigationMode: InvestigationMode?
+    var selectedHostPlantID: String?
+    var excludedHostPlantIDs: Set<String>?
     var startedAt: Date?
     var completedAt: Date?
 
@@ -204,6 +208,38 @@ struct QuestSession: Equatable, Codable {
 
     mutating func completeTemplateWorkbench() {
         isTemplateWorkbenchCompleted = true
+    }
+
+    mutating func selectHostPlant(_ plantID: String) {
+        selectedHostPlantID = plantID
+        excludedHostPlantIDs?.remove(plantID)
+        isTemplateWorkbenchCompleted = false
+    }
+
+    mutating func toggleHostPlantExclusion(_ plantID: String) {
+        var excluded = excludedHostPlantIDs ?? []
+        if excluded.contains(plantID) {
+            excluded.remove(plantID)
+        } else {
+            excluded.insert(plantID)
+            if selectedHostPlantID == plantID {
+                selectedHostPlantID = nil
+            }
+        }
+        excludedHostPlantIDs = excluded
+        isTemplateWorkbenchCompleted = false
+    }
+
+    func isHostPlantExcluded(_ plantID: String) -> Bool {
+        excludedHostPlantIDs?.contains(plantID) == true
+    }
+
+    func isHostIdentificationReady(candidateIDs: [String]) -> Bool {
+        guard let selectedHostPlantID, candidateIDs.contains(selectedHostPlantID) else {
+            return false
+        }
+        let alternatives = Set(candidateIDs).subtracting([selectedHostPlantID])
+        return alternatives.isSubset(of: excludedHostPlantIDs ?? [])
     }
 
     mutating func conclude() {

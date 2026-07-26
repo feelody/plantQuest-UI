@@ -171,6 +171,15 @@ private struct CompletedCaseCard: View {
             .font(.caption.weight(.semibold))
             .foregroundStyle(PQColor.moss)
 
+            if let recordedHostPlant {
+                Label(
+                    "受害植物：\(recordedHostPlant.name) · \(recordedHostPlant.leafShape)",
+                    systemImage: "leaf.fill"
+                )
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(PQColor.forest)
+            }
+
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(quest.evidence) { evidence in
@@ -225,6 +234,14 @@ private struct CompletedCaseCard: View {
 
     private var recordedJudgementCount: Int {
         session?.evidenceJudgements.count ?? quest.evidence.count
+    }
+
+    private var recordedHostPlant: PlantProfile? {
+        guard let plantID =
+            session?.selectedHostPlantID
+            ?? quest.recommendedHostPlantID
+        else { return nil }
+        return SampleContent.plants.first { $0.id == plantID }
     }
 
     private func relation(

@@ -1,6 +1,238 @@
 import SwiftUI
 import UIKit
 
+struct HostPlantIdentificationWorkbench: View {
+    let plants: [PlantProfile]
+    let selectedPlantID: String?
+    let excludedPlantIDs: Set<String>
+    let recommendedPlantID: String?
+    let isCompleted: Bool
+    let onSelect: (String) -> Void
+    let onToggleExclusion: (String) -> Void
+    let onComplete: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var isReady: Bool {
+        guard let selectedPlantID else { return false }
+        let alternatives = Set(plants.map(\.id)).subtracting([selectedPlantID])
+        return alternatives.isSubset(of: excludedPlantIDs)
+    }
+
+    private var selectedPlant: PlantProfile? {
+        plants.first { $0.id == selectedPlantID }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: PQSpacing.md) {
+            VStack(alignment: .leading, spacing: 4) {
+                SectionEyebrow(text: "STEP 1 · HOST IDENTITY")
+                Text("先确认受害植物")
+                    .font(.title2.bold())
+                    .foregroundStyle(PQColor.ink)
+                Text("损伤会改变叶缘，却不会改变叶脉、叶序与整株树皮。逐项排除，再调查是谁留下痕迹。")
+                    .font(.subheadline)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(plants) { plant in
+                        HostPlantCandidateCard(
+                            plant: plant,
+                            isSelected: selectedPlantID == plant.id,
+                            isExcluded: excludedPlantIDs.contains(plant.id),
+                            onSelect: {
+                                withAnimation(
+                                    PQMotion.respectingReduceMotion(
+                                        reduceMotion,
+                                        preferred: PQMotion.selection
+                                    )
+                                ) {
+                                    onSelect(plant.id)
+                                }
+                                HapticFeedback.hypothesisChanged()
+                            },
+                            onToggleExclusion: {
+                                withAnimation(
+                                    PQMotion.respectingReduceMotion(
+                                        reduceMotion,
+                                        preferred: PQMotion.selection
+                                    )
+                                ) {
+                                    onToggleExclusion(plant.id)
+                                }
+                                HapticFeedback.selection()
+                            }
+                        )
+                    }
+                }
+                .padding(.vertical, 3)
+            }
+
+            if let selectedPlant {
+                HStack(alignment: .top, spacing: 11) {
+                    Image(systemName: "lightbulb.fill")
+                        .foregroundStyle(PQColor.sunlight)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("当前宿主假设：\(selectedPlant.name)")
+                            .font(.headline)
+                            .foregroundStyle(PQColor.ink)
+                        Text(hostFeedback(for: selectedPlant))
+                            .font(.caption)
+                            .foregroundStyle(PQColor.mutedInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(13)
+                .background(PQColor.sunlight.opacity(0.10), in: RoundedRectangle(cornerRadius: 16))
+                .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
+
+            HStack {
+                Label(
+                    "\(excludedPlantIDs.count) 个候选已排除",
+                    systemImage: "pencil.line"
+                )
+                Spacer()
+                Text(isReady ? "证据链可继续" : "还需选定 1 个并排除其余候选")
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(isReady ? PQColor.forest : PQColor.mutedInk)
+
+            Button {
+                onComplete()
+                HapticFeedback.evidenceFound()
+            } label: {
+                Label(
+                    isCompleted ? "宿主身份已记录" : "确认身份判断",
+                    systemImage: isCompleted ? "checkmark.seal.fill" : "leaf.fill"
+                )
+            }
+            .buttonStyle(PrimaryActionButtonStyle())
+            .disabled(!isReady)
+            .opacity(isReady ? 1 : 0.48)
+        }
+        .padding(PQSpacing.md)
+        .background(PQColor.parchment.opacity(0.80), in: RoundedRectangle(cornerRadius: 24))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24)
+                .stroke(PQColor.forest.opacity(0.18), lineWidth: 1)
+        }
+    }
+
+    private func hostFeedback(for plant: PlantProfile) -> String {
+        if plant.id == recommendedPlantID {
+            return "这个假设与卵形叶、不对称叶基和锯齿叶缘相互支持；仍要用完整对照叶再次核对。"
+        }
+        return "可以暂时保留，但不要只看残缺轮廓。再比较叶脉、叶序和树皮，判断是否需要修正。"
+    }
+}
+
+private struct HostPlantCandidateCard: View {
+    let plant: PlantProfile
+    let isSelected: Bool
+    let isExcluded: Bool
+    let onSelect: () -> Void
+    let onToggleExclusion: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ZStack(alignment: .topTrailing) {
+                Image(plant.imageName)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 208, height: 132)
+                    .clipped()
+                    .saturation(isExcluded ? 0.12 : 1)
+                    .opacity(isExcluded ? 0.58 : 1)
+
+                Label(statusTitle, systemImage: statusSymbol)
+                    .font(.caption2.bold())
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                    .background(statusColor, in: Capsule())
+                    .padding(8)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 17))
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(plant.name)
+                    .font(.headline)
+                    .foregroundStyle(PQColor.ink)
+                Text(plant.scientificName)
+                    .font(.caption2.italic())
+                    .foregroundStyle(PQColor.moss)
+                Text("\(plant.leafShape) · \(plant.leafVein)")
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .lineLimit(2)
+            }
+
+            HStack(spacing: 7) {
+                Button(isExcluded ? "撤销排除" : "排除", action: onToggleExclusion)
+                    .font(.caption.bold())
+                    .frame(maxWidth: .infinity, minHeight: 38)
+                    .background(
+                        isExcluded
+                            ? PQColor.mutedInk.opacity(0.15)
+                            : PQColor.terracotta.opacity(0.10),
+                        in: RoundedRectangle(cornerRadius: 11)
+                    )
+                    .foregroundStyle(isExcluded ? PQColor.mutedInk : PQColor.terracotta)
+                    .accessibilityLabel("\(isExcluded ? "撤销排除" : "排除")\(plant.name)")
+
+                Button(isSelected ? "已确认" : "确认为宿主", action: onSelect)
+                    .font(.caption.bold())
+                    .frame(maxWidth: .infinity, minHeight: 38)
+                    .background(
+                        isSelected ? PQColor.forestSolid : PQColor.sprout.opacity(0.14),
+                        in: RoundedRectangle(cornerRadius: 11)
+                    )
+                    .foregroundStyle(isSelected ? .white : PQColor.forest)
+                    .accessibilityLabel("确认\(plant.name)为宿主")
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(11)
+        .frame(width: 232)
+        .background(
+            isSelected
+                ? PQColor.sprout.opacity(0.13)
+                : PQColor.fieldPaper.opacity(0.50),
+            in: RoundedRectangle(cornerRadius: 21)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 21)
+                .stroke(
+                    isSelected ? PQColor.forest : PQColor.forest.opacity(0.09),
+                    lineWidth: isSelected ? 1.6 : 1
+                )
+        }
+        .opacity(isExcluded ? 0.78 : 1)
+    }
+
+    private var statusTitle: String {
+        if isSelected { return "宿主假设" }
+        if isExcluded { return "已排除" }
+        return "待核对"
+    }
+
+    private var statusSymbol: String {
+        if isSelected { return "pin.fill" }
+        if isExcluded { return "pencil.line" }
+        return "questionmark"
+    }
+
+    private var statusColor: Color {
+        if isSelected { return PQColor.forestSolid }
+        if isExcluded { return PQColor.mutedInk.opacity(0.82) }
+        return PQColor.terracotta
+    }
+}
+
 struct SeasonalRevisitWorkbench: View {
     let currentPhotoPath: String?
     let reviewedKeys: Set<String>

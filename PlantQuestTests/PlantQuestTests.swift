@@ -213,6 +213,20 @@ struct PlantQuestTests {
                     SampleContent.plants.contains { $0.id == plantID }
                 }
             )
+
+            if quest.template == .identityAndDamage {
+                #expect(quest.hostCandidateIDs.count == 3)
+                #expect(
+                    quest.recommendedHostPlantID.map {
+                        quest.hostCandidateIDs.contains($0)
+                    } == true
+                )
+                #expect(
+                    quest.hostCandidateIDs.allSatisfy { plantID in
+                        SampleContent.plants.contains { $0.id == plantID }
+                    }
+                )
+            }
         }
     }
 
@@ -265,6 +279,10 @@ struct PlantQuestTests {
         session.toggleComparisonReview("same-species")
         session.updateComparisonOpacity(0.74)
         session.completeTemplateWorkbench()
+        session.selectHostPlant("chinese-elm")
+        session.toggleHostPlantExclusion("plane-tree")
+        session.toggleHostPlantExclusion("ginkgo")
+        session.completeTemplateWorkbench()
         state.saveActiveSession(session)
 
         let restored = AppState(defaults: defaults).activeSession(for: quest.id)
@@ -281,6 +299,11 @@ struct PlantQuestTests {
         #expect(restored?.comparisonOpacity == 0.74)
         #expect(restored?.isTemplateWorkbenchCompleted == true)
         #expect(restored?.investigationMode == .augmentedReality)
+        #expect(restored?.selectedHostPlantID == "chinese-elm")
+        #expect(
+            restored?.excludedHostPlantIDs
+                == Set(["plane-tree", "ginkgo"])
+        )
 
         state.clearActiveSession(for: quest.id)
         #expect(state.activeSession(for: quest.id) == nil)
@@ -301,6 +324,31 @@ struct PlantQuestTests {
         session.toggleComparisonReview("light-direction")
         #expect(!session.isTemplateWorkbenchCompleted)
         #expect(session.reviewedComparisonKeys == ["same-species", "light-direction"])
+    }
+
+    @Test func hostIdentificationRequiresOneHostAndEveryAlternativeExcluded() {
+        var session = QuestSession(questID: quest.id)
+        let candidates = quest.hostCandidateIDs
+
+        session.selectHostPlant("chinese-elm")
+        #expect(!session.isHostIdentificationReady(candidateIDs: candidates))
+
+        session.toggleHostPlantExclusion("plane-tree")
+        #expect(!session.isHostIdentificationReady(candidateIDs: candidates))
+
+        session.toggleHostPlantExclusion("ginkgo")
+        #expect(session.isHostIdentificationReady(candidateIDs: candidates))
+
+        session.completeTemplateWorkbench()
+        #expect(session.isTemplateWorkbenchCompleted)
+
+        session.toggleHostPlantExclusion("ginkgo")
+        #expect(!session.isHostIdentificationReady(candidateIDs: candidates))
+        #expect(!session.isTemplateWorkbenchCompleted)
+
+        session.selectHostPlant("ginkgo")
+        #expect(!session.isHostPlantExcluded("ginkgo"))
+        #expect(session.selectedHostPlantID == "ginkgo")
     }
 
     @Test func spatialConclusionIsAResumableQuestStage() {

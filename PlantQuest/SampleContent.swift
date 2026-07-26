@@ -82,6 +82,8 @@ enum SampleContent {
             ConclusionEvidence(text: "周围环境较湿润", isSupporting: true),
             ConclusionEvidence(text: "未发现明显虫粪", isSupporting: false)
         ],
+        hostCandidateIDs: ["chinese-elm", "plane-tree", "ginkgo"],
+        recommendedHostPlantID: "chinese-elm",
         plantIDs: ["chinese-elm", "plane-tree"],
         completionAchievementID: "leaf-detective"
     )
@@ -167,6 +169,8 @@ enum SampleContent {
             ConclusionEvidence(text: "遮阴对照植株仍未萌芽", isSupporting: true),
             ConclusionEvidence(text: "未发现持续浇水痕迹", isSupporting: false)
         ],
+        hostCandidateIDs: [],
+        recommendedHostPlantID: nil,
         plantIDs: ["ginkgo", "magnolia"],
         completionAchievementID: "season-keeper"
     )
@@ -252,6 +256,8 @@ enum SampleContent {
             ConclusionEvidence(text: "两片叶的质感与厚度不同", isSupporting: true),
             ConclusionEvidence(text: "仅凭绿色和轮廓无法判断同种", isSupporting: false)
         ],
+        hostCandidateIDs: [],
+        recommendedHostPlantID: nil,
         plantIDs: ["camphor", "osmanthus", "privet", "loquat"],
         completionAchievementID: "detail-finder"
     )

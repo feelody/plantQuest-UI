@@ -521,7 +521,27 @@ struct QuestFlowView: View {
     private var templateWorkbench: some View {
         switch quest.template {
         case .identityAndDamage:
-            EmptyView()
+            HostPlantIdentificationWorkbench(
+                plants: quest.hostCandidateIDs.compactMap { plantID in
+                    SampleContent.plants.first { $0.id == plantID }
+                },
+                selectedPlantID: session.selectedHostPlantID,
+                excludedPlantIDs: session.excludedHostPlantIDs ?? [],
+                recommendedPlantID: quest.recommendedHostPlantID,
+                isCompleted: session.isTemplateWorkbenchCompleted,
+                onSelect: { plantID in
+                    session.selectHostPlant(plantID)
+                },
+                onToggleExclusion: { plantID in
+                    session.toggleHostPlantExclusion(plantID)
+                },
+                onComplete: {
+                    guard session.isHostIdentificationReady(
+                        candidateIDs: quest.hostCandidateIDs
+                    ) else { return }
+                    session.completeTemplateWorkbench()
+                }
+            )
         case .seasonalRevisit:
             SeasonalRevisitWorkbench(
                 currentPhotoPath: currentComparisonPhotoPath,
@@ -560,7 +580,7 @@ struct QuestFlowView: View {
     }
 
     private var isEvidenceReviewReady: Bool {
-        quest.template == .identityAndDamage || session.isTemplateWorkbenchCompleted
+        session.isTemplateWorkbenchCompleted
     }
 
     private var evidenceReviewActionTitle: String {
@@ -569,7 +589,7 @@ struct QuestFlowView: View {
         }
         switch quest.template {
         case .identityAndDamage:
-            return "开始推理"
+            return "先完成受害植物判断"
         case .seasonalRevisit:
             return "先完成季节叠层"
         case .lookalikeComparison:
@@ -703,6 +723,14 @@ struct QuestFlowView: View {
                         Text(conclusionTitle)
                             .font(.title2.bold())
                             .foregroundStyle(.white)
+                        if let selectedHostPlant {
+                            Label(
+                                "受害植物：\(selectedHostPlant.name)",
+                                systemImage: "leaf.fill"
+                            )
+                            .font(.caption.bold())
+                            .foregroundStyle(.white.opacity(0.78))
+                        }
                         Text(
                             session.selectedSuspectID == quest.recommendedSuspectID
                                 ? "判断可信度：\(quest.confidence)"
@@ -805,6 +833,11 @@ struct QuestFlowView: View {
 
     private var selectedSuspect: Suspect? {
         quest.suspects.first(where: { $0.id == session.selectedSuspectID })
+    }
+
+    private var selectedHostPlant: PlantProfile? {
+        guard let plantID = session.selectedHostPlantID else { return nil }
+        return SampleContent.plants.first { $0.id == plantID }
     }
 
     private var reasoningColumns: [GridItem] {

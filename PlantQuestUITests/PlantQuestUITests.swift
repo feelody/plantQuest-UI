@@ -29,6 +29,13 @@ final class PlantQuestUITests: XCTestCase {
             tap("收集这条证据", in: app)
         }
 
+        tap("确认榆树为宿主", in: app)
+        for label in ["排除悬铃木", "排除银杏"] {
+            let candidateAction = app.buttons[label]
+            scrollHorizontallyUntilHittable(candidateAction, in: app)
+            candidateAction.tap()
+        }
+        tap("确认身份判断", in: app)
         tap("开始推理", in: app)
 
         let slugSuspect = app.buttons.matching(
@@ -133,6 +140,20 @@ final class PlantQuestUITests: XCTestCase {
         var remainingAttempts = attempts
         while !element.isHittable && remainingAttempts > 0 {
             app.swipeUp()
+            remainingAttempts -= 1
+        }
+        XCTAssertTrue(element.waitForExistence(timeout: 2))
+        XCTAssertTrue(element.isHittable)
+    }
+
+    private func scrollHorizontallyUntilHittable(
+        _ element: XCUIElement,
+        in app: XCUIApplication,
+        attempts: Int = 4
+    ) {
+        var remainingAttempts = attempts
+        while !element.isHittable && remainingAttempts > 0 {
+            app.swipeLeft()
             remainingAttempts -= 1
         }
         XCTAssertTrue(element.waitForExistence(timeout: 2))
