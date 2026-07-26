@@ -121,19 +121,31 @@ final class AppState: ObservableObject {
     ) {
         acceptedQuestIDs.insert(questID)
         let isNewCompletion = completedQuestIDs.insert(questID).inserted
+        var experienceAward = 0
         if isNewCompletion {
             collectedEvidenceCount += evidenceCount
+            experienceAward += evidenceCount * 20 + 120
             if let quest = SampleContent.quest(id: questID) {
+                let newlyDiscoveredPlantCount = Set(quest.plantIDs)
+                    .subtracting(discoveredPlantIDs)
+                    .count
                 discoveredPlantIDs.formUnion(quest.plantIDs)
                 discoveredPlantCount = max(discoveredPlantCount, discoveredPlantIDs.count)
+                experienceAward += newlyDiscoveredPlantCount * 30
                 if quest.template == .seasonalRevisit {
                     seasonalRevisitCount += 1
+                    experienceAward += 60
                 }
             }
         }
         evidencePhotoPaths.merge(photoPaths) { _, new in new }
-        if let session {
-            completedSessions[questID] = session
+        if var archivedSession = session {
+            if archivedSession.awardedExperience == nil {
+                archivedSession.awardedExperience = isNewCompletion
+                    ? experienceAward
+                    : completedSessions[questID]?.awardedExperience
+            }
+            completedSessions[questID] = archivedSession
         }
         activeSessions.removeValue(forKey: questID)
         persist()

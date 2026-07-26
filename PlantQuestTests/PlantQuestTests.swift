@@ -93,6 +93,10 @@ struct PlantQuestTests {
             ) == .supports
         )
         #expect(restoredState.completedSession(for: quest.id)?.completedAt != nil)
+        #expect(
+            restoredState.completedSession(for: quest.id)?.awardedExperience
+                == 260
+        )
         #expect(restoredState.activeSession(for: quest.id) == nil)
     }
 

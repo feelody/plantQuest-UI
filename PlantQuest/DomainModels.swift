@@ -123,6 +123,7 @@ struct QuestSession: Equatable, Codable {
     var excludedHostPlantIDs: Set<String>?
     var startedAt: Date?
     var completedAt: Date?
+    var awardedExperience: Int?
 
     mutating func begin() {
         startedAt = startedAt ?? .now
