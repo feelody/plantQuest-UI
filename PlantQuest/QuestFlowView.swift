@@ -26,6 +26,7 @@ struct QuestFlowView: View {
     @State private var arRecoveryToken = 0
     @State private var arGuidance = "缓慢移动镜头，轻点植物附近的地面。"
     @State private var arTrackingIssue: ARTrackingIssue?
+    @State private var arClueGuidance: ARClueGuidanceState = .finding
     @State private var captureRequestToken = 0
     @State private var isCapturing = false
     @State private var showCameraDenied = false
@@ -347,6 +348,7 @@ struct QuestFlowView: View {
                     isAreaLocked: $isARAreaLocked,
                     guidance: $arGuidance,
                     trackingIssue: $arTrackingIssue,
+                    clueGuidance: $arClueGuidance,
                     resetToken: arResetToken,
                     recoveryToken: arRecoveryToken,
                     captureRequestToken: captureRequestToken,
@@ -438,6 +440,10 @@ struct QuestFlowView: View {
                             .font(.subheadline)
                             .multilineTextAlignment(.center)
                             .foregroundStyle(PQColor.mutedInk)
+                    }
+
+                    if investigationMode == .augmentedReality, isARAreaLocked {
+                        ARClueGuidancePill(state: arClueGuidance)
                     }
 
                     Button {
@@ -961,6 +967,7 @@ struct QuestFlowView: View {
 
     private func beginInvestigation(_ mode: InvestigationMode) {
         investigationMode = mode
+        arClueGuidance = .finding
         session.enterInvestigation(mode: mode)
     }
 
@@ -1363,6 +1370,44 @@ private struct InvestigationCameraBackdrop: View {
             Color.black.opacity(0.08)
         }
         .accessibilityHidden(true)
+    }
+}
+
+private struct ARClueGuidancePill: View {
+    let state: ARClueGuidanceState
+
+    var body: some View {
+        Label(state.title, systemImage: state.symbol)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(foregroundColor)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(minHeight: 44)
+            .background(backgroundColor, in: Capsule())
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("空间线索提示：\(state.title)")
+    }
+
+    private var foregroundColor: Color {
+        switch state {
+        case .ready:
+            PQColor.forest
+        case .finding, .turnTowardClue:
+            PQColor.ink
+        case .moveCloser, .stepBack:
+            PQColor.terracotta
+        }
+    }
+
+    private var backgroundColor: Color {
+        switch state {
+        case .ready:
+            PQColor.sprout.opacity(0.22)
+        case .finding, .turnTowardClue:
+            PQColor.sunlight.opacity(0.24)
+        case .moveCloser, .stepBack:
+            PQColor.terracotta.opacity(0.12)
+        }
     }
 }
 

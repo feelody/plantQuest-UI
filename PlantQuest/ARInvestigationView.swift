@@ -2,6 +2,60 @@ import ARKit
 import RealityKit
 import SwiftUI
 
+enum ARClueGuidanceState: String, CaseIterable, Equatable {
+    case finding
+    case turnTowardClue
+    case moveCloser
+    case stepBack
+    case ready
+
+    var title: String {
+        switch self {
+        case .finding:
+            "正在寻找当前线索"
+        case .turnTowardClue:
+            "沿光点方向转动镜头"
+        case .moveCloser:
+            "再靠近一点观察"
+        case .stepBack:
+            "稍微退后，让画面更清楚"
+        case .ready:
+            "距离合适，保持稳定"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .finding:
+            "location.magnifyingglass"
+        case .turnTowardClue:
+            "arrow.triangle.turn.up.right.circle.fill"
+        case .moveCloser:
+            "arrow.up.left.and.arrow.down.right.circle.fill"
+        case .stepBack:
+            "arrow.down.right.and.arrow.up.left.circle.fill"
+        case .ready:
+            "checkmark.circle.fill"
+        }
+    }
+
+    static func evaluate(distance: Float, alignment: Float) -> Self {
+        guard distance.isFinite, alignment.isFinite, distance >= 0 else {
+            return .finding
+        }
+        if alignment < 0.72 {
+            return .turnTowardClue
+        }
+        if distance > 1.15 {
+            return .moveCloser
+        }
+        if distance < 0.20 {
+            return .stepBack
+        }
+        return .ready
+    }
+}
+
 enum ARTrackingIssue: String, CaseIterable, Equatable {
     case lowLight
     case excessiveMotion
@@ -54,6 +108,7 @@ struct ARInvestigationView: UIViewRepresentable {
     @Binding var isAreaLocked: Bool
     @Binding var guidance: String
     @Binding var trackingIssue: ARTrackingIssue?
+    @Binding var clueGuidance: ARClueGuidanceState
     let resetToken: Int
     let recoveryToken: Int
     let captureRequestToken: Int
@@ -126,12 +181,18 @@ struct ARInvestigationView: UIViewRepresentable {
         var appliedRecoveryToken: Int
         var appliedCaptureToken: Int
         private var lastLightCheck = Date.distantPast
+        private var lastClueGuidanceCheck = Date.distantPast
+        private var appliedActiveEvidenceIndex = -1
+        private var latestClueGuidance: ARClueGuidanceState
+        private var pendingClueGuidance: ARClueGuidanceState?
+        private var pendingClueGuidanceSampleCount = 0
 
         init(parent: ARInvestigationView) {
             self.parent = parent
             appliedResetToken = parent.resetToken
             appliedRecoveryToken = parent.recoveryToken
             appliedCaptureToken = parent.captureRequestToken
+            latestClueGuidance = parent.clueGuidance
         }
 
         @objc func handleTap(_ gesture: UITapGestureRecognizer) {
@@ -159,6 +220,7 @@ struct ARInvestigationView: UIViewRepresentable {
                 self.parent.isAreaLocked = true
                 self.parent.guidance = "调查区域已锁定。现在按提示寻找证据。"
                 self.parent.trackingIssue = nil
+                self.parent.clueGuidance = .finding
             }
         }
 
@@ -184,6 +246,7 @@ struct ARInvestigationView: UIViewRepresentable {
             DispatchQueue.main.async {
                 self.parent.isAreaLocked = false
                 self.parent.trackingIssue = nil
+                self.parent.clueGuidance = .finding
                 self.parent.guidance = "缓慢移动镜头，轻点植物附近的地面。"
             }
         }
@@ -226,6 +289,11 @@ struct ARInvestigationView: UIViewRepresentable {
         }
 
         func session(_ session: ARSession, didUpdate frame: ARFrame) {
+            if Date().timeIntervalSince(lastClueGuidanceCheck) > 0.18 {
+                lastClueGuidanceCheck = .now
+                updateClueGuidance(using: frame)
+            }
+
             guard Date().timeIntervalSince(lastLightCheck) > 1 else { return }
             lastLightCheck = .now
             guard case .normal = frame.camera.trackingState else { return }
@@ -342,6 +410,16 @@ struct ARInvestigationView: UIViewRepresentable {
         func updateActiveClue(index: Int) {
             guard let arView else { return }
 
+            if appliedActiveEvidenceIndex != index {
+                appliedActiveEvidenceIndex = index
+                latestClueGuidance = .finding
+                pendingClueGuidance = nil
+                pendingClueGuidanceSampleCount = 0
+                DispatchQueue.main.async {
+                    self.parent.clueGuidance = .finding
+                }
+            }
+
             for clueIndex in 0..<4 {
                 let isActive = clueIndex == index
                 let color = isActive
@@ -361,6 +439,70 @@ struct ARInvestigationView: UIViewRepresentable {
                 ) as? ModelEntity {
                     stem.model?.materials = [material]
                 }
+            }
+        }
+
+        private func updateClueGuidance(using frame: ARFrame) {
+            guard
+                parent.isAreaLocked,
+                let arView,
+                let clue = arView.scene.findEntity(
+                    named: "plantquest-clue-\(parent.activeEvidenceIndex)"
+                )
+            else {
+                updateClueGuidanceState(.finding)
+                return
+            }
+
+            let cameraTransform = frame.camera.transform
+            let cameraPosition = SIMD3<Float>(
+                cameraTransform.columns.3.x,
+                cameraTransform.columns.3.y,
+                cameraTransform.columns.3.z
+            )
+            let cameraForward = SIMD3<Float>(
+                -cameraTransform.columns.2.x,
+                -cameraTransform.columns.2.y,
+                -cameraTransform.columns.2.z
+            )
+            let cluePosition = clue.position(relativeTo: nil)
+            let offset = cluePosition - cameraPosition
+            let distance = simd_length(offset)
+            guard distance > 0.001 else {
+                updateClueGuidanceState(.stepBack)
+                return
+            }
+
+            let direction = offset / distance
+            let alignment = simd_dot(cameraForward, direction)
+            updateClueGuidanceState(
+                ARClueGuidanceState.evaluate(
+                    distance: distance,
+                    alignment: alignment
+                )
+            )
+        }
+
+        private func updateClueGuidanceState(_ state: ARClueGuidanceState) {
+            guard latestClueGuidance != state else {
+                pendingClueGuidance = nil
+                pendingClueGuidanceSampleCount = 0
+                return
+            }
+
+            if pendingClueGuidance == state {
+                pendingClueGuidanceSampleCount += 1
+            } else {
+                pendingClueGuidance = state
+                pendingClueGuidanceSampleCount = 1
+            }
+
+            guard pendingClueGuidanceSampleCount >= 2 else { return }
+            latestClueGuidance = state
+            pendingClueGuidance = nil
+            pendingClueGuidanceSampleCount = 0
+            DispatchQueue.main.async {
+                self.parent.clueGuidance = state
             }
         }
     }

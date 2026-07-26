@@ -429,6 +429,43 @@ struct PlantQuestTests {
         }
     }
 
+    @Test func ARClueGuidanceRespondsToDirectionAndDistance() {
+        #expect(
+            ARClueGuidanceState.evaluate(
+                distance: .nan,
+                alignment: 1
+            ) == .finding
+        )
+        #expect(
+            ARClueGuidanceState.evaluate(
+                distance: 0.7,
+                alignment: 0.4
+            ) == .turnTowardClue
+        )
+        #expect(
+            ARClueGuidanceState.evaluate(
+                distance: 1.3,
+                alignment: 0.95
+            ) == .moveCloser
+        )
+        #expect(
+            ARClueGuidanceState.evaluate(
+                distance: 0.12,
+                alignment: 0.95
+            ) == .stepBack
+        )
+        #expect(
+            ARClueGuidanceState.evaluate(
+                distance: 0.62,
+                alignment: 0.95
+            ) == .ready
+        )
+        #expect(
+            Set(ARClueGuidanceState.allCases.map(\.title)).count
+                == ARClueGuidanceState.allCases.count
+        )
+    }
+
     @Test func photoQualityAnalysisFlagsExposureAndAcceptsDetailedImages() {
         let dark = solidImage(color: .black)
         let bright = solidImage(color: .white)
