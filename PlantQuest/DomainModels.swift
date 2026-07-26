@@ -48,6 +48,18 @@ enum SuspectDisposition: String, Codable, CaseIterable, Hashable {
     case needsMoreEvidence
 }
 
+enum SeasonalChangeFinding: String, Codable, CaseIterable, Hashable {
+    case budScalesOpening
+    case directionalGrowth
+    case noClearChange
+}
+
+enum TraitComparisonFinding: String, Codable, CaseIterable, Hashable {
+    case clearlyDifferent
+    case appearsSimilar
+    case needsMoreObservation
+}
+
 struct EvidenceInference: Hashable, Codable {
     let evidenceID: String
     let suspectID: String
@@ -124,6 +136,8 @@ struct QuestSession: Equatable, Codable {
     var startedAt: Date?
     var completedAt: Date?
     var awardedExperience: Int?
+    var seasonalChangeFinding: SeasonalChangeFinding?
+    var traitComparisonFindings: [String: TraitComparisonFinding]?
 
     mutating func begin() {
         startedAt = startedAt ?? .now
@@ -204,6 +218,22 @@ struct QuestSession: Equatable, Codable {
 
     mutating func updateComparisonOpacity(_ opacity: Double) {
         comparisonOpacity = min(max(opacity, 0.15), 0.90)
+        isTemplateWorkbenchCompleted = false
+    }
+
+    mutating func selectSeasonalChange(_ finding: SeasonalChangeFinding) {
+        seasonalChangeFinding = finding
+        isTemplateWorkbenchCompleted = false
+    }
+
+    mutating func recordTraitComparison(
+        _ finding: TraitComparisonFinding,
+        for evidenceID: String
+    ) {
+        var findings = traitComparisonFindings ?? [:]
+        findings[evidenceID] = finding
+        traitComparisonFindings = findings
+        reviewedComparisonKeys.insert(evidenceID)
         isTemplateWorkbenchCompleted = false
     }
 

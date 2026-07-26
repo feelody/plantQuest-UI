@@ -489,6 +489,9 @@ struct PlantQuestTests {
         session.updateComparisonOpacity(0)
         #expect(session.comparisonOpacity == 0.15)
 
+        session.selectSeasonalChange(.budScalesOpening)
+        #expect(session.seasonalChangeFinding == .budScalesOpening)
+
         session.toggleComparisonReview("same-species")
         session.completeTemplateWorkbench()
         #expect(session.isTemplateWorkbenchCompleted)
@@ -496,6 +499,33 @@ struct PlantQuestTests {
         session.toggleComparisonReview("light-direction")
         #expect(!session.isTemplateWorkbenchCompleted)
         #expect(session.reviewedComparisonKeys == ["same-species", "light-direction"])
+    }
+
+    @Test func traitComparisonFindingsPersistAsInvestigationState() {
+        var session = QuestSession(questID: SampleContent.lookalikeQuest.id)
+
+        session.recordTraitComparison(
+            .clearlyDifferent,
+            for: "leaf-arrangement"
+        )
+        session.completeTemplateWorkbench()
+
+        #expect(
+            session.traitComparisonFindings?["leaf-arrangement"]
+                == .clearlyDifferent
+        )
+        #expect(session.reviewedComparisonKeys.contains("leaf-arrangement"))
+        #expect(session.isTemplateWorkbenchCompleted)
+
+        session.recordTraitComparison(
+            .needsMoreObservation,
+            for: "leaf-arrangement"
+        )
+        #expect(!session.isTemplateWorkbenchCompleted)
+        #expect(
+            session.traitComparisonFindings?["leaf-arrangement"]
+                == .needsMoreObservation
+        )
     }
 
     @Test func hostIdentificationRequiresOneHostAndEveryAlternativeExcluded() {
