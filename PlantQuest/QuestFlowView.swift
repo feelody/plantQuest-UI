@@ -39,32 +39,6 @@ enum InvestigationLifecyclePolicy {
     }
 }
 
-private extension InvestigationMode {
-    var shortTitle: String {
-        switch self {
-        case .demo: "预置"
-        case .camera: "镜头"
-        case .augmentedReality: "AR"
-        }
-    }
-
-    var menuTitle: String {
-        switch self {
-        case .demo: "预置现场"
-        case .camera: "镜头观察"
-        case .augmentedReality: "AR 现场"
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .demo: "play.rectangle.fill"
-        case .camera: "camera.fill"
-        case .augmentedReality: "arkit"
-        }
-    }
-}
-
 struct QuestFlowView: View {
     let quest: Quest
     let onQuestCompleted: (QuestSession) -> Void
@@ -508,12 +482,8 @@ struct QuestFlowView: View {
                 InvestigationTopBar(
                     current: session.evidenceIndex,
                     total: quest.evidence.count,
-                    mode: investigationMode,
-                    supportsAR: ARInvestigationView.isSupported,
-                    isModeSelectionEnabled: !isCapturing
-                        && pendingEvidenceCollection == nil,
+                    isLiveAR: investigationMode == .augmentedReality,
                     onBack: returnToPreviousStage,
-                    onSelectMode: switchInvestigationMode,
                     onReset: {
                         arTrackingIssue = nil
                         arResetToken += 1
@@ -1180,21 +1150,6 @@ struct QuestFlowView: View {
             arResetToken += 1
         }
         session.enterInvestigation(mode: mode)
-    }
-
-    private func switchInvestigationMode(_ mode: InvestigationMode) {
-        guard
-            session.stage == .investigating,
-            !isCapturing,
-            pendingEvidenceCollection == nil,
-            mode != investigationMode
-        else { return }
-
-        if mode == .demo {
-            beginInvestigation(.demo)
-        } else {
-            prepareCameraEntry(mode)
-        }
     }
 
     private func returnToPreviousStage() {
@@ -2211,11 +2166,8 @@ private struct InvestigationTopBar: View {
 
     let current: Int
     let total: Int
-    let mode: InvestigationMode
-    let supportsAR: Bool
-    let isModeSelectionEnabled: Bool
+    let isLiveAR: Bool
     let onBack: () -> Void
-    let onSelectMode: (InvestigationMode) -> Void
     let onReset: () -> Void
     let onClose: () -> Void
 
@@ -2246,45 +2198,21 @@ private struct InvestigationTopBar: View {
                 Spacer()
 
                 HStack(spacing: 8) {
-                    Menu {
-                        investigationModeButton(.demo)
-                        investigationModeButton(.camera)
-                        if supportsAR {
-                            investigationModeButton(.augmentedReality)
+                    if isLiveAR {
+                        Button(action: onReset) {
+                            Image(systemName: "arrow.clockwise")
+                                .frame(width: 44, height: 44)
+                                .background {
+                                    if reduceTransparency {
+                                        Circle().fill(PQColor.ink.opacity(0.78))
+                                    } else {
+                                        Circle().fill(.ultraThinMaterial)
+                                    }
+                                }
                         }
-
-                        if mode == .augmentedReality {
-                            Divider()
-                            Button(action: onReset) {
-                                Label("重新定位调查区域", systemImage: "arrow.clockwise")
-                            }
-                        }
-                    } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: mode.symbol)
-                            Text(mode.shortTitle)
-                            Image(systemName: "chevron.down")
-                                .font(.caption2.bold())
-                        }
-                        .font(.caption.bold())
-                        .foregroundStyle(mode == .demo ? PQColor.ink : Color.white)
-                        .padding(.horizontal, 11)
-                        .frame(minHeight: 44)
-                        .background {
-                            if mode == .demo {
-                                Capsule().fill(PQColor.sunlight)
-                            } else if reduceTransparency {
-                                Capsule().fill(PQColor.ink.opacity(0.78))
-                            } else {
-                                Capsule().fill(.ultraThinMaterial)
-                            }
-                        }
+                        .foregroundStyle(.white)
+                        .accessibilityLabel("重新定位调查区域")
                     }
-                    .buttonStyle(.plain)
-                    .disabled(!isModeSelectionEnabled)
-                    .opacity(isModeSelectionEnabled ? 1 : 0.54)
-                    .accessibilityLabel("切换调查模式，当前\(mode.menuTitle)")
-                    .accessibilityHint("可选择预置现场、镜头观察或 AR 现场")
 
                     Button(action: onClose) {
                         Image(systemName: "xmark")
@@ -2304,19 +2232,6 @@ private struct InvestigationTopBar: View {
         }
         .padding(.horizontal, PQSpacing.md)
         .padding(.top, 54)
-    }
-
-    @ViewBuilder
-    private func investigationModeButton(_ targetMode: InvestigationMode) -> some View {
-        Button {
-            onSelectMode(targetMode)
-        } label: {
-            Label(
-                targetMode.menuTitle,
-                systemImage: mode == targetMode ? "checkmark.circle.fill" : targetMode.symbol
-            )
-        }
-        .disabled(mode == targetMode)
     }
 }
 
