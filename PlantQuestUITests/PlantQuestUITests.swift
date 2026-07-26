@@ -11,6 +11,7 @@ final class PlantQuestUITests: XCTestCase {
         app.launch()
 
         tap("开始调查", in: app)
+        tap("查看案件档案", in: app)
         tap("前往现场", in: app)
 
         let liveAR = app.buttons["进入现场 AR"]
@@ -21,6 +22,16 @@ final class PlantQuestUITests: XCTestCase {
         } else {
             tap("使用预置现场", in: app)
         }
+
+        XCTAssertTrue(
+            app.buttons["切换调查模式，当前预置现场"]
+                .waitForExistence(timeout: 2)
+        )
+
+        tap("离开调查", in: app)
+        XCTAssertTrue(app.staticTexts["先把现场记录收好"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["保存并离开"].exists)
+        tap("继续调查", in: app)
 
         tap("收集这条证据", in: app)
         tap("吻合并收集", in: app)

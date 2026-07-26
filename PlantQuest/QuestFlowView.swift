@@ -39,6 +39,32 @@ enum InvestigationLifecyclePolicy {
     }
 }
 
+private extension InvestigationMode {
+    var shortTitle: String {
+        switch self {
+        case .demo: "预置"
+        case .camera: "镜头"
+        case .augmentedReality: "AR"
+        }
+    }
+
+    var menuTitle: String {
+        switch self {
+        case .demo: "预置现场"
+        case .camera: "镜头观察"
+        case .augmentedReality: "AR 现场"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .demo: "play.rectangle.fill"
+        case .camera: "camera.fill"
+        case .augmentedReality: "arkit"
+        }
+    }
+}
+
 struct QuestFlowView: View {
     let quest: Quest
     let onQuestCompleted: (QuestSession) -> Void
@@ -97,14 +123,26 @@ struct QuestFlowView: View {
             PQMotion.respectingReduceMotion(reduceMotion, preferred: PQMotion.page),
             value: session.stage
         )
-        .confirmationDialog("暂时离开调查？", isPresented: $showExitConfirmation) {
-            Button("保存进度并离开") {
-                appState.saveActiveSession(session)
-                dismiss()
-            }
-            Button("继续调查", role: .cancel) {}
-        } message: {
-            Text("你的证据会保留在本机。")
+        .sheet(isPresented: $showExitConfirmation) {
+            InvestigationExitSheet(
+                quest: quest,
+                session: session,
+                onSaveAndExit: {
+                    appState.saveActiveSession(session)
+                    showExitConfirmation = false
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(180))
+                        dismiss()
+                    }
+                },
+                onContinue: {
+                    showExitConfirmation = false
+                }
+            )
+            .presentationDetents([.medium])
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(32)
+            .presentationBackground(PQColor.fieldPaper)
         }
         .sheet(
             isPresented: Binding(
@@ -470,8 +508,12 @@ struct QuestFlowView: View {
                 InvestigationTopBar(
                     current: session.evidenceIndex,
                     total: quest.evidence.count,
-                    isLiveAR: investigationMode == .augmentedReality,
+                    mode: investigationMode,
+                    supportsAR: ARInvestigationView.isSupported,
+                    isModeSelectionEnabled: !isCapturing
+                        && pendingEvidenceCollection == nil,
                     onBack: returnToPreviousStage,
+                    onSelectMode: switchInvestigationMode,
                     onReset: {
                         arTrackingIssue = nil
                         arResetToken += 1
@@ -1129,9 +1171,30 @@ struct QuestFlowView: View {
     }
 
     private func beginInvestigation(_ mode: InvestigationMode) {
+        let modeChanged = investigationMode != mode
         investigationMode = mode
         arClueGuidance = .finding
+        arTrackingIssue = nil
+        if modeChanged {
+            isARAreaLocked = false
+            arResetToken += 1
+        }
         session.enterInvestigation(mode: mode)
+    }
+
+    private func switchInvestigationMode(_ mode: InvestigationMode) {
+        guard
+            session.stage == .investigating,
+            !isCapturing,
+            pendingEvidenceCollection == nil,
+            mode != investigationMode
+        else { return }
+
+        if mode == .demo {
+            beginInvestigation(.demo)
+        } else {
+            prepareCameraEntry(mode)
+        }
     }
 
     private func returnToPreviousStage() {
@@ -1290,6 +1353,128 @@ struct QuestFlowView: View {
             photoPath: pendingEvidenceCollection.photoPath,
             totalEvidence: quest.evidence.count
         )
+    }
+}
+
+private struct InvestigationExitSheet: View {
+    let quest: Quest
+    let session: QuestSession
+    let onSaveAndExit: () -> Void
+    let onContinue: () -> Void
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private var collectedCount: Int {
+        session.collectedEvidenceIDs.count
+    }
+
+    private var progress: Double {
+        Double(collectedCount) / Double(max(quest.evidence.count, 1))
+    }
+
+    private var resumeText: String {
+        switch session.stage {
+        case .briefing:
+            return "返回后继续查看案件档案。"
+        case .locating:
+            return "返回后继续选择现场和调查方式。"
+        case .investigating:
+            guard session.evidenceIndex < quest.evidence.count else {
+                return "返回后继续整理现场证据。"
+            }
+            return "返回后继续观察「\(quest.evidence[session.evidenceIndex].title)」。"
+        case .reviewingEvidence:
+            return "返回后继续复核证据和对照记录。"
+        case .reasoning:
+            return "返回后继续整理证据链，已经做过的判断不会丢失。"
+        case .spatialConclusion:
+            return "返回后继续生成空间证据链。"
+        case .conclusion:
+            return "返回后继续归档调查结论。"
+        case .completed:
+            return "案件已经归档到探植手账。"
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            if reduceTransparency {
+                PQColor.fieldPaper
+            } else {
+                Image("PaperTexture")
+                    .resizable(resizingMode: .tile)
+                    .overlay(PQColor.fieldPaper.opacity(0.16))
+            }
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    HStack(alignment: .top, spacing: 14) {
+                        Image(systemName: "archivebox.fill")
+                            .font(.title2)
+                            .foregroundStyle(.white)
+                            .frame(width: 54, height: 54)
+                            .background(
+                                PQColor.forestSolid,
+                                in: RoundedRectangle(cornerRadius: 17)
+                            )
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(quest.caseNumber)
+                                .font(.caption.bold().monospacedDigit())
+                                .foregroundStyle(PQColor.terracotta)
+                            Text("先把现场记录收好")
+                                .font(.system(.title2, design: .serif, weight: .bold))
+                                .foregroundStyle(PQColor.ink)
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text("调查进度")
+                                .font(.subheadline.weight(.semibold))
+                            Spacer()
+                            Text("\(collectedCount) / \(quest.evidence.count) 条证据")
+                                .font(.caption.bold().monospacedDigit())
+                                .foregroundStyle(PQColor.forest)
+                        }
+                        .foregroundStyle(PQColor.ink)
+
+                        ProgressView(value: progress)
+                            .tint(PQColor.terracotta)
+
+                        Text(resumeText)
+                            .font(.subheadline)
+                            .foregroundStyle(PQColor.mutedInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(16)
+                    .background(
+                        PQColor.sprout.opacity(0.12),
+                        in: RoundedRectangle(cornerRadius: 18)
+                    )
+
+                    Button("保存并离开", action: onSaveAndExit)
+                        .buttonStyle(PrimaryActionButtonStyle())
+
+                    Button("继续调查", action: onContinue)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(PQColor.forest)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+
+                    Label(
+                        "照片、证据和推理只保存在这台设备",
+                        systemImage: "lock.fill"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .frame(maxWidth: .infinity)
+                }
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 22)
+                .padding(.vertical, 20)
+            }
+        }
     }
 }
 
@@ -2026,8 +2211,11 @@ private struct InvestigationTopBar: View {
 
     let current: Int
     let total: Int
-    let isLiveAR: Bool
+    let mode: InvestigationMode
+    let supportsAR: Bool
+    let isModeSelectionEnabled: Bool
     let onBack: () -> Void
+    let onSelectMode: (InvestigationMode) -> Void
     let onReset: () -> Void
     let onClose: () -> Void
 
@@ -2058,28 +2246,45 @@ private struct InvestigationTopBar: View {
                 Spacer()
 
                 HStack(spacing: 8) {
-                    if isLiveAR {
-                        Button(action: onReset) {
-                            Image(systemName: "arrow.clockwise")
-                                .frame(width: 44, height: 44)
-                                .background {
-                                    if reduceTransparency {
-                                        Circle().fill(PQColor.ink.opacity(0.78))
-                                    } else {
-                                        Circle().fill(.ultraThinMaterial)
-                                    }
-                                }
+                    Menu {
+                        investigationModeButton(.demo)
+                        investigationModeButton(.camera)
+                        if supportsAR {
+                            investigationModeButton(.augmentedReality)
                         }
-                        .foregroundStyle(.white)
-                        .accessibilityLabel("重新定位调查区域")
-                    } else {
-                        Text("演示")
-                            .font(.caption.bold())
-                            .foregroundStyle(PQColor.ink)
-                            .frame(width: 52, height: 34)
-                            .background(PQColor.sunlight, in: Capsule())
-                            .frame(minWidth: 44, minHeight: 44)
+
+                        if mode == .augmentedReality {
+                            Divider()
+                            Button(action: onReset) {
+                                Label("重新定位调查区域", systemImage: "arrow.clockwise")
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: mode.symbol)
+                            Text(mode.shortTitle)
+                            Image(systemName: "chevron.down")
+                                .font(.caption2.bold())
+                        }
+                        .font(.caption.bold())
+                        .foregroundStyle(mode == .demo ? PQColor.ink : Color.white)
+                        .padding(.horizontal, 11)
+                        .frame(minHeight: 44)
+                        .background {
+                            if mode == .demo {
+                                Capsule().fill(PQColor.sunlight)
+                            } else if reduceTransparency {
+                                Capsule().fill(PQColor.ink.opacity(0.78))
+                            } else {
+                                Capsule().fill(.ultraThinMaterial)
+                            }
+                        }
                     }
+                    .buttonStyle(.plain)
+                    .disabled(!isModeSelectionEnabled)
+                    .opacity(isModeSelectionEnabled ? 1 : 0.54)
+                    .accessibilityLabel("切换调查模式，当前\(mode.menuTitle)")
+                    .accessibilityHint("可选择预置现场、镜头观察或 AR 现场")
 
                     Button(action: onClose) {
                         Image(systemName: "xmark")
@@ -2099,6 +2304,19 @@ private struct InvestigationTopBar: View {
         }
         .padding(.horizontal, PQSpacing.md)
         .padding(.top, 54)
+    }
+
+    @ViewBuilder
+    private func investigationModeButton(_ targetMode: InvestigationMode) -> some View {
+        Button {
+            onSelectMode(targetMode)
+        } label: {
+            Label(
+                targetMode.menuTitle,
+                systemImage: mode == targetMode ? "checkmark.circle.fill" : targetMode.symbol
+            )
+        }
+        .disabled(mode == targetMode)
     }
 }
 

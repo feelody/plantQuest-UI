@@ -5,6 +5,7 @@ struct HomeView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorScheme) private var colorScheme
     @State private var activeQuest: Quest?
+    @State private var pendingQuestStart: Quest?
     @State private var isSettingsPresented = false
     @State private var isMapPresented = false
 
@@ -64,7 +65,6 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 24) {
                         header
                         heroCaseFile
-                        investigationPrinciple
                         explorationMapEntry
                         secondaryCases
                     }
@@ -89,13 +89,32 @@ struct HomeView: View {
             .sheet(isPresented: $isSettingsPresented) {
                 SettingsView()
             }
+            .sheet(item: $pendingQuestStart) { selectedQuest in
+                QuestStartReminderSheet(
+                    quest: selectedQuest,
+                    onContinue: {
+                        pendingQuestStart = nil
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(220))
+                            activeQuest = selectedQuest
+                        }
+                    },
+                    onCancel: {
+                        pendingQuestStart = nil
+                    }
+                )
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(32)
+                .presentationBackground(PQColor.fieldPaper)
+            }
             .sheet(isPresented: $isMapPresented) {
                 CampusMapExplorerView { selectedQuest in
                     appState.accept(selectedQuest.id)
                     isMapPresented = false
                     Task {
                         try? await Task.sleep(for: .milliseconds(320))
-                        activeQuest = selectedQuest
+                        requestQuestStart(selectedQuest)
                     }
                 }
             }
@@ -206,7 +225,7 @@ struct HomeView: View {
                     if !hasAcceptedQuest {
                         appState.accept(quest.id)
                     }
-                    activeQuest = quest
+                    requestQuestStart(quest)
                 } label: {
                     HStack {
                         Text(actionTitle)
@@ -233,30 +252,6 @@ struct HomeView: View {
                 .stroke(PQColor.forest.opacity(0.12), lineWidth: 1)
         }
         .shadow(color: .black.opacity(0.15), radius: 18, y: 10)
-    }
-
-    private var investigationPrinciple: some View {
-        HStack(spacing: 15) {
-            Image(systemName: "eye.fill")
-                .font(.title2)
-                .foregroundStyle(.white)
-                .frame(width: 50, height: 50)
-                .background(PQColor.commissionOrange, in: Circle())
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text("调查局守则")
-                    .font(.caption.weight(.bold))
-                    .tracking(1.4)
-                    .foregroundStyle(PQColor.moss)
-                Text("不要猜。去现场寻找证据。")
-                    .font(.system(.headline, design: .serif, weight: .semibold))
-                    .foregroundStyle(PQColor.ink)
-            }
-
-            Spacer()
-        }
-        .padding(.vertical, 4)
-        .accessibilityElement(children: .combine)
     }
 
     private var explorationMapEntry: some View {
@@ -324,7 +319,7 @@ struct HomeView: View {
         ForEach(Array(SampleContent.allQuests.dropFirst())) { secondaryQuest in
             Button {
                 appState.accept(secondaryQuest.id)
-                activeQuest = secondaryQuest
+                requestQuestStart(secondaryQuest)
             } label: {
                 SecondaryCaseFile(
                     quest: secondaryQuest,
@@ -334,6 +329,116 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
         }
+    }
+
+    private func requestQuestStart(_ selectedQuest: Quest) {
+        if appState.activeSession(for: selectedQuest.id) != nil {
+            activeQuest = selectedQuest
+        } else {
+            pendingQuestStart = selectedQuest
+        }
+    }
+}
+
+private struct QuestStartReminderSheet: View {
+    let quest: Quest
+    let onContinue: () -> Void
+    let onCancel: () -> Void
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        ZStack {
+            if reduceTransparency {
+                PQColor.fieldPaper
+            } else {
+                Image("PaperTexture")
+                    .resizable(resizingMode: .tile)
+                    .overlay(PQColor.fieldPaper.opacity(0.18))
+            }
+
+            VStack(alignment: .leading, spacing: 20) {
+                HStack(alignment: .top, spacing: 14) {
+                    Image(systemName: "leaf.fill")
+                        .font(.title2)
+                        .foregroundStyle(.white)
+                        .frame(width: 52, height: 52)
+                        .background(PQColor.forestSolid, in: RoundedRectangle(cornerRadius: 16))
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(quest.caseNumber)
+                            .font(.caption.bold().monospacedDigit())
+                            .foregroundStyle(PQColor.terracotta)
+                        Text("出发前，先看一眼")
+                            .font(.system(.title2, design: .serif, weight: .bold))
+                            .foregroundStyle(PQColor.ink)
+                    }
+
+                    Spacer()
+
+                    Button(action: onCancel) {
+                        Image(systemName: "xmark")
+                            .font(.subheadline.bold())
+                            .frame(width: 44, height: 44)
+                            .background(PQColor.forest.opacity(0.09), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(PQColor.forest)
+                    .accessibilityLabel("稍后再开始")
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("先别急着下结论")
+                        .font(.headline)
+                        .foregroundStyle(PQColor.ink)
+                    Text("到现场看看叶片、背面和周围环境，再决定哪种解释更合理。")
+                        .font(.body)
+                        .foregroundStyle(PQColor.mutedInk)
+                        .lineSpacing(3)
+                }
+
+                HStack(spacing: 10) {
+                    ReminderFact(symbol: "clock.fill", text: "约 \(quest.duration) 分钟")
+                    ReminderFact(symbol: "location.fill", text: quest.location)
+                    ReminderFact(symbol: "lock.fill", text: "记录留在本机")
+                }
+
+                Button("查看案件档案", action: onContinue)
+                    .buttonStyle(PrimaryActionButtonStyle())
+                    .accessibilityHint("进入\(quest.title)任务说明")
+
+                Button("稍后再去", action: onCancel)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(PQColor.forest)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .frame(maxWidth: 560)
+            .padding(.horizontal, 22)
+            .padding(.vertical, 20)
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
+private struct ReminderFact: View {
+    let symbol: String
+    let text: String
+
+    var body: some View {
+        VStack(spacing: 7) {
+            Image(systemName: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(PQColor.forest)
+            Text(text)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(PQColor.mutedInk)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.78)
+        }
+        .frame(maxWidth: .infinity, minHeight: 68)
+        .padding(.horizontal, 6)
+        .background(PQColor.sprout.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
     }
 }
 
