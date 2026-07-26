@@ -296,7 +296,10 @@ struct QuestFlowView: View {
     }
 
     private var locating: some View {
-        QuestPageContainer(onClose: { showExitConfirmation = true }) {
+        QuestPageContainer(
+            onBack: returnToPreviousStage,
+            onClose: { showExitConfirmation = true }
+        ) {
             VStack(alignment: .leading, spacing: PQSpacing.lg) {
                 VStack(alignment: .leading, spacing: PQSpacing.xs) {
                     SectionEyebrow(text: "前往现场")
@@ -418,6 +421,7 @@ struct QuestFlowView: View {
                     current: session.evidenceIndex,
                     total: quest.evidence.count,
                     isLiveAR: investigationMode == .augmentedReality,
+                    onBack: returnToPreviousStage,
                     onReset: {
                         arTrackingIssue = nil
                         arResetToken += 1
@@ -537,7 +541,10 @@ struct QuestFlowView: View {
     }
 
     private var evidenceReview: some View {
-        QuestPageContainer(onClose: { showExitConfirmation = true }) {
+        QuestPageContainer(
+            onBack: returnToPreviousStage,
+            onClose: { showExitConfirmation = true }
+        ) {
             VStack(alignment: .leading, spacing: PQSpacing.lg) {
                 VStack(alignment: .leading, spacing: PQSpacing.xs) {
                     SectionEyebrow(text: "现场证据袋")
@@ -675,7 +682,10 @@ struct QuestFlowView: View {
     }
 
     private var reasoning: some View {
-        QuestPageContainer(onClose: { showExitConfirmation = true }) {
+        QuestPageContainer(
+            onBack: returnToPreviousStage,
+            onClose: { showExitConfirmation = true }
+        ) {
             VStack(alignment: .leading, spacing: PQSpacing.lg) {
                 VStack(alignment: .leading, spacing: PQSpacing.xs) {
                     SectionEyebrow(text: "建立假设")
@@ -764,6 +774,7 @@ struct QuestFlowView: View {
             conclusion: conclusionTitle,
             usesLiveAR: investigationMode == .augmentedReality
                 && ARInvestigationView.isSupported,
+            onBack: returnToPreviousStage,
             onClose: { showExitConfirmation = true },
             onContinue: {
                 session.finishSpatialConclusion()
@@ -772,7 +783,10 @@ struct QuestFlowView: View {
     }
 
     private var conclusionDossier: some View {
-        QuestPageContainer(onClose: { showExitConfirmation = true }) {
+        QuestPageContainer(
+            onBack: returnToPreviousStage,
+            onClose: { showExitConfirmation = true }
+        ) {
             VStack(alignment: .leading, spacing: PQSpacing.lg) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 30)
@@ -1059,6 +1073,23 @@ struct QuestFlowView: View {
         investigationMode = mode
         arClueGuidance = .finding
         session.enterInvestigation(mode: mode)
+    }
+
+    private func returnToPreviousStage() {
+        let departingStage = session.stage
+        guard session.returnToPreviousStage() else { return }
+
+        isCapturing = false
+        captureError = nil
+        arTrackingIssue = nil
+        arClueGuidance = .finding
+
+        if departingStage == .investigating || session.stage == .investigating {
+            isARAreaLocked = false
+            arResetToken += 1
+        }
+
+        HapticFeedback.selection()
     }
 
     private func reviewCapturedImage(_ image: UIImage, for evidence: Evidence) {
@@ -1443,8 +1474,19 @@ private struct EvidencePhotoThumbnail: View {
 }
 
 private struct QuestPageContainer<Content: View>: View {
+    let onBack: (() -> Void)?
     let onClose: () -> Void
     @ViewBuilder let content: () -> Content
+
+    init(
+        onBack: (() -> Void)? = nil,
+        onClose: @escaping () -> Void,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.onBack = onBack
+        self.onClose = onClose
+        self.content = content
+    }
 
     var body: some View {
         NavigationStack {
@@ -1460,6 +1502,15 @@ private struct QuestPageContainer<Content: View>: View {
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
+                    if let onBack {
+                        Button(action: onBack) {
+                            Label("返回", systemImage: "chevron.left")
+                                .labelStyle(.iconOnly)
+                        }
+                        .accessibilityLabel("返回上一步")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button(action: onClose) {
                         Image(systemName: "xmark")
                     }
@@ -1729,37 +1780,22 @@ private struct InvestigationTopBar: View {
     let current: Int
     let total: Int
     let isLiveAR: Bool
+    let onBack: () -> Void
     let onReset: () -> Void
     let onClose: () -> Void
 
     var body: some View {
-        HStack {
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .frame(width: 44, height: 44)
-                    .background {
-                        if reduceTransparency {
-                            Circle().fill(PQColor.ink.opacity(0.78))
-                        } else {
-                            Circle().fill(.ultraThinMaterial)
-                        }
-                    }
-            }
-            .foregroundStyle(.white)
-            .accessibilityLabel("离开调查")
-
-            Spacer()
+        ZStack {
             VStack(spacing: 6) {
                 Text("现场调查")
                     .font(.caption.bold())
                     .foregroundStyle(.white)
                 ProgressPips(current: current, total: total)
             }
-            Spacer()
 
-            if isLiveAR {
-                Button(action: onReset) {
-                    Image(systemName: "arrow.clockwise")
+            HStack {
+                Button(action: onBack) {
+                    Image(systemName: "chevron.left")
                         .frame(width: 44, height: 44)
                         .background {
                             if reduceTransparency {
@@ -1770,14 +1806,48 @@ private struct InvestigationTopBar: View {
                         }
                 }
                 .foregroundStyle(.white)
-                .accessibilityLabel("重新定位调查区域")
-            } else {
-                Text("演示")
-                    .font(.caption.bold())
-                    .foregroundStyle(PQColor.ink)
-                    .frame(width: 52, height: 34)
-                    .background(PQColor.sunlight, in: Capsule())
-                    .frame(width: 44, height: 44)
+                .accessibilityLabel("返回现场选择")
+
+                Spacer()
+
+                HStack(spacing: 8) {
+                    if isLiveAR {
+                        Button(action: onReset) {
+                            Image(systemName: "arrow.clockwise")
+                                .frame(width: 44, height: 44)
+                                .background {
+                                    if reduceTransparency {
+                                        Circle().fill(PQColor.ink.opacity(0.78))
+                                    } else {
+                                        Circle().fill(.ultraThinMaterial)
+                                    }
+                                }
+                        }
+                        .foregroundStyle(.white)
+                        .accessibilityLabel("重新定位调查区域")
+                    } else {
+                        Text("演示")
+                            .font(.caption.bold())
+                            .foregroundStyle(PQColor.ink)
+                            .frame(width: 52, height: 34)
+                            .background(PQColor.sunlight, in: Capsule())
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+
+                    Button(action: onClose) {
+                        Image(systemName: "xmark")
+                            .frame(width: 44, height: 44)
+                            .background {
+                                if reduceTransparency {
+                                    Circle().fill(PQColor.ink.opacity(0.78))
+                                } else {
+                                    Circle().fill(.ultraThinMaterial)
+                                }
+                            }
+                    }
+                    .foregroundStyle(.white)
+                    .accessibilityLabel("离开调查")
+                }
             }
         }
         .padding(.horizontal, PQSpacing.md)

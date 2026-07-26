@@ -6,6 +6,7 @@ struct SpatialConclusionView: View {
     let evidence: [ConclusionEvidence]
     let conclusion: String
     let usesLiveAR: Bool
+    let onBack: () -> Void
     let onClose: () -> Void
     let onContinue: () -> Void
 
@@ -57,22 +58,7 @@ struct SpatialConclusionView: View {
     }
 
     private var topBar: some View {
-        HStack {
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .frame(width: 44, height: 44)
-                    .background(
-                        reduceTransparency
-                            ? PQColor.forestSolid
-                            : Color.black.opacity(0.34),
-                        in: Circle()
-                    )
-            }
-            .foregroundStyle(.white)
-            .accessibilityLabel("离开结案现场")
-
-            Spacer()
-
+        ZStack {
             VStack(spacing: 3) {
                 Text("现场结案")
                     .font(.headline)
@@ -82,12 +68,35 @@ struct SpatialConclusionView: View {
             }
             .foregroundStyle(.white)
 
-            Spacer()
+            HStack {
+                Button(action: onBack) {
+                    Image(systemName: "chevron.left")
+                        .frame(width: 44, height: 44)
+                        .background(
+                            reduceTransparency
+                                ? PQColor.forestSolid
+                                : Color.black.opacity(0.34),
+                            in: Circle()
+                        )
+                }
+                .foregroundStyle(.white)
+                .accessibilityLabel("返回推理")
 
-            Image(systemName: usesLiveAR ? "arkit" : "play.rectangle.fill")
-                .foregroundStyle(PQColor.sunlight)
-                .frame(width: 44, height: 44)
-                .accessibilityHidden(true)
+                Spacer()
+
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .frame(width: 44, height: 44)
+                        .background(
+                            reduceTransparency
+                                ? PQColor.forestSolid
+                                : Color.black.opacity(0.34),
+                            in: Circle()
+                        )
+                }
+                .foregroundStyle(.white)
+                .accessibilityLabel("离开结案现场")
+            }
         }
         .padding(.horizontal, PQSpacing.md)
         .padding(.top, 54)

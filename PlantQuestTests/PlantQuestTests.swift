@@ -48,6 +48,69 @@ struct PlantQuestTests {
         #expect(session.stage == .conclusion)
     }
 
+    @Test func investigationCanMoveBackwardWithoutLosingEvidenceOrReasoning() {
+        let evidence = quest.evidence[0]
+        let suspect = quest.suspects[0]
+        var session = QuestSession(questID: quest.id)
+        session.stage = .spatialConclusion
+        session.collect(
+            evidence,
+            photoPath: "/tmp/edge.jpg",
+            totalEvidence: quest.evidence.count
+        )
+        session.selectSuspect(suspect)
+        session.setDisposition(.retained, for: suspect.id)
+        session.assess(
+            evidenceID: evidence.id,
+            suspectID: suspect.id,
+            as: .supports
+        )
+        session.stage = .spatialConclusion
+
+        let didReturn = session.returnToPreviousStage()
+        #expect(didReturn)
+        #expect(session.stage == .reasoning)
+        #expect(session.collectedEvidenceIDs.contains(evidence.id))
+        #expect(session.evidencePhotoPaths[evidence.id] == "/tmp/edge.jpg")
+        #expect(session.selectedSuspectID == suspect.id)
+        #expect(
+            session.assessment(evidenceID: evidence.id, suspectID: suspect.id)
+                == .supports
+        )
+    }
+
+    @Test func terminalAndInitialQuestStagesCannotMoveBackward() {
+        var initial = QuestSession(questID: quest.id)
+        let initialDidReturn = initial.returnToPreviousStage()
+        #expect(!initialDidReturn)
+        #expect(initial.stage == .briefing)
+
+        var completed = QuestSession(questID: quest.id)
+        completed.complete()
+        let completedDidReturn = completed.returnToPreviousStage()
+        #expect(!completedDidReturn)
+        #expect(completed.stage == .completed)
+    }
+
+    @Test func everyActiveQuestStageReturnsToItsImmediatePreviousStep() {
+        let transitions: [(QuestStage, QuestStage)] = [
+            (.locating, .briefing),
+            (.investigating, .locating),
+            (.reviewingEvidence, .investigating),
+            (.reasoning, .reviewingEvidence),
+            (.spatialConclusion, .reasoning),
+            (.conclusion, .spatialConclusion)
+        ]
+
+        for (current, expectedPrevious) in transitions {
+            var session = QuestSession(questID: quest.id)
+            session.stage = current
+            let didReturn = session.returnToPreviousStage()
+            #expect(didReturn)
+            #expect(session.stage == expectedPrevious)
+        }
+    }
+
     @Test func completionPersistsOnlyOnce() {
         let suiteName = "PlantQuestTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!

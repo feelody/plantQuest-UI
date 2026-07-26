@@ -286,6 +286,31 @@ struct QuestSession: Equatable, Codable {
         stage = .conclusion
     }
 
+    @discardableResult
+    mutating func returnToPreviousStage() -> Bool {
+        let previousStage: QuestStage?
+        switch stage {
+        case .briefing, .completed:
+            previousStage = nil
+        case .locating:
+            previousStage = .briefing
+        case .investigating:
+            previousStage = .locating
+        case .reviewingEvidence:
+            previousStage = .investigating
+        case .reasoning:
+            previousStage = .reviewingEvidence
+        case .spatialConclusion:
+            previousStage = .reasoning
+        case .conclusion:
+            previousStage = .spatialConclusion
+        }
+
+        guard let previousStage else { return false }
+        stage = previousStage
+        return true
+    }
+
     mutating func complete() {
         stage = .completed
         completedAt = .now
