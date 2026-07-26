@@ -89,23 +89,11 @@ enum PQSpacing {
 }
 
 enum PQMotion {
-    static let press = Animation.easeOut(duration: 0.14)
-    static let selection = Animation.spring(
-        response: 0.38,
-        dampingFraction: 0.88,
-        blendDuration: 0.08
-    )
-    static let page = Animation.spring(
-        response: 0.66,
-        dampingFraction: 0.92,
-        blendDuration: 0.16
-    )
-    static let reveal = Animation.smooth(duration: 0.30)
-    static let emphasis = Animation.spring(
-        response: 0.46,
-        dampingFraction: 0.78,
-        blendDuration: 0.10
-    )
+    static let press = Animation.smooth(duration: 0.18)
+    static let selection = Animation.smooth(duration: 0.34)
+    static let page = Animation.smooth(duration: 0.58)
+    static let reveal = Animation.smooth(duration: 0.42)
+    static let emphasis = Animation.smooth(duration: 0.52)
 
     static func respectingReduceMotion(
         _ reduceMotion: Bool,

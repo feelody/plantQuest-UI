@@ -141,6 +141,7 @@ struct QuestFlowView: View {
                 .ignoresSafeArea()
 
             screen
+                .compositingGroup()
                 .id(session.stage)
                 .zIndex(transitionLayer)
                 .transition(stageTransition)

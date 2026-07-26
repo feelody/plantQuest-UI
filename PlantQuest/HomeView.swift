@@ -6,15 +6,32 @@ private struct QuestLaunch: Identifiable {
     let session: QuestSession
 }
 
+private enum HomeSheetRoute: Identifiable {
+    case settings
+    case questStart(Quest)
+    case questResume(Quest)
+    case map
+
+    var id: String {
+        switch self {
+        case .settings:
+            "settings"
+        case let .questStart(quest):
+            "start-\(quest.id)"
+        case let .questResume(quest):
+            "resume-\(quest.id)"
+        case .map:
+            "map"
+        }
+    }
+}
+
 struct HomeView: View {
     @EnvironmentObject private var appState: AppState
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorScheme) private var colorScheme
     @State private var activeQuest: QuestLaunch?
-    @State private var pendingQuestStart: Quest?
-    @State private var pendingResumeQuest: Quest?
-    @State private var isSettingsPresented = false
-    @State private var isMapPresented = false
+    @State private var sheetRoute: HomeSheetRoute?
 
     private let quest = SampleContent.flagshipQuest
 
@@ -96,71 +113,22 @@ struct HomeView: View {
                     )
                 }
             }
-            .sheet(isPresented: $isSettingsPresented) {
-                SettingsView()
+            .sheet(item: $sheetRoute) { route in
+                homeSheet(for: route)
             }
-            .sheet(item: $pendingQuestStart) { selectedQuest in
-                QuestStartReminderSheet(
-                    quest: selectedQuest,
-                    onContinue: {
-                        pendingQuestStart = nil
-                        Task {
-                            try? await Task.sleep(for: .milliseconds(220))
-                            activeQuest = QuestLaunch(
-                                quest: selectedQuest,
-                                session: QuestSession(questID: selectedQuest.id)
-                            )
-                        }
-                    },
-                    onCancel: {
-                        pendingQuestStart = nil
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        sheetRoute = .settings
+                    } label: {
+                        Label("设置", systemImage: "gearshape.fill")
+                            .labelStyle(.titleAndIcon)
                     }
-                )
-                .presentationDetents([.medium])
-                .presentationDragIndicator(.visible)
-                .presentationCornerRadius(32)
-                .presentationBackground(PQColor.fieldPaper)
-            }
-            .sheet(item: $pendingResumeQuest) { selectedQuest in
-                QuestResumeChoiceSheet(
-                    quest: selectedQuest,
-                    latestSession: appState.activeSession(for: selectedQuest.id),
-                    preservedSessions: appState.preservedSessions(
-                        for: selectedQuest.id
-                    ),
-                    onContinueLatest: { latestSession in
-                        launchQuest(selectedQuest, session: latestSession)
-                    },
-                    onStartNew: {
-                        appState.preserveActiveSession(for: selectedQuest.id)
-                        launchQuest(
-                            selectedQuest,
-                            session: QuestSession(questID: selectedQuest.id)
-                        )
-                    },
-                    onLoadPreserved: { preservedSession in
-                        appState.preserveActiveSession(for: selectedQuest.id)
-                        launchQuest(selectedQuest, session: preservedSession)
-                    },
-                    onCancel: {
-                        pendingResumeQuest = nil
-                    }
-                )
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-                .presentationCornerRadius(32)
-                .presentationBackground(PQColor.fieldPaper)
-            }
-            .sheet(isPresented: $isMapPresented) {
-                CampusMapExplorerView { selectedQuest in
-                    appState.accept(selectedQuest.id)
-                    isMapPresented = false
-                    Task {
-                        try? await Task.sleep(for: .milliseconds(320))
-                        requestQuestStart(selectedQuest)
-                    }
+                    .accessibilityLabel("打开调查员设置")
+                    .accessibilityHint("调整声音、触觉、调查体验和隐私选项")
                 }
             }
+            .toolbarBackground(.hidden, for: .navigationBar)
         }
     }
 
@@ -179,26 +147,6 @@ struct HomeView: View {
                 .accessibilityLabel(
                     "调查员等级 \(appState.investigatorProgress.level)"
                 )
-
-            Button {
-                isSettingsPresented = true
-            } label: {
-                Label("设置", systemImage: "gearshape.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(PQColor.forest)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 48)
-                    .background(PQColor.fieldPaper.opacity(0.9), in: Capsule())
-                    .overlay {
-                        Capsule()
-                            .stroke(PQColor.forest.opacity(0.22), lineWidth: 1)
-                    }
-            }
-            .buttonStyle(.plain)
-            .contentShape(Capsule())
-            .zIndex(1)
-            .accessibilityLabel("打开调查员设置")
-            .accessibilityHint("调整声音、触觉、调查体验和隐私选项")
         }
         .frame(minHeight: 60)
     }
@@ -306,7 +254,7 @@ struct HomeView: View {
 
     private var explorationMapEntry: some View {
         Button {
-            isMapPresented = true
+            sheetRoute = .map
         } label: {
             HStack(spacing: 15) {
                 Image(systemName: "map.fill")
@@ -383,17 +331,87 @@ struct HomeView: View {
 
     private func requestQuestStart(_ selectedQuest: Quest) {
         if appState.activeSession(for: selectedQuest.id) != nil {
-            pendingResumeQuest = selectedQuest
+            sheetRoute = .questResume(selectedQuest)
         } else {
-            pendingQuestStart = selectedQuest
+            sheetRoute = .questStart(selectedQuest)
         }
     }
 
     private func launchQuest(_ quest: Quest, session: QuestSession) {
-        pendingResumeQuest = nil
+        sheetRoute = nil
         Task {
             try? await Task.sleep(for: .milliseconds(220))
             activeQuest = QuestLaunch(quest: quest, session: session)
+        }
+    }
+
+    @ViewBuilder
+    private func homeSheet(for route: HomeSheetRoute) -> some View {
+        switch route {
+        case .settings:
+            SettingsView()
+
+        case let .questStart(selectedQuest):
+            QuestStartReminderSheet(
+                quest: selectedQuest,
+                onContinue: {
+                    sheetRoute = nil
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(220))
+                        activeQuest = QuestLaunch(
+                            quest: selectedQuest,
+                            session: QuestSession(questID: selectedQuest.id)
+                        )
+                    }
+                },
+                onCancel: {
+                    sheetRoute = nil
+                }
+            )
+            .presentationDetents([.medium])
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(32)
+            .presentationBackground(PQColor.fieldPaper)
+
+        case let .questResume(selectedQuest):
+            QuestResumeChoiceSheet(
+                quest: selectedQuest,
+                latestSession: appState.activeSession(for: selectedQuest.id),
+                preservedSessions: appState.preservedSessions(
+                    for: selectedQuest.id
+                ),
+                onContinueLatest: { latestSession in
+                    launchQuest(selectedQuest, session: latestSession)
+                },
+                onStartNew: {
+                    appState.preserveActiveSession(for: selectedQuest.id)
+                    launchQuest(
+                        selectedQuest,
+                        session: QuestSession(questID: selectedQuest.id)
+                    )
+                },
+                onLoadPreserved: { preservedSession in
+                    appState.preserveActiveSession(for: selectedQuest.id)
+                    launchQuest(selectedQuest, session: preservedSession)
+                },
+                onCancel: {
+                    sheetRoute = nil
+                }
+            )
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(32)
+            .presentationBackground(PQColor.fieldPaper)
+
+        case .map:
+            CampusMapExplorerView { selectedQuest in
+                appState.accept(selectedQuest.id)
+                sheetRoute = nil
+                Task {
+                    try? await Task.sleep(for: .milliseconds(320))
+                    requestQuestStart(selectedQuest)
+                }
+            }
         }
     }
 }

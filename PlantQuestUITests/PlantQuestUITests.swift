@@ -88,7 +88,7 @@ final class PlantQuestUITests: XCTestCase {
         app.launch()
 
         XCTAssertFalse(app.switches["操作音效"].exists)
-        XCTAssertTrue(app.staticTexts["设置"].exists)
+        XCTAssertTrue(app.buttons["打开调查员设置"].exists)
         tap("打开调查员设置", in: app)
 
         XCTAssertTrue(app.switches["操作音效"].waitForExistence(timeout: 2))
