@@ -115,7 +115,15 @@ struct QuestFlowView: View {
 
     var body: some View {
         ZStack {
-            PaperBackground()
+            LinearGradient(
+                colors: [
+                    PQColor.fieldPaper,
+                    PQColor.sproutSurface.opacity(0.82),
+                    PQColor.parchment
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
                 .ignoresSafeArea()
 
             screen
@@ -283,14 +291,16 @@ struct QuestFlowView: View {
     }
 
     private var stageTransition: AnyTransition {
-        guard !reduceMotion else { return .opacity }
+        guard !reduceMotion else {
+            return .asymmetric(insertion: .opacity, removal: .identity)
+        }
 
         let insertionEdge: Edge =
             transitionDirection == .forward ? .trailing : .leading
 
         return .asymmetric(
             insertion: .move(edge: insertionEdge).combined(with: .opacity),
-            removal: .opacity.animation(.linear(duration: 0.08))
+            removal: .identity
         )
     }
 
