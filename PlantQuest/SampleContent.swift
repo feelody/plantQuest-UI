@@ -1,7 +1,7 @@
 import Foundation
 
 enum SampleContent {
-    static let flagshipQuest = Quest(
+    private static let fallbackFlagshipQuest = Quest(
         id: "case-leaf-edge",
         caseNumber: "案件 01",
         title: "叶缘失踪案",
@@ -88,7 +88,7 @@ enum SampleContent {
         completionAchievementID: "leaf-detective"
     )
 
-    static let springQuest = Quest(
+    private static let fallbackSpringQuest = Quest(
         id: "case-early-spring",
         caseNumber: "案件 02",
         title: "提前到来的春天",
@@ -175,7 +175,7 @@ enum SampleContent {
         completionAchievementID: "season-keeper"
     )
 
-    static let lookalikeQuest = Quest(
+    private static let fallbackLookalikeQuest = Quest(
         id: "case-lookalike-leaves",
         caseNumber: "案件 03",
         title: "长得很像的陌生人",
@@ -262,17 +262,13 @@ enum SampleContent {
         completionAchievementID: "detail-finder"
     )
 
-    static let allQuests = [
-        flagshipQuest,
-        springQuest,
-        lookalikeQuest
+    private static let fallbackQuests = [
+        fallbackFlagshipQuest,
+        fallbackSpringQuest,
+        fallbackLookalikeQuest
     ]
 
-    static func quest(id: String) -> Quest? {
-        allQuests.first(where: { $0.id == id })
-    }
-
-    static let plants: [PlantProfile] = [
+    private static let fallbackPlants: [PlantProfile] = [
         PlantProfile(
             id: "chinese-elm",
             name: "榆树",
@@ -434,4 +430,29 @@ enum SampleContent {
             relatedQuestIDs: ["case-lookalike-leaves"]
         )
     ]
+
+    private static let catalog =
+        LocalContentCatalog.load()
+        ?? ContentCatalog(
+            schemaVersion: LocalContentCatalog.supportedSchemaVersion,
+            quests: fallbackQuests,
+            plants: fallbackPlants
+        )
+
+    static let allQuests = catalog.quests
+    static let plants = catalog.plants
+
+    static let flagshipQuest =
+        quest(id: fallbackFlagshipQuest.id)
+        ?? fallbackFlagshipQuest
+    static let springQuest =
+        quest(id: fallbackSpringQuest.id)
+        ?? fallbackSpringQuest
+    static let lookalikeQuest =
+        quest(id: fallbackLookalikeQuest.id)
+        ?? fallbackLookalikeQuest
+
+    static func quest(id: String) -> Quest? {
+        allQuests.first(where: { $0.id == id })
+    }
 }

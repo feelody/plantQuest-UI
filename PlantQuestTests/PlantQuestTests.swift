@@ -230,6 +230,45 @@ struct PlantQuestTests {
         }
     }
 
+    @Test func bundledOfflineCatalogLoadsAllCompetitionContent() throws {
+        let catalog = try #require(LocalContentCatalog.load())
+
+        #expect(catalog.schemaVersion == 1)
+        #expect(catalog.quests.count == 3)
+        #expect(catalog.plants.count == 8)
+        #expect(Set(catalog.quests.map(\.template)).count == 3)
+        #expect(LocalContentCatalog.validationIssues(in: catalog).isEmpty)
+        #expect(catalog.quests == SampleContent.allQuests)
+        #expect(catalog.plants == SampleContent.plants)
+    }
+
+    @Test func offlineCatalogRejectsUnsupportedOrAmbiguousContent() {
+        let validCatalog = ContentCatalog(
+            schemaVersion: LocalContentCatalog.supportedSchemaVersion,
+            quests: SampleContent.allQuests,
+            plants: SampleContent.plants
+        )
+        let unsupportedCatalog = ContentCatalog(
+            schemaVersion: 99,
+            quests: validCatalog.quests,
+            plants: validCatalog.plants
+        )
+        let duplicateQuestCatalog = ContentCatalog(
+            schemaVersion: LocalContentCatalog.supportedSchemaVersion,
+            quests: validCatalog.quests + [validCatalog.quests[0]],
+            plants: validCatalog.plants
+        )
+
+        #expect(
+            LocalContentCatalog.validationIssues(in: unsupportedCatalog)
+                .contains { $0.contains("内容版本") }
+        )
+        #expect(
+            LocalContentCatalog.validationIssues(in: duplicateQuestCatalog)
+                .contains { $0.contains("案件 ID") }
+        )
+    }
+
     @Test func completingAllCasesUnlocksTheFullCampusArchive() {
         let suiteName = "PlantQuestAllCases.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
