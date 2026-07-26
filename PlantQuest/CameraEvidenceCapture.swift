@@ -4,21 +4,62 @@ import CoreImage.CIFilterBuiltins
 import SwiftUI
 import UIKit
 
+enum CameraAccessStatus: Equatable {
+    case authorized
+    case notDetermined
+    case denied
+    case restricted
+    case unavailable
+}
+
+enum CameraEntryDecision: Equatable {
+    case begin
+    case explainBeforeRequest
+    case offerFallback
+}
+
+enum CameraEntryPolicy {
+    static func decision(for status: CameraAccessStatus) -> CameraEntryDecision {
+        switch status {
+        case .authorized:
+            .begin
+        case .notDetermined:
+            .explainBeforeRequest
+        case .denied, .restricted, .unavailable:
+            .offerFallback
+        }
+    }
+}
+
 enum CameraPermission {
     static var hasCamera: Bool {
         AVCaptureDevice.default(for: .video) != nil
     }
 
-    static func requestAccess() async -> Bool {
+    static var status: CameraAccessStatus {
+        guard hasCamera else { return .unavailable }
+
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
-            return true
+            return .authorized
         case .notDetermined:
-            return await AVCaptureDevice.requestAccess(for: .video)
-        case .denied, .restricted:
-            return false
+            return .notDetermined
+        case .denied:
+            return .denied
+        case .restricted:
+            return .restricted
         @unknown default:
-            return false
+            return .unavailable
+        }
+    }
+
+    static func requestAccess() async -> CameraAccessStatus {
+        switch status {
+        case .authorized, .denied, .restricted, .unavailable:
+            return status
+        case .notDetermined:
+            let granted = await AVCaptureDevice.requestAccess(for: .video)
+            return granted ? .authorized : .denied
         }
     }
 }

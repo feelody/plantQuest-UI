@@ -29,7 +29,8 @@ struct QuestFlowView: View {
     @State private var arClueGuidance: ARClueGuidanceState = .finding
     @State private var captureRequestToken = 0
     @State private var isCapturing = false
-    @State private var showCameraDenied = false
+    @State private var pendingCameraMode: InvestigationMode?
+    @State private var cameraAccessIssue: CameraAccessStatus?
     @State private var captureError: String?
     @State private var showDemoFallback = false
     @State private var pendingPhotoReview: PendingPhotoReview?
@@ -70,13 +71,47 @@ struct QuestFlowView: View {
         } message: {
             Text("你的证据会保留在本机。")
         }
-        .alert("无法使用相机", isPresented: $showCameraDenied) {
+        .sheet(
+            isPresented: Binding(
+                get: { pendingCameraMode != nil },
+                set: { if !$0 { pendingCameraMode = nil } }
+            )
+        ) {
+            CameraAccessExplanationView(
+                mode: pendingCameraMode ?? .camera,
+                onContinue: {
+                    let mode = pendingCameraMode ?? .camera
+                    pendingCameraMode = nil
+                    requestCameraAndBegin(mode)
+                },
+                onUseDemo: {
+                    pendingCameraMode = nil
+                    beginInvestigation(.demo)
+                }
+            )
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
+        .alert(
+            "无法使用相机",
+            isPresented: Binding(
+                get: { cameraAccessIssue != nil },
+                set: { if !$0 { cameraAccessIssue = nil } }
+            )
+        ) {
+            if cameraAccessIssue == .denied {
+                Button("前往系统设置") {
+                    cameraAccessIssue = nil
+                    openAppSettings()
+                }
+            }
             Button("使用预置现场") {
+                cameraAccessIssue = nil
                 beginInvestigation(.demo)
             }
             Button("暂不开始", role: .cancel) {}
         } message: {
-            Text("你仍然可以使用预置现场完成全部观察与推理。相机权限可稍后在系统设置中开启。")
+            Text(cameraAccessMessage)
         }
         .alert(
             "照片未保存",
@@ -289,14 +324,14 @@ struct QuestFlowView: View {
                 VStack(spacing: PQSpacing.sm) {
                     if ARInvestigationView.isSupported {
                         Button {
-                            requestCameraAndBegin(.augmentedReality)
+                            prepareCameraEntry(.augmentedReality)
                         } label: {
                             Label("进入现场 AR", systemImage: "arkit")
                         }
                         .buttonStyle(PrimaryActionButtonStyle())
                     } else if CameraPermission.hasCamera {
                         Button {
-                            requestCameraAndBegin(.camera)
+                            prepareCameraEntry(.camera)
                         } label: {
                             Label("进入镜头观察模式", systemImage: "camera.fill")
                         }
@@ -355,6 +390,10 @@ struct QuestFlowView: View {
                     activeEvidenceIndex: session.evidenceIndex,
                     onCapture: { image in
                         reviewCapturedImage(image, for: evidence)
+                    },
+                    onCaptureFailure: { message in
+                        isCapturing = false
+                        captureError = message
                     }
                 )
                 .ignoresSafeArea()
@@ -972,11 +1011,43 @@ struct QuestFlowView: View {
         }
     }
 
+    private var cameraAccessMessage: String {
+        switch cameraAccessIssue {
+        case .denied:
+            "相机权限已关闭。你可以前往系统设置开启，或使用预置现场完成全部观察与推理。"
+        case .restricted:
+            "此设备限制了相机访问。预置现场仍保留完整的观察、比较与推理流程。"
+        case .unavailable:
+            "当前设备没有可用相机。预置现场仍可离线完成整个案件。"
+        case .authorized, .notDetermined, .none:
+            "你仍然可以使用预置现场完成全部观察与推理。"
+        }
+    }
+
+    private func prepareCameraEntry(_ mode: InvestigationMode) {
+        let status = CameraPermission.status
+        switch CameraEntryPolicy.decision(for: status) {
+        case .begin:
+            beginInvestigation(mode)
+        case .explainBeforeRequest:
+            pendingCameraMode = mode
+        case .offerFallback:
+            cameraAccessIssue = status
+        }
+    }
+
+    private func openAppSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else {
+            return
+        }
+        UIApplication.shared.open(url)
+    }
+
     private func requestCameraAndBegin(_ mode: InvestigationMode) {
         Task {
-            let granted = await CameraPermission.requestAccess()
-            guard granted else {
-                showCameraDenied = true
+            let status = await CameraPermission.requestAccess()
+            guard status == .authorized else {
+                cameraAccessIssue = status
                 return
             }
             arTrackingIssue = nil
@@ -1437,6 +1508,110 @@ private struct PrivacyNote: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .paperCard(padding: 14)
+    }
+}
+
+private struct CameraAccessExplanationView: View {
+    let mode: InvestigationMode
+    let onContinue: () -> Void
+    let onUseDemo: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ZStack {
+            PaperBackground()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: PQSpacing.lg) {
+                    HStack {
+                        Spacer()
+                        Button {
+                            dismiss()
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.headline)
+                                .frame(width: 44, height: 44)
+                                .background(PQColor.parchment, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("关闭")
+                    }
+
+                    ZStack {
+                        Circle()
+                            .fill(PQColor.sprout.opacity(0.48))
+                            .frame(width: 88, height: 88)
+                        Image(systemName: mode == .augmentedReality ? "arkit" : "camera.fill")
+                            .font(.system(size: 36, weight: .semibold))
+                            .foregroundStyle(PQColor.forest)
+                    }
+
+                    VStack(alignment: .leading, spacing: PQSpacing.sm) {
+                        SectionEyebrow(text: "开始现场观察前")
+                        Text("让镜头成为观察工具")
+                            .font(.system(.largeTitle, design: .serif, weight: .bold))
+                            .foregroundStyle(PQColor.ink)
+                        Text(
+                            mode == .augmentedReality
+                                ? "相机用于把叶缘、叶背和地面线索组织在真实现场中。"
+                                : "相机用于对准植物、拍下证据并加入你的调查手账。"
+                        )
+                        .font(.body)
+                        .foregroundStyle(PQColor.mutedInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    VStack(alignment: .leading, spacing: PQSpacing.sm) {
+                        PermissionPromiseRow(
+                            symbol: "iphone.gen3",
+                            title: "照片只保存在本机"
+                        )
+                        PermissionPromiseRow(
+                            symbol: "icloud.slash.fill",
+                            title: "不会自动上传原始照片"
+                        )
+                        PermissionPromiseRow(
+                            symbol: "arrow.uturn.backward.circle.fill",
+                            title: "拒绝后仍可使用预置现场"
+                        )
+                    }
+                    .paperCard()
+
+                    VStack(spacing: PQSpacing.sm) {
+                        Button("继续使用相机") {
+                            onContinue()
+                        }
+                        .buttonStyle(PrimaryActionButtonStyle())
+
+                        Button("使用预置现场") {
+                            onUseDemo()
+                        }
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .buttonStyle(.plain)
+                        .foregroundStyle(PQColor.forest)
+                    }
+                }
+                .frame(maxWidth: 620)
+                .frame(maxWidth: .infinity)
+                .padding(PQSpacing.md)
+                .padding(.bottom, PQSpacing.lg)
+            }
+        }
+    }
+}
+
+private struct PermissionPromiseRow: View {
+    let symbol: String
+    let title: String
+
+    var body: some View {
+        Label(title, systemImage: symbol)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(PQColor.ink)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel(title)
     }
 }
 

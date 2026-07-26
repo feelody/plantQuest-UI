@@ -114,6 +114,7 @@ struct ARInvestigationView: UIViewRepresentable {
     let captureRequestToken: Int
     let activeEvidenceIndex: Int
     let onCapture: (UIImage) -> Void
+    let onCaptureFailure: (String) -> Void
 
     static var isSupported: Bool {
         ARWorldTrackingConfiguration.isSupported
@@ -255,9 +256,14 @@ struct ARInvestigationView: UIViewRepresentable {
             guard token != appliedCaptureToken, let arView else { return }
             appliedCaptureToken = token
             arView.snapshot(saveToHDR: false) { image in
-                guard let image else { return }
                 DispatchQueue.main.async {
-                    self.parent.onCapture(image)
+                    if let image {
+                        self.parent.onCapture(image)
+                    } else {
+                        self.parent.onCaptureFailure(
+                            "AR 画面暂时无法保存。请保持镜头稳定后重试，或切换预置现场。"
+                        )
+                    }
                 }
             }
         }

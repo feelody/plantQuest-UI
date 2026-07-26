@@ -213,6 +213,26 @@ struct PlantQuestTests {
         #expect(session.evidencePhotoPaths[evidence.id] == "/tmp/edge.jpg")
     }
 
+    @Test func cameraEntryPolicyExplainsBeforeTheSystemPrompt() {
+        #expect(
+            CameraEntryPolicy.decision(for: .notDetermined)
+                == .explainBeforeRequest
+        )
+        #expect(CameraEntryPolicy.decision(for: .authorized) == .begin)
+    }
+
+    @Test func cameraEntryPolicyAlwaysOffersAnOfflineFallbackWhenUnavailable() {
+        let unavailableStates: [CameraAccessStatus] = [
+            .denied,
+            .restricted,
+            .unavailable
+        ]
+
+        for status in unavailableStates {
+            #expect(CameraEntryPolicy.decision(for: status) == .offerFallback)
+        }
+    }
+
     @Test func journalArchivePrefersCaseSessionPhotosOverLegacyKeys() {
         var session = QuestSession(questID: quest.id)
         session.evidencePhotoPaths["edge"] = "/case-leaf-edge/edge.jpg"
