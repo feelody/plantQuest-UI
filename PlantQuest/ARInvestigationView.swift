@@ -258,9 +258,14 @@ struct ARInvestigationView: UIViewRepresentable {
 
         private func updateIssue(_ issue: ARTrackingIssue?) {
             DispatchQueue.main.async {
+                let shouldWarn =
+                    issue != nil && self.parent.trackingIssue != issue
                 self.parent.trackingIssue = issue
                 if let issue {
                     self.parent.guidance = issue.message
+                }
+                if shouldWarn {
+                    HapticFeedback.warning()
                 }
             }
         }
