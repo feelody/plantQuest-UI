@@ -48,6 +48,23 @@ struct PlantQuestTests {
         #expect(session.stage == .conclusion)
     }
 
+    @Test func excludingASuspectRemainsReversible() {
+        let suspect = quest.suspects[0]
+        var session = QuestSession(questID: quest.id)
+        session.selectSuspect(suspect)
+
+        session.setDisposition(.excluded, for: suspect.id)
+        #expect(session.disposition(for: suspect.id) == .excluded)
+        #expect(session.selectedSuspectID == suspect.id)
+
+        session.setDisposition(.needsMoreEvidence, for: suspect.id)
+        #expect(session.disposition(for: suspect.id) == .needsMoreEvidence)
+
+        session.setDisposition(.retained, for: suspect.id)
+        #expect(session.disposition(for: suspect.id) == .retained)
+        #expect(session.selectedSuspectID == suspect.id)
+    }
+
     @Test func investigationCanMoveBackwardWithoutLosingEvidenceOrReasoning() {
         let evidence = quest.evidence[0]
         let suspect = quest.suspects[0]

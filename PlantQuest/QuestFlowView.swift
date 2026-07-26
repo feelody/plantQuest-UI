@@ -735,7 +735,7 @@ struct QuestFlowView: View {
                             evidenceCount: quest.evidence.count
                         ) {
                             session.selectSuspect(suspect)
-                            HapticFeedback.hypothesisChanged()
+                            HapticFeedback.selection()
                         }
                     }
                 }
@@ -757,6 +757,10 @@ struct QuestFlowView: View {
                         ) { disposition in
                             session.setDisposition(disposition, for: selectedSuspect.id)
                             HapticFeedback.hypothesisChanged()
+                            UIAccessibility.post(
+                                notification: .announcement,
+                                argument: "\(selectedSuspect.name)：\(disposition.title)"
+                            )
                         }
 
                         ForEach(quest.evidence) { evidence in
@@ -2059,23 +2063,45 @@ private struct SuspectCard: View {
     let evidenceCount: Int
     let action: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
+    @State private var exclusionStrokeProgress = 0.0
+
+    private var isExcluded: Bool {
+        disposition == .excluded
+    }
+
+    private var usesSelectedFill: Bool {
+        isSelected && !isExcluded
+    }
+
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: PQSpacing.sm) {
                 HStack {
                     Image(systemName: suspect.symbol)
                         .font(.title2)
-                        .foregroundStyle(isSelected ? .white : PQColor.forest)
+                        .foregroundStyle(usesSelectedFill ? .white : PQColor.forest)
                     Spacer()
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(isSelected ? .white : PQColor.mutedInk.opacity(0.45))
+                        .foregroundStyle(
+                            usesSelectedFill
+                                ? .white
+                                : (
+                                    isSelected
+                                        ? PQColor.forest
+                                        : PQColor.mutedInk.opacity(0.45)
+                                )
+                        )
                 }
                 Text(suspect.name)
                     .font(.headline)
-                    .foregroundStyle(isSelected ? .white : PQColor.ink)
+                    .foregroundStyle(usesSelectedFill ? .white : PQColor.ink)
                 Text(suspect.subtitle)
                     .font(.caption)
-                    .foregroundStyle(isSelected ? .white.opacity(0.82) : PQColor.mutedInk)
+                    .foregroundStyle(
+                        usesSelectedFill ? .white.opacity(0.82) : PQColor.mutedInk
+                    )
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 2)
@@ -2087,22 +2113,93 @@ private struct SuspectCard: View {
                         .monospacedDigit()
                 }
                 .font(.caption2.bold())
-                .foregroundStyle(isSelected ? .white.opacity(0.9) : disposition.color)
+                .foregroundStyle(
+                    usesSelectedFill ? .white.opacity(0.9) : disposition.color
+                )
             }
             .frame(maxWidth: .infinity, minHeight: 168, alignment: .topLeading)
             .padding(PQSpacing.md)
             .background(
-                isSelected ? PQColor.forestSolid : PQColor.parchment.opacity(0.92),
+                usesSelectedFill
+                    ? PQColor.forestSolid
+                    : PQColor.parchment.opacity(isExcluded ? 0.76 : 0.92),
                 in: RoundedRectangle(cornerRadius: 22)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 22)
-                    .stroke(isSelected ? PQColor.forestSolid : PQColor.forest.opacity(0.1), lineWidth: 1)
+                    .stroke(
+                        isSelected
+                            ? PQColor.forest
+                            : PQColor.forest.opacity(
+                                contrast == .increased ? 0.28 : 0.1
+                            ),
+                        lineWidth: isSelected ? 2 : 1
+                    )
+            }
+            .overlay {
+                PencilExclusionStroke()
+                    .trim(from: 0, to: exclusionStrokeProgress)
+                    .stroke(
+                        PQColor.mutedInk.opacity(contrast == .increased ? 0.82 : 0.60),
+                        style: StrokeStyle(
+                            lineWidth: contrast == .increased ? 2.8 : 2.2,
+                            lineCap: .round,
+                            lineJoin: .round
+                        )
+                    )
+                    .padding(13)
+                    .opacity(isExcluded ? 1 : 0)
+                    .allowsHitTesting(false)
             }
         }
         .buttonStyle(.plain)
+        .scaleEffect(isExcluded && !reduceMotion ? 0.965 : 1)
+        .opacity(isExcluded && contrast != .increased ? 0.78 : 1)
+        .animation(reduceMotion ? nil : PQMotion.selection, value: disposition)
+        .onAppear {
+            exclusionStrokeProgress = isExcluded ? 1 : 0
+        }
+        .onChange(of: isExcluded) {
+            withAnimation(
+                reduceMotion
+                    ? nil
+                    : .easeInOut(duration: 0.34)
+            ) {
+                exclusionStrokeProgress = isExcluded ? 1 : 0
+            }
+        }
         .accessibilityLabel("\(suspect.name)，\(suspect.subtitle)")
+        .accessibilityValue(
+            "\(disposition.title)，已检验 \(assessedCount) 项，共 \(evidenceCount) 项"
+        )
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+private struct PencilExclusionStroke: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(
+            to: CGPoint(
+                x: rect.minX + rect.width * 0.08,
+                y: rect.minY + rect.height * 0.68
+            )
+        )
+        path.addCurve(
+            to: CGPoint(
+                x: rect.minX + rect.width * 0.92,
+                y: rect.minY + rect.height * 0.34
+            ),
+            control1: CGPoint(
+                x: rect.minX + rect.width * 0.34,
+                y: rect.minY + rect.height * 0.62
+            ),
+            control2: CGPoint(
+                x: rect.minX + rect.width * 0.66,
+                y: rect.minY + rect.height * 0.40
+            )
+        )
+        return path
     }
 }
 
@@ -2119,7 +2216,7 @@ private struct SuspectDispositionPicker: View {
                     VStack(spacing: 5) {
                         Image(systemName: disposition.symbol)
                             .font(.headline)
-                        Text(disposition.title)
+                        Text(disposition.actionTitle)
                             .font(.caption2.bold())
                             .lineLimit(1)
                     }
@@ -2230,6 +2327,14 @@ private extension EvidenceRelation {
 
 private extension SuspectDisposition {
     var title: String {
+        switch self {
+        case .retained: "保留嫌疑"
+        case .excluded: "已排除"
+        case .needsMoreEvidence: "需要证据"
+        }
+    }
+
+    var actionTitle: String {
         switch self {
         case .retained: "保留嫌疑"
         case .excluded: "排除"
