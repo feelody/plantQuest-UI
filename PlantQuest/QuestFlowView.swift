@@ -8,6 +8,12 @@ private struct PendingPhotoReview: Identifiable {
     let quality: EvidencePhotoQuality
 }
 
+private struct PendingEvidenceCollection: Identifiable {
+    let id = UUID()
+    let evidence: Evidence
+    let photoPath: String?
+}
+
 struct QuestFlowView: View {
     let quest: Quest
     let onQuestCompleted: (QuestSession) -> Void
@@ -34,6 +40,8 @@ struct QuestFlowView: View {
     @State private var captureError: String?
     @State private var showDemoFallback = false
     @State private var pendingPhotoReview: PendingPhotoReview?
+    @State private var pendingEvidenceCollection: PendingEvidenceCollection?
+    @State private var deferredTraceCollection: PendingEvidenceCollection?
     @State private var showTraceComparison = false
     @State private var pendingTraceEvidenceID: String?
     @State private var pendingTracePhotoPath: String?
@@ -122,10 +130,8 @@ struct QuestFlowView: View {
         ) {
             Button("跳过照片并记录观察") {
                 let evidence = quest.evidence[session.evidenceIndex]
-                session.collect(evidence, totalEvidence: quest.evidence.count)
-                HapticFeedback.evidenceFound()
-                isCapturing = false
                 captureError = nil
+                beginEvidenceCollection(evidence, photoPath: nil)
             }
             Button("重新拍摄", role: .cancel) {
                 isCapturing = false
@@ -134,7 +140,10 @@ struct QuestFlowView: View {
         } message: {
             Text(captureError ?? "请重新拍摄，或先记录文字观察。")
         }
-        .sheet(isPresented: $showTraceComparison) {
+        .sheet(
+            isPresented: $showTraceComparison,
+            onDismiss: beginDeferredTraceCollection
+        ) {
             TraceComparisonView(photoPath: pendingTracePhotoPath) {
                 finishTraceComparison()
             }
@@ -416,6 +425,17 @@ struct QuestFlowView: View {
                 InvestigationCameraBackdrop()
             }
 
+            if let pendingEvidenceCollection {
+                EvidenceCollectionOverlay(
+                    evidence: pendingEvidenceCollection.evidence,
+                    collectedNumber: session.evidenceIndex + 1,
+                    total: quest.evidence.count
+                ) {
+                    completeEvidenceCollection(id: pendingEvidenceCollection.id)
+                }
+                .zIndex(20)
+            }
+
             VStack(spacing: 0) {
                 InvestigationTopBar(
                     current: session.evidenceIndex,
@@ -494,8 +514,7 @@ struct QuestFlowView: View {
                             if evidence.id == "edge" {
                                 presentTraceComparison(for: evidence, photoPath: nil)
                             } else {
-                                session.collect(evidence, totalEvidence: quest.evidence.count)
-                                HapticFeedback.evidenceFound()
+                                beginEvidenceCollection(evidence, photoPath: nil)
                             }
                         } else {
                             isCapturing = true
@@ -503,7 +522,13 @@ struct QuestFlowView: View {
                         }
                     } label: {
                         Label(
-                            isCapturing ? "正在保存…" : "收集这条证据",
+                            isCapturing
+                                ? (
+                                    pendingEvidenceCollection == nil
+                                        ? "正在保存…"
+                                        : "正在收入证据袋…"
+                                )
+                                : "收集这条证据",
                             systemImage: isCapturing ? "hourglass" : "camera.fill"
                         )
                     }
@@ -1080,6 +1105,8 @@ struct QuestFlowView: View {
         guard session.returnToPreviousStage() else { return }
 
         isCapturing = false
+        pendingEvidenceCollection = nil
+        deferredTraceCollection = nil
         captureError = nil
         arTrackingIssue = nil
         arClueGuidance = .finding
@@ -1114,12 +1141,7 @@ struct QuestFlowView: View {
             if quest.id == SampleContent.flagshipQuest.id && evidence.id == "edge" {
                 presentTraceComparison(for: evidence, photoPath: path)
             } else {
-                session.collect(
-                    evidence,
-                    photoPath: path,
-                    totalEvidence: quest.evidence.count
-                )
-                HapticFeedback.evidenceFound()
+                beginEvidenceCollection(evidence, photoPath: path)
             }
         } catch {
             isCapturing = false
@@ -1142,14 +1164,165 @@ struct QuestFlowView: View {
             let evidence = quest.evidence.first(where: { $0.id == pendingTraceEvidenceID })
         else { return }
 
-        session.collect(
-            evidence,
-            photoPath: pendingTracePhotoPath,
-            totalEvidence: quest.evidence.count
+        deferredTraceCollection = PendingEvidenceCollection(
+            evidence: evidence,
+            photoPath: pendingTracePhotoPath
         )
-        HapticFeedback.evidenceFound()
         self.pendingTraceEvidenceID = nil
         pendingTracePhotoPath = nil
+    }
+
+    private func beginDeferredTraceCollection() {
+        guard let deferredTraceCollection else { return }
+        self.deferredTraceCollection = nil
+        beginEvidenceCollection(
+            deferredTraceCollection.evidence,
+            photoPath: deferredTraceCollection.photoPath
+        )
+    }
+
+    private func beginEvidenceCollection(
+        _ evidence: Evidence,
+        photoPath: String?
+    ) {
+        guard
+            session.stage == .investigating,
+            pendingEvidenceCollection == nil
+        else { return }
+
+        isCapturing = true
+        pendingEvidenceCollection = PendingEvidenceCollection(
+            evidence: evidence,
+            photoPath: photoPath
+        )
+        HapticFeedback.evidenceFound()
+        UIAccessibility.post(
+            notification: .announcement,
+            argument: "已发现\(evidence.title)，正在收入证据袋"
+        )
+    }
+
+    private func completeEvidenceCollection(id: UUID) {
+        guard
+            let pendingEvidenceCollection,
+            pendingEvidenceCollection.id == id,
+            session.stage == .investigating
+        else { return }
+
+        self.pendingEvidenceCollection = nil
+        isCapturing = false
+        session.collect(
+            pendingEvidenceCollection.evidence,
+            photoPath: pendingEvidenceCollection.photoPath,
+            totalEvidence: quest.evidence.count
+        )
+    }
+}
+
+private struct EvidenceCollectionOverlay: View {
+    let evidence: Evidence
+    let collectedNumber: Int
+    let total: Int
+    let onComplete: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @State private var isLaunched = false
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack {
+                Color.black.opacity(reduceTransparency ? 0.10 : 0.04)
+                    .ignoresSafeArea()
+
+                evidenceBag
+                    .position(x: proxy.size.width / 2, y: 112)
+                    .opacity(reduceMotion || isLaunched ? 1 : 0)
+                    .scaleEffect(reduceMotion || isLaunched ? 1 : 0.76)
+
+                evidenceCard
+                    .position(
+                        x: proxy.size.width / 2,
+                        y: reduceMotion || !isLaunched
+                            ? proxy.size.height * 0.55
+                            : 112
+                    )
+                    .scaleEffect(reduceMotion || !isLaunched ? 1 : 0.24)
+                    .opacity(isLaunched ? (reduceMotion ? 0 : 0.08) : 1)
+            }
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("已发现\(evidence.title)，正在收入证据袋")
+        .task {
+            await animateCollection()
+        }
+    }
+
+    private var evidenceCard: some View {
+        HStack(spacing: 13) {
+            Image(systemName: evidence.symbol)
+                .font(.title2)
+                .foregroundStyle(PQColor.forest)
+                .frame(width: 48, height: 48)
+                .background(PQColor.sprout.opacity(0.30), in: Circle())
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text("发现线索")
+                    .font(.caption.bold())
+                    .foregroundStyle(PQColor.terracotta)
+                Text(evidence.title)
+                    .font(.headline)
+                    .foregroundStyle(PQColor.ink)
+            }
+
+            Image(systemName: "checkmark.seal.fill")
+                .foregroundStyle(PQColor.moss)
+        }
+        .padding(14)
+        .background(PQColor.parchment, in: RoundedRectangle(cornerRadius: 20))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20)
+                .stroke(PQColor.forest.opacity(0.16), lineWidth: 1)
+        }
+        .shadow(color: PQColor.ink.opacity(0.18), radius: 18, y: 10)
+        .padding(.horizontal, 34)
+    }
+
+    private var evidenceBag: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "archivebox.fill")
+            Text("证据袋 \(collectedNumber)/\(total)")
+                .font(.caption.bold())
+        }
+        .foregroundStyle(PQColor.ink)
+        .padding(.horizontal, 13)
+        .frame(minHeight: 44)
+        .background(PQColor.sunlight, in: Capsule())
+        .overlay {
+            Capsule()
+                .stroke(.white.opacity(0.72), lineWidth: 1)
+        }
+    }
+
+    @MainActor
+    private func animateCollection() async {
+        await Task.yield()
+        guard !Task.isCancelled else { return }
+
+        withAnimation(
+            reduceMotion
+                ? .easeOut(duration: 0.18)
+                : .smooth(duration: 0.46, extraBounce: 0)
+        ) {
+            isLaunched = true
+        }
+
+        try? await Task.sleep(
+            for: reduceMotion ? .milliseconds(210) : .milliseconds(500)
+        )
+        guard !Task.isCancelled else { return }
+        onComplete()
     }
 }
 
