@@ -647,6 +647,29 @@ struct PlantQuestTests {
         #expect(UIImage(contentsOfFile: path) != nil)
     }
 
+    @Test func semanticHapticPatternsAreDistinctAndHardwareSafe() {
+        let signatures = PlantQuestHaptic.allCases.map { semantic in
+            semantic.pulses.map { pulse in
+                "\(pulse.relativeTime)-\(pulse.intensity)-\(pulse.sharpness)"
+            }
+            .joined(separator: "|")
+        }
+
+        #expect(Set(signatures).count == PlantQuestHaptic.allCases.count)
+        #expect(
+            PlantQuestHaptic.completion.pulses.count
+                > PlantQuestHaptic.discovery.pulses.count
+        )
+
+        for semantic in PlantQuestHaptic.allCases {
+            let pulses = semantic.pulses
+            #expect(!pulses.isEmpty)
+            #expect(pulses.map(\.relativeTime) == pulses.map(\.relativeTime).sorted())
+            #expect(pulses.allSatisfy { (0...1).contains($0.intensity) })
+            #expect(pulses.allSatisfy { (0...1).contains($0.sharpness) })
+        }
+    }
+
     private func solidImage(color: UIColor) -> UIImage {
         UIGraphicsImageRenderer(size: CGSize(width: 96, height: 96)).image { context in
             color.setFill()
