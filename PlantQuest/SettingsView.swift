@@ -46,8 +46,8 @@ struct SettingsView: View {
 
                         SettingsSection(title: "调查体验", symbol: "magnifyingglass") {
                             SettingsToggleRow(
-                                title: "稳定演示模式",
-                                subtitle: "保留预置现场，断网也能完成案件",
+                                title: "优先显示稳定演示入口",
+                                subtitle: "关闭后仍可在权限或追踪异常时切换预置现场",
                                 symbol: "play.rectangle.fill",
                                 isOn: $demoModeEnabled
                             )

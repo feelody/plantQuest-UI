@@ -37,6 +37,7 @@ struct QuickStartPresentation: Equatable {
 struct QuickStartView: View {
     @EnvironmentObject private var appState: AppState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     let onComplete: () -> Void
 
@@ -61,7 +62,11 @@ struct QuickStartView: View {
             Image("PaperTexture")
                 .resizable(resizingMode: .tile)
                 .ignoresSafeArea()
-                .overlay(PQColor.fieldPaper.opacity(0.22))
+                .overlay(
+                    colorScheme == .dark
+                        ? Color.black.opacity(0.68)
+                        : PQColor.fieldPaper.opacity(0.22)
+                )
 
             VStack(spacing: 0) {
                 header

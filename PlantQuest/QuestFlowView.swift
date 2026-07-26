@@ -17,6 +17,7 @@ struct QuestFlowView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var appState: AppState
+    @AppStorage("demoModeEnabled") private var demoModeEnabled = true
     @State private var session: QuestSession
     @State private var showExitConfirmation = false
     @State private var investigationMode: InvestigationMode = .demo
@@ -29,6 +30,7 @@ struct QuestFlowView: View {
     @State private var isCapturing = false
     @State private var showCameraDenied = false
     @State private var captureError: String?
+    @State private var showDemoFallback = false
     @State private var pendingPhotoReview: PendingPhotoReview?
     @State private var showTraceComparison = false
     @State private var pendingTraceEvidenceID: String?
@@ -300,15 +302,37 @@ struct QuestFlowView: View {
                         .buttonStyle(PrimaryActionButtonStyle())
                     }
 
-                    Button {
-                        beginInvestigation(.demo)
-                    } label: {
-                        Text("使用预置现场")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .frame(minHeight: 50)
+                    if demoModeEnabled || showDemoFallback {
+                        Button {
+                            beginInvestigation(.demo)
+                        } label: {
+                            Text("使用预置现场")
+                                .font(.headline)
+                                .frame(maxWidth: .infinity)
+                                .frame(minHeight: 50)
+                        }
+                        .buttonStyle(.bordered)
+                    } else {
+                        Button {
+                            withAnimation(
+                                PQMotion.respectingReduceMotion(
+                                    reduceMotion,
+                                    preferred: PQMotion.selection
+                                )
+                            ) {
+                                showDemoFallback = true
+                            }
+                        } label: {
+                            Label(
+                                "查看离线备用方案",
+                                systemImage: "play.rectangle"
+                            )
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(PQColor.moss)
                     }
-                    .buttonStyle(.bordered)
                 }
             }
         }
