@@ -95,18 +95,29 @@ struct QuestFlowView: View {
     @State private var unlockedAchievementDuringCompletion = false
     @State private var persistenceTask: Task<Void, Never>?
     @State private var transitionDirection: QuestFlowTransitionDirection = .forward
+    @State private var sessionBeforeEntry: QuestSession?
+    @State private var hasCapturedEntrySession = false
+    @State private var shouldPersistOnDisappear = true
+    private let loadsStoredSessionOnAppear: Bool
 
     init(
         quest: Quest,
+        initialSession: QuestSession? = nil,
         onQuestCompleted: @escaping (QuestSession) -> Void = { _ in }
     ) {
         self.quest = quest
         self.onQuestCompleted = onQuestCompleted
-        _session = State(initialValue: QuestSession(questID: quest.id))
+        loadsStoredSessionOnAppear = initialSession == nil
+        _session = State(
+            initialValue: initialSession ?? QuestSession(questID: quest.id)
+        )
     }
 
     var body: some View {
         ZStack {
+            PaperBackground()
+                .ignoresSafeArea()
+
             screen
                 .id(session.stage)
                 .transition(stageTransition)
@@ -115,6 +126,7 @@ struct QuestFlowView: View {
             PQMotion.respectingReduceMotion(reduceMotion, preferred: PQMotion.page),
             value: session.stage
         )
+        .simultaneousGesture(edgeBackGesture)
         .sheet(isPresented: $showExitConfirmation) {
             InvestigationExitSheet(
                 quest: quest,
@@ -127,6 +139,7 @@ struct QuestFlowView: View {
                         dismiss()
                     }
                 },
+                onExitWithoutSaving: discardChangesAndExit,
                 onContinue: {
                     showExitConfirmation = false
                 }
@@ -228,7 +241,14 @@ struct QuestFlowView: View {
             .interactiveDismissDisabled()
         }
         .onAppear {
-            if let savedSession = appState.activeSession(for: quest.id) {
+            if !hasCapturedEntrySession {
+                sessionBeforeEntry = appState.activeSession(for: quest.id)
+                hasCapturedEntrySession = true
+            }
+            if
+                loadsStoredSessionOnAppear,
+                let savedSession = appState.activeSession(for: quest.id)
+            {
                 session = savedSession
                 investigationMode = savedSession.investigationMode ?? .demo
             }
@@ -256,7 +276,7 @@ struct QuestFlowView: View {
         .onDisappear {
             persistenceTask?.cancel()
             AudioFeedback.stopAmbientNature()
-            if session.stage != .completed {
+            if shouldPersistOnDisappear, session.stage != .completed {
                 appState.saveActiveSession(session)
             }
         }
@@ -267,13 +287,27 @@ struct QuestFlowView: View {
 
         let insertionEdge: Edge =
             transitionDirection == .forward ? .trailing : .leading
-        let removalEdge: Edge =
-            transitionDirection == .forward ? .leading : .trailing
 
         return .asymmetric(
             insertion: .move(edge: insertionEdge).combined(with: .opacity),
-            removal: .move(edge: removalEdge).combined(with: .opacity)
+            removal: .opacity.animation(.linear(duration: 0.08))
         )
+    }
+
+    private var edgeBackGesture: some Gesture {
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
+            .onEnded { value in
+                guard
+                    value.startLocation.x <= 28,
+                    value.translation.width >= 72,
+                    abs(value.translation.width) > abs(value.translation.height) * 1.25,
+                    session.stage != .briefing,
+                    session.stage != .completed,
+                    !showExitConfirmation
+                else { return }
+
+                returnToPreviousStage()
+            }
     }
 
     @ViewBuilder
@@ -1222,6 +1256,21 @@ struct QuestFlowView: View {
         session = updatedSession
     }
 
+    private func discardChangesAndExit() {
+        persistenceTask?.cancel()
+        shouldPersistOnDisappear = false
+        if let sessionBeforeEntry {
+            appState.saveActiveSession(sessionBeforeEntry)
+        } else {
+            appState.clearActiveSession(for: quest.id)
+        }
+        showExitConfirmation = false
+        Task {
+            try? await Task.sleep(for: .milliseconds(180))
+            dismiss()
+        }
+    }
+
     private func handleScenePhaseChange(_ phase: ScenePhase) {
         switch phase {
         case .active:
@@ -1368,6 +1417,7 @@ private struct InvestigationExitSheet: View {
     let quest: Quest
     let session: QuestSession
     let onSaveAndExit: () -> Void
+    let onExitWithoutSaving: () -> Void
     let onContinue: () -> Void
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -1463,6 +1513,18 @@ private struct InvestigationExitSheet: View {
 
                     Button("保存并离开", action: onSaveAndExit)
                         .buttonStyle(PrimaryActionButtonStyle())
+
+                    Button(
+                        "离开但不保存",
+                        role: .destructive,
+                        action: onExitWithoutSaving
+                    )
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(
+                        Color.red.opacity(0.08),
+                        in: RoundedRectangle(cornerRadius: 14)
+                    )
 
                     Button("继续调查", action: onContinue)
                         .font(.subheadline.weight(.semibold))

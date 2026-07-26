@@ -96,9 +96,9 @@ enum PQMotion {
         blendDuration: 0.08
     )
     static let page = Animation.spring(
-        response: 0.52,
-        dampingFraction: 0.90,
-        blendDuration: 0.12
+        response: 0.66,
+        dampingFraction: 0.92,
+        blendDuration: 0.16
     )
     static let reveal = Animation.smooth(duration: 0.30)
     static let emphasis = Animation.spring(

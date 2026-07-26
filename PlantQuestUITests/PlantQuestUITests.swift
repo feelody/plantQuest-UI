@@ -29,6 +29,7 @@ final class PlantQuestUITests: XCTestCase {
         tap("离开调查", in: app)
         XCTAssertTrue(app.staticTexts["先把现场记录收好"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.buttons["保存并离开"].exists)
+        XCTAssertTrue(app.buttons["离开但不保存"].exists)
         tap("继续调查", in: app)
 
         tap("收集这条证据", in: app)
