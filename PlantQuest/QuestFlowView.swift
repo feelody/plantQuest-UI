@@ -188,7 +188,7 @@ struct QuestFlowView: View {
                 VStack(alignment: .leading, spacing: PQSpacing.sm) {
                     SectionEyebrow(text: quest.caseNumber)
                     Text(quest.title)
-                        .font(.system(size: 40, weight: .bold, design: .serif))
+                        .font(.system(.largeTitle, design: .serif, weight: .bold))
                         .foregroundStyle(PQColor.ink)
                     Text(quest.hook)
                         .font(.title2.weight(.medium))
@@ -200,14 +200,14 @@ struct QuestFlowView: View {
                     .foregroundStyle(PQColor.mutedInk)
                     .lineSpacing(5)
 
-                HStack(spacing: PQSpacing.sm) {
-                    BriefingFact(symbol: "clock", title: "\(quest.duration) 分钟", caption: "预计用时")
-                    BriefingFact(symbol: "location", title: quest.location, caption: "调查地点")
-                    BriefingFact(
-                        symbol: "camera",
-                        title: "\(quest.evidence.count) 项",
-                        caption: "观察证据"
-                    )
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(spacing: PQSpacing.sm) {
+                        briefingFacts
+                    }
+                } else {
+                    HStack(spacing: PQSpacing.sm) {
+                        briefingFacts
+                    }
                 }
 
                 PrivacyNote()
@@ -753,7 +753,7 @@ struct QuestFlowView: View {
                             .font(.system(size: 48))
                             .foregroundStyle(PQColor.sunlight)
                         Text("调查完成")
-                            .font(.system(size: 38, weight: .bold, design: .serif))
+                            .font(.system(.largeTitle, design: .serif, weight: .bold))
                             .foregroundStyle(.white)
                         Text("最可能原因")
                             .font(.caption.weight(.bold))
@@ -867,6 +867,17 @@ struct QuestFlowView: View {
 
     private var conclusionTitle: String {
         quest.suspects.first(where: { $0.id == session.selectedSuspectID })?.name ?? "仍需调查"
+    }
+
+    @ViewBuilder
+    private var briefingFacts: some View {
+        BriefingFact(symbol: "clock", title: "\(quest.duration) 分钟", caption: "预计用时")
+        BriefingFact(symbol: "location", title: quest.location, caption: "调查地点")
+        BriefingFact(
+            symbol: "camera",
+            title: "\(quest.evidence.count) 项",
+            caption: "观察证据"
+        )
     }
 
     private var selectedSuspect: Suspect? {
@@ -1047,6 +1058,7 @@ private struct PhotoQualityReviewView: View {
     let onUsePhoto: (UIImage) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var obscuresSurroundings = false
     @State private var protectedImage: UIImage?
     @State private var isPreparingProtection = false
@@ -1097,7 +1109,13 @@ private struct PhotoQualityReviewView: View {
                                     .font(.caption.bold())
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 10)
-                                    .background(.ultraThinMaterial, in: Capsule())
+                                    .background {
+                                        if reduceTransparency {
+                                            Capsule().fill(PQColor.parchment)
+                                        } else {
+                                            Capsule().fill(.ultraThinMaterial)
+                                        }
+                                    }
                             }
                         }
                         .clipShape(RoundedRectangle(cornerRadius: 26))

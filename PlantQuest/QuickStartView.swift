@@ -37,6 +37,7 @@ struct QuickStartPresentation: Equatable {
 struct QuickStartView: View {
     @EnvironmentObject private var appState: AppState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorScheme) private var colorScheme
 
     let onComplete: () -> Void
@@ -59,14 +60,19 @@ struct QuickStartView: View {
 
     var body: some View {
         ZStack {
-            Image("PaperTexture")
-                .resizable(resizingMode: .tile)
-                .ignoresSafeArea()
-                .overlay(
-                    colorScheme == .dark
-                        ? Color.black.opacity(0.68)
-                        : PQColor.fieldPaper.opacity(0.22)
-                )
+            if reduceTransparency {
+                PQColor.fieldPaper
+                    .ignoresSafeArea()
+            } else {
+                Image("PaperTexture")
+                    .resizable(resizingMode: .tile)
+                    .ignoresSafeArea()
+                    .overlay(
+                        colorScheme == .dark
+                            ? Color.black.opacity(0.68)
+                            : PQColor.fieldPaper.opacity(0.22)
+                    )
+            }
 
             VStack(spacing: 0) {
                 header
@@ -184,11 +190,9 @@ struct QuickStartView: View {
                         .foregroundStyle(PQColor.terracotta)
 
                     Text(quest.title)
-                        .font(.system(size: 39, weight: .black, design: .serif))
-                        .tracking(-0.8)
+                        .font(.system(.largeTitle, design: .serif, weight: .black))
                         .foregroundStyle(PQColor.ink)
-                        .minimumScaleFactor(0.76)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
 
                     Text(quest.hook)
@@ -381,6 +385,8 @@ private struct OnboardingStoryPage: View {
     let animationToken: Int
     let reduceMotion: Bool
 
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
@@ -412,8 +418,7 @@ private struct OnboardingStoryPage: View {
                         .tracking(2)
                         .foregroundStyle(accent)
                     Text(title)
-                        .font(.system(size: 40, weight: .black, design: .serif))
-                        .tracking(-0.8)
+                        .font(.system(.largeTitle, design: .serif, weight: .black))
                         .foregroundStyle(PQColor.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
@@ -440,7 +445,10 @@ private struct OnboardingStoryPage: View {
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 10)
-                        .background(PQColor.parchment.opacity(0.72), in: RoundedRectangle(cornerRadius: 16))
+                        .background(
+                            PQColor.parchment.opacity(reduceTransparency ? 1 : 0.72),
+                            in: RoundedRectangle(cornerRadius: 16)
+                        )
                         .offset(x: isActive ? 0 : 28)
                         .opacity(isActive ? 1 : 0)
                         .animation(

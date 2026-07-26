@@ -117,27 +117,34 @@ enum PQMotion {
 
 struct PaperBackground: View {
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [
-                    PQColor.parchment,
-                    PQColor.sproutSurface.opacity(contrast == .increased ? 0.92 : 0.76),
-                    PQColor.paper.opacity(contrast == .increased ? 1 : 0.88)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            if reduceTransparency {
+                PQColor.fieldPaper
+            } else {
+                LinearGradient(
+                    colors: [
+                        PQColor.parchment,
+                        PQColor.sproutSurface.opacity(contrast == .increased ? 0.92 : 0.76),
+                        PQColor.paper.opacity(contrast == .increased ? 1 : 0.88)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
 
-            Canvas { context, size in
-                let dot = Path(ellipseIn: CGRect(x: 0, y: 0, width: 1.2, height: 1.2))
-                for x in stride(from: 10.0, through: size.width, by: 22.0) {
-                    for y in stride(from: 12.0, through: size.height, by: 25.0) {
-                        context.fill(
-                            dot.offsetBy(dx: x, dy: y),
-                            with: .color(PQColor.forest.opacity(0.035))
-                        )
+                Canvas { context, size in
+                    let dot = Path(
+                        ellipseIn: CGRect(x: 0, y: 0, width: 1.2, height: 1.2)
+                    )
+                    for x in stride(from: 10.0, through: size.width, by: 22.0) {
+                        for y in stride(from: 12.0, through: size.height, by: 25.0) {
+                            context.fill(
+                                dot.offsetBy(dx: x, dy: y),
+                                with: .color(PQColor.forest.opacity(0.035))
+                            )
+                        }
                     }
                 }
             }
@@ -148,13 +155,17 @@ struct PaperBackground: View {
 
 struct PaperCardModifier: ViewModifier {
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var padding: CGFloat = PQSpacing.md
 
     func body(content: Content) -> some View {
         content
             .padding(padding)
-            .background(PQColor.parchment.opacity(0.92), in: RoundedRectangle(cornerRadius: 24))
+            .background(
+                PQColor.parchment.opacity(reduceTransparency ? 1 : 0.92),
+                in: RoundedRectangle(cornerRadius: 24)
+            )
             .overlay {
                 RoundedRectangle(cornerRadius: 24)
                     .stroke(
@@ -177,6 +188,9 @@ extension View {
 }
 
 struct PrimaryActionButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
@@ -187,12 +201,23 @@ struct PrimaryActionButtonStyle: ButtonStyle {
                 configuration.isPressed ? PQColor.mossSolid : PQColor.forestSolid,
                 in: RoundedRectangle(cornerRadius: 18)
             )
-            .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .animation(PQMotion.press, value: configuration.isPressed)
+            .overlay {
+                if contrast == .increased {
+                    RoundedRectangle(cornerRadius: 18)
+                        .stroke(.white.opacity(0.72), lineWidth: 1.5)
+                        .padding(3)
+                }
+            }
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)
+            .brightness(configuration.isPressed && reduceMotion ? -0.08 : 0)
+            .animation(reduceMotion ? nil : PQMotion.press, value: configuration.isPressed)
     }
 }
 
 struct CommissionButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .foregroundStyle(.white)
@@ -206,7 +231,10 @@ struct CommissionButtonStyle: ButtonStyle {
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 8)
-                    .stroke(Color.white.opacity(0.26), lineWidth: 1)
+                    .stroke(
+                        Color.white.opacity(contrast == .increased ? 0.78 : 0.26),
+                        lineWidth: contrast == .increased ? 1.5 : 1
+                    )
                     .padding(4)
             }
             .shadow(
@@ -214,8 +242,9 @@ struct CommissionButtonStyle: ButtonStyle {
                 radius: configuration.isPressed ? 4 : 11,
                 y: configuration.isPressed ? 2 : 7
             )
-            .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .animation(PQMotion.press, value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)
+            .brightness(configuration.isPressed && reduceMotion ? -0.08 : 0)
+            .animation(reduceMotion ? nil : PQMotion.press, value: configuration.isPressed)
     }
 }
 
@@ -278,14 +307,21 @@ struct ProgressPips: View {
     let current: Int
     let total: Int
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
+
     var body: some View {
         HStack(spacing: 7) {
             ForEach(0..<total, id: \.self) { index in
                 Capsule()
-                    .fill(index <= current ? PQColor.forest : PQColor.forest.opacity(0.14))
+                    .fill(
+                        index <= current
+                            ? PQColor.forest
+                            : PQColor.forest.opacity(contrast == .increased ? 0.34 : 0.14)
+                    )
                     .frame(maxWidth: index == current ? 30 : 10)
                     .frame(height: 7)
-                    .animation(PQMotion.selection, value: current)
+                    .animation(reduceMotion ? nil : PQMotion.selection, value: current)
             }
         }
         .accessibilityElement(children: .ignore)
