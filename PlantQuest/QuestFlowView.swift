@@ -111,7 +111,7 @@ struct QuestFlowView: View {
                 onRetake: {
                     pendingPhotoReview = nil
                 },
-                onUsePhoto: {
+                onUsePhoto: { acceptedImage in
                     pendingPhotoReview = nil
                     Task {
                         try? await Task.sleep(for: .milliseconds(280))
@@ -120,7 +120,7 @@ struct QuestFlowView: View {
                                 where: { $0.id == review.evidenceID }
                             )
                         else { return }
-                        persistCapturedImage(review.image, for: evidence)
+                        persistCapturedImage(acceptedImage, for: evidence)
                     }
                 }
             )
@@ -975,15 +975,11 @@ struct QuestFlowView: View {
         AudioFeedback.play(.cameraShutter)
         isCapturing = false
         let quality = EvidencePhotoQualityAnalyzer.analyze(image)
-        guard quality.isGoodEnough else {
-            pendingPhotoReview = PendingPhotoReview(
-                image: image,
-                evidenceID: evidence.id,
-                quality: quality
-            )
-            return
-        }
-        persistCapturedImage(image, for: evidence)
+        pendingPhotoReview = PendingPhotoReview(
+            image: image,
+            evidenceID: evidence.id,
+            quality: quality
+        )
     }
 
     private func persistCapturedImage(_ image: UIImage, for evidence: Evidence) {
@@ -1040,7 +1036,16 @@ private struct PhotoQualityReviewView: View {
     let image: UIImage
     let quality: EvidencePhotoQuality
     let onRetake: () -> Void
-    let onUsePhoto: () -> Void
+    let onUsePhoto: (UIImage) -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var obscuresSurroundings = false
+    @State private var protectedImage: UIImage?
+    @State private var isPreparingProtection = false
+
+    private var displayedImage: UIImage {
+        obscuresSurroundings ? protectedImage ?? image : image
+    }
 
     var body: some View {
         NavigationStack {
@@ -1059,55 +1064,146 @@ private struct PhotoQualityReviewView: View {
                                 .foregroundStyle(PQColor.mutedInk)
                         }
 
-                        Image(uiImage: image)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 250)
-                            .clipShape(RoundedRectangle(cornerRadius: 26))
-                            .overlay(alignment: .topTrailing) {
-                                Label("仅在本机分析", systemImage: "lock.fill")
-                                    .font(.caption.bold())
-                                    .foregroundStyle(PQColor.forest)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 7)
-                                    .background(PQColor.parchment, in: Capsule())
-                                    .padding(12)
+                        ZStack {
+                            Image(uiImage: displayedImage)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 270)
+                                .clipped()
+
+                            if obscuresSurroundings {
+                                RoundedRectangle(cornerRadius: 24)
+                                    .stroke(
+                                        .white.opacity(0.9),
+                                        style: StrokeStyle(lineWidth: 1.5, dash: [7, 5])
+                                    )
+                                    .padding(.horizontal, 40)
+                                    .padding(.vertical, 36)
+                                    .transition(.opacity)
+                                    .accessibilityHidden(true)
                             }
 
+                            if isPreparingProtection {
+                                ProgressView("正在本机保护画面")
+                                    .font(.caption.bold())
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 10)
+                                    .background(.ultraThinMaterial, in: Capsule())
+                            }
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: 26))
+                        .overlay(alignment: .topTrailing) {
+                            Label(
+                                obscuresSurroundings ? "周围已弱化" : "仅在本机分析",
+                                systemImage: obscuresSurroundings ? "eye.slash.fill" : "lock.fill"
+                            )
+                            .font(.caption.bold())
+                            .foregroundStyle(PQColor.forest)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7)
+                            .background(PQColor.parchment, in: Capsule())
+                            .padding(12)
+                        }
+                        .animation(
+                            reduceMotion ? .easeOut(duration: 0.15) : PQMotion.reveal,
+                            value: obscuresSurroundings
+                        )
+
                         VStack(alignment: .leading, spacing: PQSpacing.sm) {
-                            ForEach(quality.issues) { issue in
+                            if quality.isGoodEnough {
                                 HStack(alignment: .top, spacing: 12) {
-                                    Image(systemName: issue.symbol)
+                                    Image(systemName: "checkmark.seal.fill")
                                         .font(.title3)
-                                        .foregroundStyle(PQColor.terracotta)
+                                        .foregroundStyle(PQColor.forest)
                                         .frame(width: 28)
 
                                     VStack(alignment: .leading, spacing: 3) {
-                                        Text(issue.title)
+                                        Text("细节清晰，可以作为证据")
                                             .font(.headline)
                                             .foregroundStyle(PQColor.ink)
-                                        Text(issue.guidance)
+                                        Text("叶缘与明暗层次足够清楚，确认后会收入本机手账。")
                                             .font(.subheadline)
                                             .foregroundStyle(PQColor.mutedInk)
+                                    }
+                                }
+                            } else {
+                                ForEach(quality.issues) { issue in
+                                    HStack(alignment: .top, spacing: 12) {
+                                        Image(systemName: issue.symbol)
+                                            .font(.title3)
+                                            .foregroundStyle(PQColor.terracotta)
+                                            .frame(width: 28)
+
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Text(issue.title)
+                                                .font(.headline)
+                                                .foregroundStyle(PQColor.ink)
+                                            Text(issue.guidance)
+                                                .font(.subheadline)
+                                                .foregroundStyle(PQColor.mutedInk)
+                                        }
                                     }
                                 }
                             }
                         }
                         .paperCard()
 
+                        Button {
+                            setSurroundingsProtection(!obscuresSurroundings)
+                        } label: {
+                            HStack(spacing: 14) {
+                                Image(systemName: "viewfinder.circle.fill")
+                                    .font(.system(size: 30))
+                                    .symbolRenderingMode(.palette)
+                                    .foregroundStyle(PQColor.forest, PQColor.sprout.opacity(0.72))
+
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("保护周围环境")
+                                        .font(.headline)
+                                        .foregroundStyle(PQColor.ink)
+                                    Text("保留中心植物，柔和弱化路人和标识")
+                                        .font(.caption)
+                                        .foregroundStyle(PQColor.mutedInk)
+                                }
+
+                                Spacer(minLength: 8)
+
+                                Image(
+                                    systemName: obscuresSurroundings
+                                        ? "checkmark.circle.fill"
+                                        : "circle"
+                                )
+                                .font(.title2)
+                                .foregroundStyle(
+                                    obscuresSurroundings ? PQColor.forest : PQColor.mutedInk
+                                )
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .paperCard()
+                        .accessibilityLabel("保护周围环境")
+                        .accessibilityValue(obscuresSurroundings ? "已开启" : "已关闭")
+                        .accessibilityHint("保留中心植物，模糊照片周围可能出现的路人和标识")
+
                         VStack(spacing: PQSpacing.sm) {
+                            Button {
+                                onUsePhoto(displayedImage)
+                            } label: {
+                                Label("采用这张证据", systemImage: "tray.and.arrow.down.fill")
+                            }
+                            .buttonStyle(PrimaryActionButtonStyle())
+                            .disabled(isPreparingProtection)
+
                             Button(action: onRetake) {
                                 Label("重新拍一张", systemImage: "camera.fill")
                             }
-                            .buttonStyle(PrimaryActionButtonStyle())
-
-                            Button("仍然采用这张照片", action: onUsePhoto)
-                                .font(.headline)
-                                .frame(maxWidth: .infinity)
-                                .frame(minHeight: 48)
-                                .buttonStyle(.bordered)
-                                .tint(PQColor.forest)
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: 48)
+                            .buttonStyle(.bordered)
+                            .tint(PQColor.forest)
                         }
                     }
                     .frame(maxWidth: 620)
@@ -1124,6 +1220,21 @@ private struct PhotoQualityReviewView: View {
             }
         }
         .presentationDetents([.large])
+    }
+
+    private func setSurroundingsProtection(_ enabled: Bool) {
+        obscuresSurroundings = enabled
+        guard enabled, protectedImage == nil, !isPreparingProtection else { return }
+
+        isPreparingProtection = true
+        let sourceImage = image
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = EvidencePhotoPrivacyProcessor.obscuringSurroundings(in: sourceImage)
+            DispatchQueue.main.async {
+                protectedImage = result
+                isPreparingProtection = false
+            }
+        }
     }
 }
 

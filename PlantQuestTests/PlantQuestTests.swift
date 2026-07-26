@@ -622,6 +622,31 @@ struct PlantQuestTests {
         #expect(EvidencePhotoQualityAnalyzer.analyze(detailed).isGoodEnough)
     }
 
+    @Test func privacyProtectionPreservesEvidenceDimensionsAndChangesSurroundings() {
+        let original = checkerboardImage()
+        let protected = EvidencePhotoPrivacyProcessor.obscuringSurroundings(in: original)
+
+        #expect(protected.size == original.size)
+        #expect(protected.pngData() != original.pngData())
+    }
+
+    @Test func evidencePhotosUseSanitizedProtectedLocalPaths() throws {
+        let testRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("PlantQuestMediaTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: testRoot) }
+
+        let path = try EvidencePhotoStore.save(
+            checkerboardImage(),
+            questID: "case/01",
+            evidenceID: "edge shot",
+            rootDirectory: testRoot
+        )
+
+        #expect(path.hasSuffix("PlantQuest/Evidence/case-01/edge-shot.jpg"))
+        #expect(FileManager.default.fileExists(atPath: path))
+        #expect(UIImage(contentsOfFile: path) != nil)
+    }
+
     private func solidImage(color: UIColor) -> UIImage {
         UIGraphicsImageRenderer(size: CGSize(width: 96, height: 96)).image { context in
             color.setFill()
