@@ -40,6 +40,9 @@ struct PlantQuestTests {
         session.selectSuspect(quest.suspects[2])
         session.setDisposition(.retained, for: quest.suspects[2].id)
         session.conclude()
+        #expect(session.stage == .spatialConclusion)
+
+        session.finishSpatialConclusion()
         #expect(session.stage == .conclusion)
     }
 
@@ -246,6 +249,7 @@ struct PlantQuestTests {
         let suspect = quest.suspects.first { $0.id == quest.recommendedSuspectID }!
         var session = QuestSession(questID: quest.id)
         session.stage = .reasoning
+        session.investigationMode = .augmentedReality
         session.selectSuspect(suspect)
         session.setDisposition(.needsMoreEvidence, for: suspect.id)
         session.assess(
@@ -276,6 +280,7 @@ struct PlantQuestTests {
         #expect(restored?.reviewedComparisonKeys == ["same-species"])
         #expect(restored?.comparisonOpacity == 0.74)
         #expect(restored?.isTemplateWorkbenchCompleted == true)
+        #expect(restored?.investigationMode == .augmentedReality)
 
         state.clearActiveSession(for: quest.id)
         #expect(state.activeSession(for: quest.id) == nil)
@@ -296,6 +301,29 @@ struct PlantQuestTests {
         session.toggleComparisonReview("light-direction")
         #expect(!session.isTemplateWorkbenchCompleted)
         #expect(session.reviewedComparisonKeys == ["same-species", "light-direction"])
+    }
+
+    @Test func spatialConclusionIsAResumableQuestStage() {
+        let suiteName = "PlantQuestSpatialConclusion.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let state = AppState(defaults: defaults)
+        let suspect = quest.suspects.first { $0.id == quest.recommendedSuspectID }!
+        var session = QuestSession(questID: quest.id)
+        session.stage = .reasoning
+        session.investigationMode = .augmentedReality
+        session.selectSuspect(suspect)
+        session.setDisposition(.retained, for: suspect.id)
+        session.conclude()
+        state.saveActiveSession(session)
+
+        var restored = AppState(defaults: defaults).activeSession(for: quest.id)
+        #expect(restored?.stage == .spatialConclusion)
+        #expect(restored?.investigationMode == .augmentedReality)
+
+        restored?.finishSpatialConclusion()
+        #expect(restored?.stage == .conclusion)
     }
 
     @Test func plantArchiveContainsCompleteTraitsAndReciprocalQuestLinks() {

@@ -9,12 +9,6 @@ private struct PendingPhotoReview: Identifiable {
 }
 
 struct QuestFlowView: View {
-    private enum InvestigationMode {
-        case demo
-        case camera
-        case augmentedReality
-    }
-
     let quest: Quest
     let onQuestCompleted: (QuestSession) -> Void
 
@@ -75,8 +69,7 @@ struct QuestFlowView: View {
         }
         .alert("无法使用相机", isPresented: $showCameraDenied) {
             Button("使用预置现场") {
-                investigationMode = .demo
-                session.enterInvestigation()
+                beginInvestigation(.demo)
             }
             Button("暂不开始", role: .cancel) {}
         } message: {
@@ -133,6 +126,7 @@ struct QuestFlowView: View {
         .onAppear {
             if let savedSession = appState.activeSession(for: quest.id) {
                 session = savedSession
+                investigationMode = savedSession.investigationMode ?? .demo
             }
             if session.stage == .investigating {
                 AudioFeedback.startAmbientNature()
@@ -174,8 +168,10 @@ struct QuestFlowView: View {
             evidenceReview
         case .reasoning:
             reasoning
+        case .spatialConclusion:
+            spatialConclusion
         case .conclusion:
-            conclusion
+            conclusionDossier
         case .completed:
             completion
         }
@@ -305,8 +301,7 @@ struct QuestFlowView: View {
                     }
 
                     Button {
-                        investigationMode = .demo
-                        session.enterInvestigation()
+                        beginInvestigation(.demo)
                     } label: {
                         Text("使用预置现场")
                             .font(.headline)
@@ -396,7 +391,7 @@ struct QuestFlowView: View {
                             },
                             onUseDemo: {
                                 self.arTrackingIssue = nil
-                                investigationMode = .demo
+                                beginInvestigation(.demo)
                                 isARAreaLocked = false
                             }
                         )
@@ -666,7 +661,20 @@ struct QuestFlowView: View {
         }
     }
 
-    private var conclusion: some View {
+    private var spatialConclusion: some View {
+        SpatialConclusionView(
+            evidence: quest.conclusionEvidence,
+            conclusion: conclusionTitle,
+            usesLiveAR: investigationMode == .augmentedReality
+                && ARInvestigationView.isSupported,
+            onClose: { showExitConfirmation = true },
+            onContinue: {
+                session.finishSpatialConclusion()
+            }
+        )
+    }
+
+    private var conclusionDossier: some View {
         QuestPageContainer(onClose: { showExitConfirmation = true }) {
             VStack(alignment: .leading, spacing: PQSpacing.lg) {
                 ZStack {
@@ -889,10 +897,14 @@ struct QuestFlowView: View {
                 showCameraDenied = true
                 return
             }
-            investigationMode = mode
             arTrackingIssue = nil
-            session.enterInvestigation()
+            beginInvestigation(mode)
         }
+    }
+
+    private func beginInvestigation(_ mode: InvestigationMode) {
+        investigationMode = mode
+        session.enterInvestigation(mode: mode)
     }
 
     private func reviewCapturedImage(_ image: UIImage, for evidence: Evidence) {
@@ -1671,7 +1683,6 @@ private struct ConclusionEvidenceAssembly: View {
             withAnimation(PQMotion.emphasis) {
                 isConclusionVisible = true
             }
-            HapticFeedback.investigationCompleted()
         }
         .accessibilityElement(children: .contain)
     }

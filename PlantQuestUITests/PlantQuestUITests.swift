@@ -47,6 +47,7 @@ final class PlantQuestUITests: XCTestCase {
         }
 
         tap("提交证据链", in: app)
+        tap("生成调查档案", in: app)
         tap("收入探植手账", in: app)
         tap("返回调查局", in: app)
 

@@ -23,6 +23,11 @@ enum HapticFeedback {
     }
 
     static func investigationCompleted() {
+        guard isEnabled else { return }
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
+
+    static func evidenceChainAssembled() {
         AudioFeedback.play(.completionStamp)
         guard isEnabled else { return }
         UINotificationFeedbackGenerator().notificationOccurred(.success)

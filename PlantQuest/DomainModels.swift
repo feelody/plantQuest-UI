@@ -6,6 +6,7 @@ enum QuestStage: String, Codable, CaseIterable {
     case investigating
     case reviewingEvidence
     case reasoning
+    case spatialConclusion
     case conclusion
     case completed
 }
@@ -14,6 +15,12 @@ enum QuestTemplate: String, Codable, CaseIterable, Hashable {
     case identityAndDamage
     case seasonalRevisit
     case lookalikeComparison
+}
+
+enum InvestigationMode: String, Codable, CaseIterable {
+    case demo
+    case camera
+    case augmentedReality
 }
 
 struct Evidence: Identifiable, Hashable, Codable {
@@ -109,6 +116,7 @@ struct QuestSession: Equatable, Codable {
     var reviewedComparisonKeys: Set<String> = []
     var comparisonOpacity = 0.55
     var isTemplateWorkbenchCompleted = false
+    var investigationMode: InvestigationMode?
     var startedAt: Date?
     var completedAt: Date?
 
@@ -117,7 +125,10 @@ struct QuestSession: Equatable, Codable {
         stage = .locating
     }
 
-    mutating func enterInvestigation() {
+    mutating func enterInvestigation(mode: InvestigationMode? = nil) {
+        if let mode {
+            investigationMode = mode
+        }
         stage = .investigating
     }
 
@@ -200,6 +211,11 @@ struct QuestSession: Equatable, Codable {
             let selectedSuspectID,
             disposition(for: selectedSuspectID) == .retained
         else { return }
+        stage = .spatialConclusion
+    }
+
+    mutating func finishSpatialConclusion() {
+        guard stage == .spatialConclusion else { return }
         stage = .conclusion
     }
 

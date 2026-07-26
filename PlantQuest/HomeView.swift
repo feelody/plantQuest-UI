@@ -345,6 +345,7 @@ private extension QuestStage {
         case .investigating: "现场证据尚未收集完成"
         case .reviewingEvidence: "证据正在等待复核"
         case .reasoning: "推理工作台尚未完成"
+        case .spatialConclusion: "空间证据链等待生成档案"
         case .conclusion: "调查结论等待归档"
         case .completed: "案件已经完成"
         }
