@@ -14,6 +14,19 @@ private struct PendingEvidenceCollection: Identifiable {
     let photoPath: String?
 }
 
+private struct StationaryTransitionModifier: ViewModifier, Animatable {
+    var progress: CGFloat
+
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        content
+    }
+}
+
 struct InvestigationInterruptionResponse: Equatable {
     let shouldCancelCapture: Bool
     let trackingIssue: ARTrackingIssue?
@@ -95,6 +108,7 @@ struct QuestFlowView: View {
     @State private var unlockedAchievementDuringCompletion = false
     @State private var persistenceTask: Task<Void, Never>?
     @State private var transitionDirection: QuestFlowTransitionDirection = .forward
+    @State private var transitionLayer: Double = 0
     @State private var sessionBeforeEntry: QuestSession?
     @State private var hasCapturedEntrySession = false
     @State private var shouldPersistOnDisappear = true
@@ -128,6 +142,7 @@ struct QuestFlowView: View {
 
             screen
                 .id(session.stage)
+                .zIndex(transitionLayer)
                 .transition(stageTransition)
         }
         .animation(
@@ -291,16 +306,24 @@ struct QuestFlowView: View {
     }
 
     private var stageTransition: AnyTransition {
+        let stationaryRemoval = AnyTransition.modifier(
+            active: StationaryTransitionModifier(progress: 1),
+            identity: StationaryTransitionModifier(progress: 0)
+        )
+
         guard !reduceMotion else {
-            return .asymmetric(insertion: .opacity, removal: .identity)
+            return .asymmetric(
+                insertion: .opacity,
+                removal: stationaryRemoval
+            )
         }
 
         let insertionEdge: Edge =
             transitionDirection == .forward ? .trailing : .leading
 
         return .asymmetric(
-            insertion: .move(edge: insertionEdge).combined(with: .opacity),
-            removal: .identity
+            insertion: .move(edge: insertionEdge),
+            removal: stationaryRemoval
         )
     }
 
@@ -1236,6 +1259,7 @@ struct QuestFlowView: View {
             from: departingStage,
             to: updatedSession.stage
         )
+        transitionLayer += 1
         session = updatedSession
 
         isCapturing = false
@@ -1263,6 +1287,7 @@ struct QuestFlowView: View {
             from: previousStage,
             to: updatedSession.stage
         )
+        transitionLayer += 1
         session = updatedSession
     }
 
