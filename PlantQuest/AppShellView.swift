@@ -60,11 +60,22 @@ private struct JournalView: View {
                         ForEach(
                             SampleContent.allQuests.filter { appState.hasCompleted($0.id) }
                         ) { quest in
-                            CompletedCaseCard(
-                                quest: quest,
-                                session: appState.completedSession(for: quest.id),
-                                photoPaths: appState.evidencePhotoPaths
-                            )
+                            let completedSession = appState.completedSession(for: quest.id)
+                            NavigationLink {
+                                JournalCaseDetailView(
+                                    quest: quest,
+                                    session: completedSession,
+                                    legacyPhotoPaths: appState.evidencePhotoPaths
+                                )
+                            } label: {
+                                CompletedCaseCard(
+                                    quest: quest,
+                                    session: completedSession,
+                                    photoPaths: appState.evidencePhotoPaths
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("打开完整调查档案")
                         }
 
                         VStack(alignment: .leading, spacing: PQSpacing.md) {
@@ -184,7 +195,7 @@ private struct CompletedCaseCard: View {
                 HStack(spacing: 8) {
                     ForEach(quest.evidence) { evidence in
                         JournalEvidenceThumbnail(
-                            path: photoPaths[evidence.id],
+                            path: photoPath(for: evidence.id),
                             symbol: evidence.symbol
                         )
                         .frame(width: 74)
@@ -199,26 +210,14 @@ private struct CompletedCaseCard: View {
             .font(.caption.weight(.semibold))
             .foregroundStyle(PQColor.forest)
 
-            if let selectedSuspectID = session?.selectedSuspectID {
-                VStack(alignment: .leading, spacing: 7) {
-                    ForEach(quest.evidence) { evidence in
-                        HStack(spacing: 8) {
-                            Image(systemName: relation(for: evidence.id, suspectID: selectedSuspectID).symbol)
-                                .foregroundStyle(relation(for: evidence.id, suspectID: selectedSuspectID).color)
-                                .frame(width: 18)
-                            Text(evidence.finding)
-                                .font(.caption)
-                                .foregroundStyle(PQColor.ink)
-                                .lineLimit(2)
-                            Spacer(minLength: 4)
-                            Text(relation(for: evidence.id, suspectID: selectedSuspectID).title)
-                                .font(.caption2.bold())
-                                .foregroundStyle(relation(for: evidence.id, suspectID: selectedSuspectID).color)
-                        }
-                    }
-                }
-                .padding(12)
-                .background(PQColor.paper.opacity(0.46), in: RoundedRectangle(cornerRadius: 16))
+            HStack {
+                Label("查看完整调查档案", systemImage: "doc.text.magnifyingglass")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(PQColor.ink)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption.bold())
+                    .foregroundStyle(PQColor.forest)
             }
         }
         .paperCard()
@@ -244,47 +243,13 @@ private struct CompletedCaseCard: View {
         return SampleContent.plants.first { $0.id == plantID }
     }
 
-    private func relation(
-        for evidenceID: String,
-        suspectID: String
-    ) -> EvidenceRelationPresentation {
-        EvidenceRelationPresentation(
-            relation: session?.assessment(
-                evidenceID: evidenceID,
-                suspectID: suspectID
-            )
+    private func photoPath(for evidenceID: String) -> String? {
+        JournalArchive.photoPath(
+            questID: quest.id,
+            evidenceID: evidenceID,
+            session: session,
+            legacyPhotoPaths: photoPaths
         )
-    }
-}
-
-private struct EvidenceRelationPresentation {
-    let relation: EvidenceRelation?
-
-    var title: String {
-        switch relation {
-        case .supports: "支持"
-        case .conflicts: "冲突"
-        case .uncertain: "待确认"
-        case nil: "未记录"
-        }
-    }
-
-    var symbol: String {
-        switch relation {
-        case .supports: "checkmark.circle.fill"
-        case .conflicts: "minus.circle.fill"
-        case .uncertain: "questionmark.circle.fill"
-        case nil: "circle.dashed"
-        }
-    }
-
-    var color: Color {
-        switch relation {
-        case .supports: PQColor.forest
-        case .conflicts: PQColor.terracotta
-        case .uncertain: PQColor.moss
-        case nil: PQColor.mutedInk
-        }
     }
 }
 

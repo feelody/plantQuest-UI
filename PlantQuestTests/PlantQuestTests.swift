@@ -213,6 +213,32 @@ struct PlantQuestTests {
         #expect(session.evidencePhotoPaths[evidence.id] == "/tmp/edge.jpg")
     }
 
+    @Test func journalArchivePrefersCaseSessionPhotosOverLegacyKeys() {
+        var session = QuestSession(questID: quest.id)
+        session.evidencePhotoPaths["edge"] = "/case-leaf-edge/edge.jpg"
+        let legacy = [
+            "edge": "/legacy/edge.jpg",
+            "\(quest.id)::edge": "/namespaced/edge.jpg"
+        ]
+
+        #expect(
+            JournalArchive.photoPath(
+                questID: quest.id,
+                evidenceID: "edge",
+                session: session,
+                legacyPhotoPaths: legacy
+            ) == "/case-leaf-edge/edge.jpg"
+        )
+        #expect(
+            JournalArchive.photoPath(
+                questID: quest.id,
+                evidenceID: "edge",
+                session: nil,
+                legacyPhotoPaths: legacy
+            ) == "/namespaced/edge.jpg"
+        )
+    }
+
     @Test func completingFlagshipUnlocksCoreAchievements() {
         let suiteName = "PlantQuestAchievements.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!

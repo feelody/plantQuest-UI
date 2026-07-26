@@ -265,3 +265,16 @@ struct QuestSession: Equatable, Codable {
         "\(evidenceID)::\(suspectID)"
     }
 }
+
+enum JournalArchive {
+    static func photoPath(
+        questID: String,
+        evidenceID: String,
+        session: QuestSession?,
+        legacyPhotoPaths: [String: String]
+    ) -> String? {
+        session?.evidencePhotoPaths[evidenceID]
+            ?? legacyPhotoPaths["\(questID)::\(evidenceID)"]
+            ?? legacyPhotoPaths[evidenceID]
+    }
+}
