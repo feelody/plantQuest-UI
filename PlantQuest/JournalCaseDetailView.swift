@@ -25,6 +25,9 @@ struct JournalCaseDetailView: View {
                     if quest.template == .seasonalRevisit {
                         seasonalComparisonSection
                     }
+                    if quest.template == .lookalikeComparison {
+                        traitComparisonSection
+                    }
 
                     growthSection
                 }
@@ -221,6 +224,60 @@ struct JournalCaseDetailView: View {
                 )
                 .font(.caption)
                 .foregroundStyle(PQColor.mutedInk)
+
+                if let finding = session?.seasonalChangeFinding {
+                    HStack(alignment: .top, spacing: 11) {
+                        Image(systemName: finding.symbol)
+                            .foregroundStyle(finding.color)
+                            .frame(width: 30, height: 30)
+                            .background(finding.color.opacity(0.12), in: Circle())
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("叠层发现：\(finding.title)")
+                                .font(.headline)
+                                .foregroundStyle(PQColor.ink)
+                            Text(finding.detail)
+                                .font(.caption)
+                                .foregroundStyle(PQColor.mutedInk)
+                        }
+                    }
+                    .padding(12)
+                    .background(
+                        finding.color.opacity(0.08),
+                        in: RoundedRectangle(cornerRadius: 16)
+                    )
+                }
+            }
+        }
+    }
+
+    private var traitComparisonSection: some View {
+        JournalSection(title: "样本对照记录", eyebrow: "COMPARE BOARD") {
+            VStack(spacing: 0) {
+                ForEach(Array(quest.evidence.enumerated()), id: \.element.id) { index, evidence in
+                    HStack(spacing: 11) {
+                        Image(systemName: evidence.symbol)
+                            .foregroundStyle(PQColor.forest)
+                            .frame(width: 34, height: 34)
+                            .background(PQColor.sprout.opacity(0.16), in: Circle())
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(evidence.title)
+                                .font(.subheadline.bold())
+                                .foregroundStyle(PQColor.ink)
+                            Text(traitFinding(for: evidence.id).title)
+                                .font(.caption)
+                                .foregroundStyle(traitFinding(for: evidence.id).color)
+                        }
+                        Spacer()
+                        Image(systemName: traitFinding(for: evidence.id).symbol)
+                            .foregroundStyle(traitFinding(for: evidence.id).color)
+                    }
+                    .padding(.vertical, 11)
+
+                    if index < quest.evidence.count - 1 {
+                        Divider()
+                            .padding(.leading, 45)
+                    }
+                }
             }
         }
     }
@@ -338,6 +395,10 @@ struct JournalCaseDetailView: View {
     private func relation(for evidenceID: String) -> EvidenceRelation? {
         guard let suspectID = session?.selectedSuspectID else { return nil }
         return session?.assessment(evidenceID: evidenceID, suspectID: suspectID)
+    }
+
+    private func traitFinding(for evidenceID: String) -> TraitComparisonFinding {
+        session?.traitComparisonFindings?[evidenceID] ?? .needsMoreObservation
     }
 }
 

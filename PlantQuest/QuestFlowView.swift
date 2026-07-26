@@ -577,12 +577,16 @@ struct QuestFlowView: View {
                 currentPhotoPath: currentComparisonPhotoPath,
                 reviewedKeys: session.reviewedComparisonKeys,
                 opacity: session.comparisonOpacity,
+                changeFinding: session.seasonalChangeFinding,
                 isCompleted: session.isTemplateWorkbenchCompleted,
                 onToggle: { key in
                     session.toggleComparisonReview(key)
                 },
                 onOpacityChange: { opacity in
                     session.updateComparisonOpacity(opacity)
+                },
+                onSelectChange: { finding in
+                    session.selectSeasonalChange(finding)
                 },
                 onComplete: {
                     session.completeTemplateWorkbench()
@@ -592,9 +596,13 @@ struct QuestFlowView: View {
             LookalikeComparisonWorkbench(
                 evidence: quest.evidence,
                 reviewedKeys: session.reviewedComparisonKeys,
+                findings: session.traitComparisonFindings ?? [:],
                 isCompleted: session.isTemplateWorkbenchCompleted,
-                onToggle: { key in
-                    session.toggleComparisonReview(key)
+                onSelectFinding: { evidenceID, finding in
+                    session.recordTraitComparison(
+                        finding,
+                        for: evidenceID
+                    )
                 },
                 onComplete: {
                     session.completeTemplateWorkbench()

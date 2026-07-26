@@ -237,9 +237,11 @@ struct SeasonalRevisitWorkbench: View {
     let currentPhotoPath: String?
     let reviewedKeys: Set<String>
     let opacity: Double
+    let changeFinding: SeasonalChangeFinding?
     let isCompleted: Bool
     let onToggle: (String) -> Void
     let onOpacityChange: (Double) -> Void
+    let onSelectChange: (SeasonalChangeFinding) -> Void
     let onComplete: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -266,7 +268,10 @@ struct SeasonalRevisitWorkbench: View {
     ]
 
     private var isReady: Bool {
-        checkpoints.allSatisfy { reviewedKeys.contains($0.id) }
+        isCompleted || (
+            checkpoints.allSatisfy { reviewedKeys.contains($0.id) }
+                && changeFinding != nil
+        )
     }
 
     var body: some View {
@@ -333,6 +338,29 @@ struct SeasonalRevisitWorkbench: View {
                     in: 0.15...0.90
                 )
                 .tint(PQColor.terracotta)
+            }
+
+            VStack(alignment: .leading, spacing: 9) {
+                Text("你从叠层中看到了什么？")
+                    .font(.headline)
+                    .foregroundStyle(PQColor.ink)
+
+                ForEach(SeasonalChangeFinding.allCases, id: \.self) { finding in
+                    SeasonalChangeOption(
+                        finding: finding,
+                        isSelected: changeFinding == finding
+                    ) {
+                        withAnimation(
+                            PQMotion.respectingReduceMotion(
+                                reduceMotion,
+                                preferred: PQMotion.selection
+                            )
+                        ) {
+                            onSelectChange(finding)
+                        }
+                        HapticFeedback.hypothesisChanged()
+                    }
+                }
             }
 
             VStack(spacing: 8) {
@@ -418,14 +446,17 @@ struct SeasonalRevisitWorkbench: View {
 struct LookalikeComparisonWorkbench: View {
     let evidence: [Evidence]
     let reviewedKeys: Set<String>
+    let findings: [String: TraitComparisonFinding]
     let isCompleted: Bool
-    let onToggle: (String) -> Void
+    let onSelectFinding: (String, TraitComparisonFinding) -> Void
     let onComplete: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var isReady: Bool {
-        evidence.allSatisfy { reviewedKeys.contains($0.id) }
+        isCompleted || evidence.allSatisfy {
+            findings[$0.id] != nil || reviewedKeys.contains($0.id)
+        }
     }
 
     var body: some View {
@@ -443,34 +474,22 @@ struct LookalikeComparisonWorkbench: View {
             HStack(spacing: 10) {
                 LeafSampleCard(
                     label: "样本 A",
-                    subtitle: "互生 · 三出脉",
-                    symbol: "leaf.fill",
-                    rotation: -14,
+                    subtitle: "香樟候选 · 互生",
+                    imageName: "PlantCamphor",
                     accent: PQColor.forest
                 )
                 LeafSampleCard(
                     label: "样本 B",
-                    subtitle: "对生 · 细锯齿",
-                    symbol: "camera.macro",
-                    rotation: 11,
+                    subtitle: "桂花候选 · 对生",
+                    imageName: "PlantOsmanthus",
                     accent: PQColor.moss
                 )
             }
 
             VStack(spacing: 8) {
                 ForEach(evidence) { item in
-                    Button {
-                        withAnimation(
-                            PQMotion.respectingReduceMotion(
-                                reduceMotion,
-                                preferred: PQMotion.selection
-                            )
-                        ) {
-                            onToggle(item.id)
-                        }
-                        HapticFeedback.selection()
-                    } label: {
-                        HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 11) {
+                        HStack(alignment: .top, spacing: 12) {
                             Image(systemName: item.symbol)
                                 .font(.headline)
                                 .foregroundStyle(PQColor.forest)
@@ -485,29 +504,34 @@ struct LookalikeComparisonWorkbench: View {
                                     .foregroundStyle(PQColor.mutedInk)
                                     .multilineTextAlignment(.leading)
                             }
-                            Spacer()
-                            Image(
-                                systemName: reviewedKeys.contains(item.id)
-                                    ? "checkmark.circle.fill"
-                                    : "circle"
-                            )
-                            .font(.title3)
-                            .foregroundStyle(
-                                reviewedKeys.contains(item.id)
-                                    ? PQColor.moss
-                                    : PQColor.mutedInk.opacity(0.34)
-                            )
                         }
-                        .padding(12)
-                        .background(
-                            reviewedKeys.contains(item.id)
-                                ? PQColor.sprout.opacity(0.12)
-                                : Color.clear,
-                            in: RoundedRectangle(cornerRadius: 15)
-                        )
+
+                        HStack(spacing: 7) {
+                            ForEach(TraitComparisonFinding.allCases, id: \.self) { finding in
+                                TraitFindingButton(
+                                    finding: finding,
+                                    isSelected: findings[item.id] == finding
+                                ) {
+                                    withAnimation(
+                                        PQMotion.respectingReduceMotion(
+                                            reduceMotion,
+                                            preferred: PQMotion.selection
+                                        )
+                                    ) {
+                                        onSelectFinding(item.id, finding)
+                                    }
+                                    HapticFeedback.selection()
+                                }
+                            }
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("标记这一项已完成对照")
+                    .padding(12)
+                    .background(
+                        findings[item.id] != nil || reviewedKeys.contains(item.id)
+                            ? PQColor.sprout.opacity(0.12)
+                            : Color.clear,
+                        in: RoundedRectangle(cornerRadius: 15)
+                    )
                 }
             }
 
@@ -602,21 +626,27 @@ private struct WorkbenchPhotoLabel: View {
 private struct LeafSampleCard: View {
     let label: String
     let subtitle: String
-    let symbol: String
-    let rotation: Double
+    let imageName: String
     let accent: Color
 
     var body: some View {
-        VStack(spacing: 8) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 18)
-                    .fill(accent.opacity(0.12))
-                Image(systemName: symbol)
-                    .font(.system(size: 62, weight: .light))
-                    .foregroundStyle(accent)
-                    .rotationEffect(.degrees(rotation))
-            }
-            .frame(height: 118)
+        VStack(alignment: .leading, spacing: 8) {
+            Image(imageName)
+                .resizable()
+                .scaledToFill()
+                .frame(maxWidth: .infinity)
+                .frame(height: 118)
+                .clipped()
+                .overlay(alignment: .topLeading) {
+                    Text(label)
+                        .font(.caption2.bold())
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 6)
+                        .background(.black.opacity(0.46), in: Capsule())
+                        .padding(8)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 18))
 
             Text(label)
                 .font(.headline)
@@ -624,9 +654,151 @@ private struct LeafSampleCard: View {
             Text(subtitle)
                 .font(.caption)
                 .foregroundStyle(PQColor.mutedInk)
+                .lineLimit(2)
         }
         .frame(maxWidth: .infinity)
         .padding(10)
         .background(PQColor.fieldPaper.opacity(0.72), in: RoundedRectangle(cornerRadius: 20))
+    }
+}
+
+private struct SeasonalChangeOption: View {
+    let finding: SeasonalChangeFinding
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: finding.symbol)
+                    .font(.headline)
+                    .foregroundStyle(isSelected ? .white : finding.color)
+                    .frame(width: 42, height: 42)
+                    .background(
+                        isSelected ? finding.color : finding.color.opacity(0.12),
+                        in: Circle()
+                    )
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(finding.title)
+                        .font(.subheadline.bold())
+                        .foregroundStyle(PQColor.ink)
+                    Text(finding.detail)
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                        .multilineTextAlignment(.leading)
+                }
+
+                Spacer()
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(
+                        isSelected ? finding.color : PQColor.mutedInk.opacity(0.34)
+                    )
+            }
+            .padding(11)
+            .background(
+                isSelected ? finding.color.opacity(0.09) : Color.clear,
+                in: RoundedRectangle(cornerRadius: 16)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(isSelected ? "已选择" : "未选择")
+    }
+}
+
+private struct TraitFindingButton: View {
+    let finding: TraitComparisonFinding
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: finding.symbol)
+                    .font(.caption.bold())
+                Text(finding.shortTitle)
+                    .font(.caption2.bold())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
+            }
+            .foregroundStyle(isSelected ? .white : finding.color)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(
+                isSelected ? finding.color : finding.color.opacity(0.09),
+                in: RoundedRectangle(cornerRadius: 12)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(finding.title)
+        .accessibilityValue(isSelected ? "已选择" : "未选择")
+    }
+}
+
+extension SeasonalChangeFinding {
+    var title: String {
+        switch self {
+        case .budScalesOpening: "芽鳞明显张开"
+        case .directionalGrowth: "向光一侧变化更快"
+        case .noClearChange: "暂时看不出明显变化"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .budScalesOpening: "本次芽体比基准记录更饱满，内部嫩叶已经显露。"
+        case .directionalGrowth: "变化集中在朝南或无遮挡一侧，需要结合光照继续判断。"
+        case .noClearChange: "保留不确定性，换一个角度或下次重访再比较。"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .budScalesOpening: "camera.macro"
+        case .directionalGrowth: "sun.max.fill"
+        case .noClearChange: "questionmark.circle"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .budScalesOpening: PQColor.forest
+        case .directionalGrowth: PQColor.terracotta
+        case .noClearChange: PQColor.moss
+        }
+    }
+}
+
+extension TraitComparisonFinding {
+    var title: String {
+        switch self {
+        case .clearlyDifferent: "两个样本差异明确"
+        case .appearsSimilar: "两个样本特征接近"
+        case .needsMoreObservation: "还需要继续观察"
+        }
+    }
+
+    var shortTitle: String {
+        switch self {
+        case .clearlyDifferent: "差异明确"
+        case .appearsSimilar: "特征接近"
+        case .needsMoreObservation: "需再观察"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .clearlyDifferent: "arrow.left.and.right"
+        case .appearsSimilar: "equal"
+        case .needsMoreObservation: "questionmark"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .clearlyDifferent: PQColor.forest
+        case .appearsSimilar: PQColor.moss
+        case .needsMoreObservation: PQColor.terracotta
+        }
     }
 }
