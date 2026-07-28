@@ -156,9 +156,21 @@ struct QuickStartView: View {
 
             Spacer(minLength: 8)
 
-            Text("\(currentPage + 1) / \(pageCount)")
-                .font(.caption.bold().monospacedDigit())
-                .foregroundStyle(PQColor.mutedInk)
+            if currentPage < pageCount - 1 {
+                Button("跳过") {
+                    HapticFeedback.selection()
+                    onComplete()
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(PQColor.forest)
+                .frame(minWidth: 44, minHeight: 44)
+                .accessibilityHint("跳过介绍，前往建立本机调查员身份")
+            } else {
+                Text("\(currentPage + 1) / \(pageCount)")
+                    .font(.caption.bold().monospacedDigit())
+                    .foregroundStyle(PQColor.mutedInk)
+                    .frame(minWidth: 44, minHeight: 44)
+            }
 
             Button {
                 isSettingsPresented = true
@@ -359,7 +371,7 @@ struct QuickStartView: View {
 
     private var privacyNote: some View {
         Label(
-            "无需账号 · 照片与调查进度默认保存在本机",
+            "可建立本机探员身份 · 无需手机号或真实姓名",
             systemImage: "hand.raised.fill"
         )
         .font(.caption.weight(.semibold))
@@ -369,9 +381,12 @@ struct QuickStartView: View {
 }
 
 private struct StoryPoint: Identifiable {
-    let id = UUID()
     let symbol: String
     let text: String
+
+    var id: String {
+        "\(symbol)-\(text)"
+    }
 }
 
 private struct OnboardingStoryPage: View {

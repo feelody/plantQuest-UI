@@ -2,28 +2,44 @@ import SwiftUI
 import UIKit
 
 struct AppShellView: View {
-    @State private var selection = 0
+    private enum AppTab: Hashable {
+        case explore
+        case journal
+        case library
+        case profile
+    }
+
+    @State private var selection: AppTab = .explore
 
     var body: some View {
         TabView(selection: $selection) {
             HomeView()
-                .tag(0)
+                .tag(AppTab.explore)
                 .tabItem {
                     Label("探案", systemImage: "magnifyingglass")
                 }
 
             JournalView()
-                .tag(1)
+                .tag(AppTab.journal)
                 .tabItem {
                     Label("手账", systemImage: "book.closed.fill")
                 }
 
             PlantLibraryView()
-                .tag(2)
+                .tag(AppTab.library)
                 .tabItem {
                     Label("图鉴", systemImage: "leaf.fill")
                 }
+
+            ProfileView {
+                selection = .explore
+            }
+            .tag(AppTab.profile)
+            .tabItem {
+                Label("我的", systemImage: "person.crop.circle.fill")
+            }
         }
+        .tint(PQColor.forest)
     }
 }
 

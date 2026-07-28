@@ -1,8 +1,16 @@
 import SwiftUI
 
 struct ContentView: View {
+    private enum RootRoute: Hashable {
+        case quickStart
+        case signIn
+        case app
+    }
+
     @StateObject private var appState = AppState.live()
+    @StateObject private var profileStore = InvestigatorProfileStore()
     @AppStorage("hasCompletedQuickStart") private var hasCompletedQuickStart = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasDismissedForcedQuickStart = false
 
     private var launchArguments: [String] {
@@ -17,22 +25,58 @@ struct ContentView: View {
         return !hasCompletedQuickStart
     }
 
-    var body: some View {
-        Group {
-            if shouldShowQuickStart {
-                QuickStartView {
-                    hasCompletedQuickStart = true
-                    hasDismissedForcedQuickStart = true
-                }
-                .transition(.opacity)
-            } else {
-                AppShellView()
-                    .transition(.opacity)
-            }
+    private var shouldSkipIdentity: Bool {
+        launchArguments.contains("-skip-onboarding")
+            || launchArguments.contains("-skip-auth")
+    }
+
+    private var route: RootRoute {
+        if shouldShowQuickStart {
+            return .quickStart
         }
-        .animation(.easeInOut(duration: 0.35), value: shouldShowQuickStart)
+        if !shouldSkipIdentity && !profileStore.isSignedIn {
+            return .signIn
+        }
+        return .app
+    }
+
+    var body: some View {
+        ZStack {
+            PaperBackground()
+
+            Group {
+                switch route {
+                case .quickStart:
+                    QuickStartView {
+                        hasCompletedQuickStart = true
+                        hasDismissedForcedQuickStart = true
+                    }
+                case .signIn:
+                    SignInView()
+                case .app:
+                    AppShellView()
+                }
+            }
+            .id(route)
+            .transition(rootTransition)
+        }
+        .animation(
+            reduceMotion ? .easeOut(duration: 0.14) : PQMotion.page,
+            value: route
+        )
         .tint(PQColor.forest)
         .environmentObject(appState)
+        .environmentObject(profileStore)
+    }
+
+    private var rootTransition: AnyTransition {
+        if reduceMotion {
+            return .opacity
+        }
+        return .asymmetric(
+            insertion: .move(edge: .trailing).combined(with: .opacity),
+            removal: .opacity
+        )
     }
 }
 

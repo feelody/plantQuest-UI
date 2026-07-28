@@ -15,6 +15,14 @@ enum PQColor {
         dark: (0.58, 0.68, 0.34)
     )
     static let sunlight = Color(red: 0.93, green: 0.72, blue: 0.28)
+    static let sky = Color(
+        light: (0.22, 0.53, 0.58),
+        dark: (0.48, 0.76, 0.78)
+    )
+    static let iris = Color(
+        light: (0.43, 0.36, 0.65),
+        dark: (0.68, 0.62, 0.88)
+    )
     static let terracotta = Color(
         light: (0.74, 0.38, 0.22),
         dark: (0.94, 0.57, 0.39)
@@ -89,11 +97,17 @@ enum PQSpacing {
 }
 
 enum PQMotion {
-    static let press = Animation.smooth(duration: 0.18)
-    static let selection = Animation.smooth(duration: 0.34)
-    static let page = Animation.smooth(duration: 0.58)
-    static let reveal = Animation.smooth(duration: 0.42)
-    static let emphasis = Animation.smooth(duration: 0.52)
+    static let press = Animation.smooth(duration: 0.15)
+    static let selection = Animation.smooth(duration: 0.24)
+    static let page = Animation.smooth(duration: 0.50)
+    static let reveal = Animation.smooth(duration: 0.39)
+    static let emphasis = Animation.smooth(duration: 0.46)
+    static let entrance = Animation.smooth(duration: 0.58)
+    static let interactive = Animation.spring(
+        response: 0.52,
+        dampingFraction: 0.88,
+        blendDuration: 0.16
+    )
 
     static func respectingReduceMotion(
         _ reduceMotion: Bool,
@@ -264,6 +278,40 @@ struct PlantQuestBrandLockup: View {
         .frame(width: width, height: height)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("探植记 PlantQuest")
+    }
+}
+
+struct PlantQuestLogoSymbol: View {
+    var size: CGFloat = 92
+    var showsHalo = false
+
+    var body: some View {
+        ZStack {
+            if showsHalo {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                PQColor.sunlight.opacity(0.24),
+                                PQColor.sprout.opacity(0.10),
+                                .clear
+                            ],
+                            center: .center,
+                            startRadius: 8,
+                            endRadius: size * 0.72
+                        )
+                    )
+                    .frame(width: size * 1.52, height: size * 1.52)
+            }
+
+            Image("PlantQuestLogoMark")
+                .resizable()
+                .scaledToFit()
+                .frame(width: size, height: size)
+        }
+        .frame(width: size * (showsHalo ? 1.52 : 1), height: size * (showsHalo ? 1.52 : 1))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("探植记，自然调查与发现")
     }
 }
 

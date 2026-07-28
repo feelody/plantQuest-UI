@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var profileStore: InvestigatorProfileStore
 
     @AppStorage("soundEnabled") private var soundEnabled = true
     @AppStorage("ambientNatureEnabled") private var ambientNatureEnabled = false
@@ -74,8 +75,8 @@ struct SettingsView: View {
                             )
                             Divider()
                             SettingsInformationRow(
-                                title: "无需账号",
-                                subtitle: "不收集儿童姓名，不设置排行榜与社交关系",
+                                title: "本机调查员身份",
+                                subtitle: "只使用代号与植物角色，不要求手机号、邮箱或真实姓名",
                                 symbol: "person.crop.circle.badge.checkmark"
                             )
                         }
@@ -122,21 +123,22 @@ struct SettingsView: View {
     }
 
     private var investigatorCard: some View {
-        HStack(spacing: PQSpacing.md) {
-            ZStack {
-                Circle()
-                    .fill(PQColor.forestSolid)
-                Image(systemName: "leaf.fill")
-                    .font(.title2)
-                    .foregroundStyle(.white)
-            }
-            .frame(width: 58, height: 58)
+        let profile = profileStore.profile ?? .guest
+
+        return HStack(spacing: PQSpacing.md) {
+            InvestigatorAvatarView(
+                profile: profile,
+                size: 58,
+                showsLevel: appState.investigatorProgress.level
+            )
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("LV.\(appState.investigatorProgress.level) · \(appState.investigatorProgress.title)")
+                Text(profile.nickname)
                     .font(.headline)
                     .foregroundStyle(PQColor.ink)
-                Text("\(appState.experiencePoints) XP · 数据仅保存在本机")
+                Text(
+                    "LV.\(appState.investigatorProgress.level) \(appState.investigatorProgress.title) · \(appState.experiencePoints) XP"
+                )
                     .font(.caption)
                     .foregroundStyle(PQColor.mutedInk)
             }

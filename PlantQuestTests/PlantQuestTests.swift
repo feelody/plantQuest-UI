@@ -136,6 +136,48 @@ struct PlantQuestTests {
         #expect(afterDeletion.activeSession(for: quest.id) == newSession)
     }
 
+    @Test func localInvestigatorProfilePersistsWithoutTouchingQuestProgress() {
+        let suiteName = "PlantQuestInvestigatorProfile.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let profileStore = InvestigatorProfileStore(defaults: defaults)
+        #expect(
+            profileStore.createProfile(
+                nickname: "  青桐  ",
+                school: "春芽自然小队",
+                avatar: .binoculars
+            )
+        )
+
+        let restored = InvestigatorProfileStore(defaults: defaults)
+        #expect(restored.isSignedIn)
+        #expect(restored.profile?.nickname == "青桐")
+        #expect(restored.profile?.school == "春芽自然小队")
+        #expect(restored.profile?.avatar == .binoculars)
+
+        restored.signOut()
+        let signedOut = InvestigatorProfileStore(defaults: defaults)
+        #expect(!signedOut.isSignedIn)
+        #expect(signedOut.profile?.nickname == "青桐")
+    }
+
+    @Test func deletingLocalIdentityDoesNotDeleteInvestigationProgress() {
+        let suiteName = "PlantQuestIdentityDeletion.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let state = AppState(defaults: defaults)
+        state.accept(quest.id)
+        let profileStore = InvestigatorProfileStore(defaults: defaults)
+        profileStore.continueAsGuest()
+        profileStore.deleteLocalProfile()
+
+        #expect(profileStore.profile == nil)
+        #expect(!profileStore.isSignedIn)
+        #expect(AppState(defaults: defaults).hasAccepted(quest.id))
+    }
+
     @Test func legacyProgressSnapshotWithoutPreservedSessionsStillDecodes() throws {
         let data = Data(
             """
