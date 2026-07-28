@@ -61,7 +61,7 @@ struct SignInView: View {
                 .rotationEffect(.degrees(hasAppeared || reduceMotion ? 0 : -5))
                 .opacity(hasAppeared ? 1 : 0)
 
-            Text(mode == .existing ? "欢迎回到自然调查局" : "登录自然调查局")
+            Text(mode == .existing ? "欢迎回来" : "创建调查员资料")
                 .font(.system(.largeTitle, design: .rounded, weight: .bold))
                 .foregroundStyle(PQColor.ink)
                 .multilineTextAlignment(.center)
@@ -70,7 +70,7 @@ struct SignInView: View {
             Text(
                 mode == .existing
                     ? "继续保存你的观察、证据与成长记录。"
-                    : "建立一个本机探员身份，让每次发现都有自己的名字。"
+                    : "设置代号和头像，让每次调查都有属于你的记录。"
             )
             .font(.body)
             .foregroundStyle(PQColor.mutedInk)
@@ -118,7 +118,7 @@ struct SignInView: View {
                 InvestigatorAvatarView(profile: profile, size: 76)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(profile.isGuest ? "本机探索身份" : "已找到本机档案")
+                    Text(profile.isGuest ? "访客资料" : "已保存的个人资料")
                         .font(.caption.bold())
                         .foregroundStyle(PQColor.moss)
                     Text(profile.nickname)
@@ -150,7 +150,7 @@ struct SignInView: View {
                 .padding(.horizontal, 20)
             }
             .buttonStyle(PrimaryActionButtonStyle())
-            .accessibilityHint("使用\(profile.nickname)的本机调查档案")
+            .accessibilityHint("使用\(profile.nickname)的已保存资料")
 
             Button {
                 withAnimation(
@@ -165,7 +165,7 @@ struct SignInView: View {
                     validationMessage = nil
                 }
             } label: {
-                Text("建立新的本机身份")
+                Text("创建新的调查员资料")
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
@@ -221,7 +221,7 @@ struct SignInView: View {
 
             Button(action: createProfile) {
                 HStack {
-                    Text("建立档案并进入")
+                    Text("创建资料并进入")
                     Spacer()
                     Image(systemName: "arrow.right.circle.fill")
                         .font(.title2)
@@ -340,7 +340,7 @@ struct SignInView: View {
 
     private var privacyPromise: some View {
         VStack(spacing: 8) {
-            Label("本机身份，不需要手机号、邮箱或真实姓名", systemImage: "hand.raised.fill")
+            Label("无需注册，也不用填写手机号或真实姓名", systemImage: "hand.raised.fill")
                 .font(.caption.weight(.semibold))
             Text("调查照片与进度默认只保存在这台设备上；你可以稍后在“我的”中修改或删除身份。")
                 .font(.caption2)

@@ -1,34 +1,41 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg width="160" height="160" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="leaf" x1="47" y1="101" x2="104" y2="38" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#78A83D"/>
-      <stop offset="1" stop-color="#A6CC58"/>
+    <linearGradient id="lens" x1="35" y1="27" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#315F3D"/>
+      <stop offset="1" stop-color="#163B27"/>
     </linearGradient>
-    <linearGradient id="handle" x1="108" y1="108" x2="139" y2="139" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#E8953B"/>
-      <stop offset="1" stop-color="#C7652C"/>
+    <linearGradient id="leaf" x1="54" y1="92" x2="99" y2="44" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#72A83F"/>
+      <stop offset="1" stop-color="#B3D65F"/>
+    </linearGradient>
+    <linearGradient id="handle" x1="104" y1="103" x2="139" y2="140" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ED8A3D"/>
+      <stop offset="1" stop-color="#C94F22"/>
     </linearGradient>
   </defs>
 
-  <!-- The open ring reads as both a magnifier and the letter Q. -->
-  <path d="M113 116C102 126 87 132 71 131C40 129 17 102 20 71C23 40 50 17 81 20C105 22 125 40 131 62"
-        stroke="#234E36" stroke-width="10" stroke-linecap="round"/>
-  <path d="M128 75C128 87 124 98 117 107"
-        stroke="#E5AD3C" stroke-width="7" stroke-linecap="round"/>
+  <!-- A compact Q-shaped lens stays legible at tab-bar and app-icon sizes. -->
+  <circle cx="72" cy="70" r="47" stroke="url(#lens)" stroke-width="10"/>
+  <circle cx="72" cy="70" r="37" stroke="#DDE9C8" stroke-width="2" opacity="0.72"/>
 
-  <!-- The leaf points northeast like a compass needle. -->
-  <path d="M45 101C45 69 64 43 105 35C102 76 82 99 45 101Z" fill="url(#leaf)"/>
-  <path d="M49 96C66 82 82 62 99 42"
-        stroke="#F8F2DD" stroke-width="4.5" stroke-linecap="round"/>
-  <path d="M61 85L58 68M75 70L75 54M86 57L96 57"
-        stroke="#E6F0C9" stroke-width="2.8" stroke-linecap="round"/>
+  <!-- The discovery route turns observation into a small visual quest. -->
+  <path d="M43 91C49 78 54 70 65 65C74 61 81 54 89 43"
+        stroke="#E9A73A" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/>
+  <circle cx="43" cy="91" r="4" fill="#E9A73A"/>
 
-  <!-- The Q tail becomes the warm, tactile magnifier handle. -->
-  <path d="M108 108L137 137" stroke="#6B3821" stroke-width="18" stroke-linecap="round"/>
-  <path d="M108 108L137 137" stroke="url(#handle)" stroke-width="12" stroke-linecap="round"/>
-  <path d="M117 117L136 136" stroke="#F7C77B" stroke-width="2.4" stroke-linecap="round" opacity="0.72"/>
+  <!-- A clean leaf doubles as a compass arrow pointing toward discovery. -->
+  <path d="M52 94C51 70 65 49 101 39C99 72 82 92 52 94Z" fill="url(#leaf)"/>
+  <path d="M57 89C69 76 82 61 95 46"
+        stroke="#FFF9E8" stroke-width="4" stroke-linecap="round"/>
+  <path d="M67 78L64 65M78 66L78 55M86 56L96 55"
+        stroke="#EFF6D7" stroke-width="2.5" stroke-linecap="round"/>
 
-  <!-- A single discovery star keeps the small-size silhouette clean. -->
-  <path d="M132 23L136 33L146 37L136 41L132 51L128 41L118 37L128 33L132 23Z" fill="#E5AD3C"/>
+  <!-- The warm handle completes the Q without adding a separate badge frame. -->
+  <path d="M104 103L137 137" stroke="#173B27" stroke-width="19" stroke-linecap="round"/>
+  <path d="M104 103L137 137" stroke="url(#handle)" stroke-width="12" stroke-linecap="round"/>
+
+  <!-- One clear discovery spark adds energy without visual clutter. -->
+  <path d="M126 25L129 33L137 36L129 39L126 47L123 39L115 36L123 33L126 25Z"
+        fill="#E9A73A"/>
 </svg>

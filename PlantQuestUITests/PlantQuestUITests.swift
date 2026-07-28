@@ -140,7 +140,7 @@ final class PlantQuestUITests: XCTestCase {
         tap("接受委托", in: app)
 
         XCTAssertTrue(
-            app.staticTexts["先建立一个本机调查员身份"].waitForExistence(timeout: 2)
+            app.staticTexts["创建调查员资料"].waitForExistence(timeout: 2)
         )
         tap("暂不填写，直接探索", in: app)
         XCTAssertTrue(app.buttons["开始调查"].waitForExistence(timeout: 2))

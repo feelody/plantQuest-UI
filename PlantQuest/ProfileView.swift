@@ -78,7 +78,7 @@ struct ProfileView: View {
                     progress: appState.progress(for: achievement)
                 )
             }
-            .alert("退出本机身份？", isPresented: $isSignOutConfirmationPresented) {
+            .alert("退出当前账号？", isPresented: $isSignOutConfirmationPresented) {
                 Button("退出", role: .destructive) {
                     profileStore.signOut()
                 }
@@ -109,7 +109,7 @@ struct ProfileView: View {
                 )
 
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(profile.isGuest ? "本机探员" : profile.schoolDisplayName)
+                    Text(profile.isGuest ? "访客" : profile.schoolDisplayName)
                         .font(.caption.bold())
                         .foregroundStyle(.white.opacity(0.76))
                     Text(profile.nickname)
@@ -349,7 +349,7 @@ struct ProfileView: View {
                     .background(PQColor.sprout.opacity(0.13), in: Circle())
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("本机调查员身份")
+                    Text("调查员资料")
                         .font(.headline)
                         .foregroundStyle(PQColor.ink)
                     Text("资料与调查进度默认只保存在这台设备上")
@@ -568,7 +568,7 @@ private struct ProfileEditorView: View {
                         }
                         .buttonStyle(PrimaryActionButtonStyle())
 
-                        Button("删除本机身份", role: .destructive) {
+                        Button("删除本地账号", role: .destructive) {
                             showsDeleteConfirmation = true
                         }
                         .font(.subheadline.weight(.semibold))
@@ -587,14 +587,14 @@ private struct ProfileEditorView: View {
                     }
                 }
             }
-            .alert("删除本机身份？", isPresented: $showsDeleteConfirmation) {
+            .alert("删除本地账号？", isPresented: $showsDeleteConfirmation) {
                 Button("删除", role: .destructive) {
                     dismiss()
                     profileStore.deleteLocalProfile()
                 }
                 Button("取消", role: .cancel) {}
             } message: {
-                Text("代号和头像会被删除，调查案件、照片与图鉴进度不会受影响。")
+                Text("代号、自定义头像和登录状态会被删除；调查存档、照片和图鉴进度不会受影响。")
             }
             .onAppear {
                 guard let profile = profileStore.profile else { return }

@@ -856,7 +856,7 @@ private struct ReminderFact: View {
     }
 }
 
-private extension QuestStage {
+extension QuestStage {
     var resumeDescription: String {
         switch self {
         case .briefing: "案件档案尚未阅读完成"

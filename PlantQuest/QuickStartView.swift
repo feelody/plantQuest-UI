@@ -164,7 +164,7 @@ struct QuickStartView: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(PQColor.forest)
                 .frame(minWidth: 44, minHeight: 44)
-                .accessibilityHint("跳过介绍，前往建立本机调查员身份")
+                .accessibilityHint("跳过介绍，前往创建调查员资料")
             } else {
                 Text("\(currentPage + 1) / \(pageCount)")
                     .font(.caption.bold().monospacedDigit())
@@ -371,7 +371,7 @@ struct QuickStartView: View {
 
     private var privacyNote: some View {
         Label(
-            "可建立本机探员身份 · 无需手机号或真实姓名",
+            "可创建调查员资料 · 无需手机号或真实姓名",
             systemImage: "hand.raised.fill"
         )
         .font(.caption.weight(.semibold))
