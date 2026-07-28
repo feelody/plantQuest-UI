@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import SwiftUI
+import UIKit
 
 struct InvestigatorProfile: Codable, Equatable, Identifiable {
     enum Avatar: String, Codable, CaseIterable, Identifiable {
@@ -9,6 +10,11 @@ struct InvestigatorProfile: Codable, Equatable, Identifiable {
         case ladybug
         case mountain
         case sparkle
+        case flower
+        case bird
+        case tree
+        case ant
+        case paw
 
         var id: String { rawValue }
 
@@ -24,6 +30,16 @@ struct InvestigatorProfile: Codable, Equatable, Identifiable {
                 "mountain.2.fill"
             case .sparkle:
                 "sparkles"
+            case .flower:
+                "camera.macro"
+            case .bird:
+                "bird.fill"
+            case .tree:
+                "tree.fill"
+            case .ant:
+                "ant.fill"
+            case .paw:
+                "pawprint.fill"
             }
         }
 
@@ -39,6 +55,16 @@ struct InvestigatorProfile: Codable, Equatable, Identifiable {
                 "山野"
             case .sparkle:
                 "灵光"
+            case .flower:
+                "花信"
+            case .bird:
+                "飞羽"
+            case .tree:
+                "森木"
+            case .ant:
+                "小蚁"
+            case .paw:
+                "足迹"
             }
         }
 
@@ -54,6 +80,16 @@ struct InvestigatorProfile: Codable, Equatable, Identifiable {
                 PQColor.iris
             case .sparkle:
                 PQColor.sunlight
+            case .flower:
+                Color(red: 0.84, green: 0.38, blue: 0.48)
+            case .bird:
+                PQColor.sky
+            case .tree:
+                PQColor.forest
+            case .ant:
+                PQColor.commissionOrange
+            case .paw:
+                PQColor.iris
             }
         }
     }
@@ -62,6 +98,7 @@ struct InvestigatorProfile: Codable, Equatable, Identifiable {
     var nickname: String
     var school: String
     var avatar: Avatar
+    var customAvatarData: Data?
     var isGuest: Bool
     let createdAt: Date
 
@@ -70,6 +107,7 @@ struct InvestigatorProfile: Codable, Equatable, Identifiable {
         nickname: String,
         school: String = "",
         avatar: Avatar = .leaf,
+        customAvatarData: Data? = nil,
         isGuest: Bool = false,
         createdAt: Date = .now
     ) {
@@ -77,6 +115,7 @@ struct InvestigatorProfile: Codable, Equatable, Identifiable {
         self.nickname = nickname
         self.school = school
         self.avatar = avatar
+        self.customAvatarData = customAvatarData
         self.isGuest = isGuest
         self.createdAt = createdAt
     }
@@ -119,7 +158,8 @@ final class InvestigatorProfileStore: ObservableObject {
     func createProfile(
         nickname: String,
         school: String,
-        avatar: InvestigatorProfile.Avatar
+        avatar: InvestigatorProfile.Avatar,
+        customAvatarData: Data? = nil
     ) -> Bool {
         let normalizedNickname = Self.normalized(nickname, limit: 12)
         guard !normalizedNickname.isEmpty else { return false }
@@ -127,7 +167,8 @@ final class InvestigatorProfileStore: ObservableObject {
         profile = InvestigatorProfile(
             nickname: normalizedNickname,
             school: Self.normalized(school, limit: 24),
-            avatar: avatar
+            avatar: avatar,
+            customAvatarData: customAvatarData
         )
         isSignedIn = true
         persist()
@@ -150,7 +191,8 @@ final class InvestigatorProfileStore: ObservableObject {
     func updateProfile(
         nickname: String,
         school: String,
-        avatar: InvestigatorProfile.Avatar
+        avatar: InvestigatorProfile.Avatar,
+        customAvatarData: Data? = nil
     ) -> Bool {
         let normalizedNickname = Self.normalized(nickname, limit: 12)
         guard !normalizedNickname.isEmpty, var current = profile else {
@@ -160,6 +202,7 @@ final class InvestigatorProfileStore: ObservableObject {
         current.nickname = normalizedNickname
         current.school = Self.normalized(school, limit: 24)
         current.avatar = avatar
+        current.customAvatarData = customAvatarData
         current.isGuest = false
         profile = current
         persist()
@@ -206,25 +249,40 @@ struct InvestigatorAvatarView: View {
 
     var body: some View {
         ZStack {
-            Circle()
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            profile.avatar.accent.opacity(0.96),
-                            profile.avatar.accent.opacity(0.68)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+            if
+                let customAvatarData = profile.customAvatarData,
+                let image = UIImage(data: customAvatarData)
+            {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: size, height: size)
+                    .clipShape(Circle())
+                    .overlay {
+                        Circle()
+                            .stroke(.white.opacity(0.72), lineWidth: max(2, size * 0.035))
+                    }
+            } else {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                profile.avatar.accent.opacity(0.96),
+                                profile.avatar.accent.opacity(0.68)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
                     )
-                )
 
-            Circle()
-                .stroke(.white.opacity(0.58), lineWidth: max(2, size * 0.035))
-                .padding(size * 0.10)
+                Circle()
+                    .stroke(.white.opacity(0.58), lineWidth: max(2, size * 0.035))
+                    .padding(size * 0.10)
 
-            Image(systemName: profile.avatar.symbol)
-                .font(.system(size: size * 0.34, weight: .bold))
-                .foregroundStyle(.white)
+                Image(systemName: profile.avatar.symbol)
+                    .font(.system(size: size * 0.34, weight: .bold))
+                    .foregroundStyle(.white)
+            }
 
             if let showsLevel {
                 Text("\(showsLevel)")
@@ -242,6 +300,58 @@ struct InvestigatorAvatarView: View {
         .frame(width: size, height: size)
         .shadow(color: profile.avatar.accent.opacity(0.22), radius: size * 0.13, y: size * 0.07)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(profile.nickname)的\(profile.avatar.title)头像")
+        .accessibilityLabel(
+            profile.customAvatarData == nil
+                ? "\(profile.nickname)的\(profile.avatar.title)头像"
+                : "\(profile.nickname)的自定义头像"
+        )
+    }
+}
+
+enum InvestigatorAvatarImageProcessor {
+    static func avatarData(from sourceData: Data) -> Data? {
+        guard
+            sourceData.count <= 20_000_000,
+            let source = UIImage(data: sourceData)
+        else {
+            return nil
+        }
+
+        let normalizedRenderer = UIGraphicsImageRenderer(size: source.size)
+        let normalized = normalizedRenderer.image { _ in
+            source.draw(in: CGRect(origin: .zero, size: source.size))
+        }
+
+        let side = min(normalized.size.width, normalized.size.height)
+        guard side > 0 else { return nil }
+
+        let cropRect = CGRect(
+            x: (normalized.size.width - side) / 2,
+            y: (normalized.size.height - side) / 2,
+            width: side,
+            height: side
+        )
+        guard let cropped = normalized.cgImage?.cropping(
+            to: cropRect.applying(
+                CGAffineTransform(
+                    scaleX: normalized.scale,
+                    y: normalized.scale
+                )
+            )
+        ) else {
+            return nil
+        }
+
+        let renderer = UIGraphicsImageRenderer(
+            size: CGSize(width: 512, height: 512)
+        )
+        let resized = renderer.image { _ in
+            UIImage(cgImage: cropped, scale: normalized.scale, orientation: .up)
+                .draw(in: CGRect(x: 0, y: 0, width: 512, height: 512))
+        }
+        guard let data = resized.jpegData(compressionQuality: 0.82) else {
+            return nil
+        }
+        return data.count <= 1_000_000 ? data : nil
     }
 }

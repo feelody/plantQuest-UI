@@ -162,6 +162,28 @@ struct PlantQuestTests {
         #expect(signedOut.profile?.nickname == "青桐")
     }
 
+    @Test func customAvatarAndExpandedDefaultsPersistLocally() {
+        let suiteName = "PlantQuestCustomAvatar.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let avatarData = Data([0x01, 0x02, 0x03])
+
+        let profileStore = InvestigatorProfileStore(defaults: defaults)
+        #expect(
+            profileStore.createProfile(
+                nickname: "小叶",
+                school: "",
+                avatar: .flower,
+                customAvatarData: avatarData
+            )
+        )
+
+        let restored = InvestigatorProfileStore(defaults: defaults)
+        #expect(restored.profile?.avatar == .flower)
+        #expect(restored.profile?.customAvatarData == avatarData)
+        #expect(InvestigatorProfile.Avatar.allCases.count == 10)
+    }
+
     @Test func deletingLocalIdentityDoesNotDeleteInvestigationProgress() {
         let suiteName = "PlantQuestIdentityDeletion.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!

@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 struct ProfileView: View {
@@ -56,7 +57,9 @@ struct ProfileView: View {
                     Button {
                         isSettingsPresented = true
                     } label: {
-                        Label("设置", systemImage: "gearshape.fill")
+                        Image(systemName: "gearshape.fill")
+                            .font(.body.weight(.semibold))
+                            .frame(width: 36, height: 36)
                     }
                     .accessibilityLabel("打开设置")
                     .accessibilityHint("调整声音、触觉、调查体验和隐私选项")
@@ -478,6 +481,9 @@ private struct ProfileEditorView: View {
     @State private var nickname = ""
     @State private var school = ""
     @State private var avatar: InvestigatorProfile.Avatar = .leaf
+    @State private var customAvatarData: Data?
+    @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var avatarError: String?
     @State private var showsDeleteConfirmation = false
 
     var body: some View {
@@ -487,31 +493,55 @@ private struct ProfileEditorView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
-                        Text("选择自然标记")
-                            .font(.headline)
-                            .foregroundStyle(PQColor.ink)
+                        avatarCustomization
 
-                        HStack(spacing: 10) {
+                        LazyVGrid(
+                            columns: [
+                                GridItem(.adaptive(minimum: 52, maximum: 62), spacing: 12)
+                            ],
+                            spacing: 12
+                        ) {
                             ForEach(InvestigatorProfile.Avatar.allCases) { option in
                                 Button {
                                     avatar = option
+                                    customAvatarData = nil
+                                    avatarError = nil
                                     HapticFeedback.selection()
                                 } label: {
                                     Image(systemName: option.symbol)
                                         .font(.headline.bold())
-                                        .foregroundStyle(avatar == option ? .white : option.accent)
-                                        .frame(maxWidth: .infinity)
-                                        .frame(height: 50)
+                                        .foregroundStyle(
+                                            avatar == option && customAvatarData == nil
+                                                ? .white
+                                                : option.accent
+                                        )
+                                        .frame(width: 52, height: 52)
                                         .background(
-                                            avatar == option
+                                            avatar == option && customAvatarData == nil
                                                 ? option.accent
                                                 : option.accent.opacity(0.10),
                                             in: Circle()
                                         )
+                                        .overlay {
+                                            Circle()
+                                                .stroke(
+                                                    option.accent.opacity(
+                                                        avatar == option
+                                                            && customAvatarData == nil
+                                                            ? 0.46
+                                                            : 0.10
+                                                    ),
+                                                    lineWidth: 2
+                                                )
+                                        }
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("\(option.title)头像")
-                                .accessibilityAddTraits(avatar == option ? .isSelected : [])
+                                .accessibilityAddTraits(
+                                    avatar == option && customAvatarData == nil
+                                        ? .isSelected
+                                        : []
+                                )
                             }
                         }
 
@@ -528,7 +558,8 @@ private struct ProfileEditorView: View {
                             if profileStore.updateProfile(
                                 nickname: nickname,
                                 school: school,
-                                avatar: avatar
+                                avatar: avatar,
+                                customAvatarData: customAvatarData
                             ) {
                                 dismiss()
                             } else {
@@ -570,7 +601,83 @@ private struct ProfileEditorView: View {
                 nickname = profile.nickname
                 school = profile.school
                 avatar = profile.avatar
+                customAvatarData = profile.customAvatarData
             }
+            .task(id: selectedPhotoItem) {
+                await loadSelectedAvatar()
+            }
+        }
+    }
+
+    private var avatarCustomization: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("选择头像")
+                .font(.headline)
+                .foregroundStyle(PQColor.ink)
+
+            HStack(spacing: 16) {
+                InvestigatorAvatarView(
+                    profile: InvestigatorProfile(
+                        nickname: nickname.isEmpty ? "调查员" : nickname,
+                        avatar: avatar,
+                        customAvatarData: customAvatarData
+                    ),
+                    size: 78
+                )
+
+                VStack(alignment: .leading, spacing: 8) {
+                    PhotosPicker(
+                        selection: $selectedPhotoItem,
+                        matching: .images,
+                        photoLibrary: .shared()
+                    ) {
+                        Label(
+                            customAvatarData == nil ? "从相册选择" : "更换自定义头像",
+                            systemImage: "photo.badge.plus"
+                        )
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(PQColor.forest)
+                        .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+
+                    Text("照片会裁成方形并压缩后保存在本机。")
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            if let avatarError {
+                Label(avatarError, systemImage: "exclamationmark.circle.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(PQColor.terracotta)
+            }
+        }
+    }
+
+    @MainActor
+    private func loadSelectedAvatar() async {
+        guard let selectedPhotoItem else { return }
+        do {
+            guard
+                let sourceData = try await selectedPhotoItem.loadTransferable(
+                    type: Data.self
+                ),
+                let processed = InvestigatorAvatarImageProcessor.avatarData(
+                    from: sourceData
+                )
+            else {
+                avatarError = "这张照片无法作为头像，请换一张试试。"
+                HapticFeedback.warning()
+                return
+            }
+            customAvatarData = processed
+            avatarError = nil
+            HapticFeedback.selection()
+        } catch {
+            avatarError = "照片读取失败，请确认后重新选择。"
+            HapticFeedback.warning()
         }
     }
 }

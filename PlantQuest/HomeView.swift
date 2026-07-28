@@ -7,15 +7,12 @@ private struct QuestLaunch: Identifiable {
 }
 
 private enum HomeSheetRoute: Identifiable {
-    case settings
     case questStart(Quest)
     case questResume(Quest)
     case map
 
     var id: String {
         switch self {
-        case .settings:
-            "settings"
         case let .questStart(quest):
             "start-\(quest.id)"
         case let .questResume(quest):
@@ -115,18 +112,6 @@ struct HomeView: View {
             }
             .sheet(item: $sheetRoute, onDismiss: handleSheetDismiss) { route in
                 homeSheet(for: route)
-            }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        sheetRoute = .settings
-                    } label: {
-                        Label("设置", systemImage: "gearshape.fill")
-                            .labelStyle(.titleAndIcon)
-                    }
-                    .accessibilityLabel("打开调查员设置")
-                    .accessibilityHint("调整声音、触觉、调查体验和隐私选项")
-                }
             }
             .toolbarBackground(.hidden, for: .navigationBar)
         }
@@ -428,9 +413,6 @@ struct HomeView: View {
     @ViewBuilder
     private func homeSheet(for route: HomeSheetRoute) -> some View {
         switch route {
-        case .settings:
-            SettingsView()
-
         case let .questStart(selectedQuest):
             QuestStartReminderSheet(
                 quest: selectedQuest,
