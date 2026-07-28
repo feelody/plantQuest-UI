@@ -407,22 +407,13 @@ private struct OnboardingStoryPage: View {
             VStack(alignment: .leading, spacing: 24) {
                 Spacer(minLength: 12)
 
-                ZStack {
-                    Circle()
-                        .fill(accent.opacity(0.10))
-                        .frame(width: 244, height: 244)
-
-                    Circle()
-                        .stroke(accent.opacity(0.22), lineWidth: 1.5)
-                        .frame(width: 194, height: 194)
-
-                    Image(systemName: symbol)
-                        .font(.system(size: 82, weight: .medium))
-                        .foregroundStyle(accent)
-                        .symbolRenderingMode(.hierarchical)
-                        .scaleEffect(isActive ? 1 : 0.78)
-                        .rotationEffect(.degrees(isActive || reduceMotion ? 0 : -7))
-                }
+                OnboardingStoryArtwork(
+                    symbol: symbol,
+                    accent: accent,
+                    supportingSymbols: points.map(\.symbol),
+                    isActive: isActive,
+                    reduceMotion: reduceMotion
+                )
                 .frame(maxWidth: .infinity)
                 .offset(y: isActive ? 0 : 20)
                 .opacity(isActive ? 1 : 0.35)
@@ -487,6 +478,87 @@ private struct OnboardingStoryPage: View {
             value: animationToken
         )
         .accessibilityElement(children: .contain)
+    }
+}
+
+private struct OnboardingStoryArtwork: View {
+    let symbol: String
+    let accent: Color
+    let supportingSymbols: [String]
+    let isActive: Bool
+    let reduceMotion: Bool
+
+    var body: some View {
+        ZStack {
+            UnevenRoundedRectangle(
+                topLeadingRadius: 62,
+                bottomLeadingRadius: 28,
+                bottomTrailingRadius: 74,
+                topTrailingRadius: 34
+            )
+            .fill(
+                LinearGradient(
+                    colors: [
+                        accent.opacity(0.18),
+                        PQColor.parchment.opacity(0.82)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .frame(width: 246, height: 224)
+            .rotationEffect(.degrees(isActive || reduceMotion ? -3 : -8))
+
+            RoundedRectangle(cornerRadius: 42)
+                .stroke(accent.opacity(0.20), lineWidth: 1.5)
+                .frame(width: 188, height: 188)
+                .rotationEffect(.degrees(8))
+
+            Image(systemName: symbol)
+                .font(.system(size: 72, weight: .semibold))
+                .foregroundStyle(accent)
+                .symbolRenderingMode(.hierarchical)
+                .scaleEffect(isActive ? 1 : 0.82)
+                .rotationEffect(.degrees(isActive || reduceMotion ? 0 : -6))
+
+            if let first = supportingSymbols.first {
+                StoryFloatingSymbol(symbol: first, accent: accent)
+                    .offset(x: -102, y: 62)
+                    .rotationEffect(.degrees(-7))
+            }
+
+            if supportingSymbols.count > 1 {
+                StoryFloatingSymbol(symbol: supportingSymbols[1], accent: accent)
+                    .offset(x: 102, y: -66)
+                    .rotationEffect(.degrees(8))
+            }
+
+            Image(systemName: "sparkles")
+                .font(.title2.bold())
+                .foregroundStyle(PQColor.sunlight)
+                .offset(x: 92, y: 70)
+        }
+        .frame(height: 254)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct StoryFloatingSymbol: View {
+    let symbol: String
+    let accent: Color
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.headline.bold())
+            .foregroundStyle(.white)
+            .frame(width: 48, height: 48)
+            .background(accent, in: RoundedRectangle(cornerRadius: 15))
+            .overlay {
+                RoundedRectangle(cornerRadius: 15)
+                    .stroke(.white.opacity(0.48), lineWidth: 1)
+                    .padding(3)
+            }
+            .shadow(color: accent.opacity(0.20), radius: 9, y: 5)
     }
 }
 

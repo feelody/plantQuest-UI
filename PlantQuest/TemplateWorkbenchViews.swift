@@ -174,7 +174,7 @@ private struct HostPlantCandidateCard: View {
             HStack(spacing: 7) {
                 Button(isExcluded ? "撤销排除" : "排除", action: onToggleExclusion)
                     .font(.caption.bold())
-                    .frame(maxWidth: .infinity, minHeight: 38)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                     .background(
                         isExcluded
                             ? PQColor.mutedInk.opacity(0.15)
@@ -186,7 +186,7 @@ private struct HostPlantCandidateCard: View {
 
                 Button(isSelected ? "已确认" : "确认为宿主", action: onSelect)
                     .font(.caption.bold())
-                    .frame(maxWidth: .infinity, minHeight: 38)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                     .background(
                         isSelected ? PQColor.forestSolid : PQColor.sprout.opacity(0.14),
                         in: RoundedRectangle(cornerRadius: 11)

@@ -55,63 +55,63 @@ private struct JournalView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: PQSpacing.lg) {
-                        VStack(alignment: .leading, spacing: PQSpacing.xs) {
-                            SectionEyebrow(text: "FIELD JOURNAL")
-                            Text("我的探植手账")
-                                .font(.system(.largeTitle, design: .serif, weight: .bold))
-                                .foregroundStyle(PQColor.ink)
-                            Text("每一次认真观察，都会成为你的自然档案。")
-                                .font(.subheadline)
-                                .foregroundStyle(PQColor.mutedInk)
-                        }
+                        PlantQuestPageIntro(
+                            title: "探植手账",
+                            subtitle: "每一次认真观察，都会成为你的自然档案。",
+                            symbol: "book.closed.fill",
+                            accent: PQColor.terracotta,
+                            kicker: "我的调查记录"
+                        )
 
                         InvestigatorLevelCard(progress: appState.investigatorProgress)
 
-                        HStack(spacing: PQSpacing.sm) {
-                            StatCard(value: "\(appState.completedQuestCount)", label: "完成案件")
-                            StatCard(value: "\(appState.collectedEvidenceCount)", label: "收集证据")
-                            StatCard(value: "\(appState.discoveredPlantCount)", label: "发现植物")
+                        Group {
+                            if dynamicTypeSize.isAccessibilitySize {
+                                VStack(spacing: PQSpacing.sm) {
+                                    journalStats
+                                }
+                            } else {
+                                HStack(spacing: PQSpacing.sm) {
+                                    journalStats
+                                }
+                            }
                         }
 
-                        ForEach(
-                            SampleContent.allQuests.filter { appState.hasCompleted($0.id) }
-                        ) { quest in
-                            let completedSession = appState.completedSession(for: quest.id)
-                            NavigationLink {
-                                JournalCaseDetailView(
-                                    quest: quest,
-                                    session: completedSession,
-                                    legacyPhotoPaths: appState.evidencePhotoPaths
-                                )
-                            } label: {
-                                CompletedCaseCard(
-                                    quest: quest,
-                                    session: completedSession,
-                                    photoPaths: appState.evidencePhotoPaths
-                                )
+                        PlantQuestSectionHeading(
+                            title: "调查档案",
+                            subtitle: "结论、证据链与现场照片",
+                            trailingText: "\(completedQuests.count) 份"
+                        )
+
+                        if completedQuests.isEmpty {
+                            JournalEmptyState()
+                        } else {
+                            ForEach(completedQuests) { quest in
+                                let completedSession = appState.completedSession(for: quest.id)
+                                NavigationLink {
+                                    JournalCaseDetailView(
+                                        quest: quest,
+                                        session: completedSession,
+                                        legacyPhotoPaths: appState.evidencePhotoPaths
+                                    )
+                                } label: {
+                                    CompletedCaseCard(
+                                        quest: quest,
+                                        session: completedSession,
+                                        photoPaths: appState.evidencePhotoPaths
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityHint("打开完整调查档案")
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityHint("打开完整调查档案")
                         }
 
                         VStack(alignment: .leading, spacing: PQSpacing.md) {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text("成就徽章")
-                                        .font(.title3.bold())
-                                        .foregroundStyle(PQColor.ink)
-                                    Text("成长来自真实观察，而不是签到与排名。")
-                                        .font(.caption)
-                                        .foregroundStyle(PQColor.mutedInk)
-                                }
-                                Spacer()
-                                Text("\(unlockedAchievementCount) / \(AchievementCatalog.all.count)")
-                                    .font(.caption.bold().monospacedDigit())
-                                    .foregroundStyle(PQColor.forest)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
-                                    .background(PQColor.sprout.opacity(0.2), in: Capsule())
-                            }
+                            PlantQuestSectionHeading(
+                                title: "成就徽章",
+                                subtitle: "成长来自真实观察，而不是签到与排名。",
+                                trailingText: "\(unlockedAchievementCount) / \(AchievementCatalog.all.count)"
+                            )
 
                             LazyVGrid(
                                 columns: dynamicTypeSize.isAccessibilitySize
@@ -153,6 +153,45 @@ private struct JournalView: View {
 
     private var unlockedAchievementCount: Int {
         AchievementCatalog.all.filter(appState.isUnlocked).count
+    }
+
+    private var completedQuests: [Quest] {
+        SampleContent.allQuests.filter { appState.hasCompleted($0.id) }
+    }
+
+    @ViewBuilder
+    private var journalStats: some View {
+        StatCard(value: "\(appState.completedQuestCount)", label: "完成案件")
+        StatCard(value: "\(appState.collectedEvidenceCount)", label: "收集证据")
+        StatCard(value: "\(appState.discoveredPlantCount)", label: "发现植物")
+    }
+}
+
+private struct JournalEmptyState: View {
+    var body: some View {
+        HStack(spacing: 15) {
+            ZStack {
+                Circle()
+                    .fill(PQColor.sky.opacity(0.11))
+                Image(systemName: "doc.text.magnifyingglass")
+                    .font(.title2)
+                    .foregroundStyle(PQColor.sky)
+            }
+            .frame(width: 56, height: 56)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("第一份档案正等你完成")
+                    .font(.headline)
+                    .foregroundStyle(PQColor.ink)
+                Text("去“探案”接受委托，完成观察与推理后，完整记录会自动归档到这里。")
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .paperCard()
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -327,16 +366,19 @@ private struct PlantLibraryView: View {
 
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: PQSpacing.md) {
-                        VStack(alignment: .leading, spacing: PQSpacing.xs) {
-                            SectionEyebrow(text: "PLANT ARCHIVE")
-                            Text("校园植物图鉴")
-                                .font(.system(.largeTitle, design: .serif, weight: .bold))
-                                .foregroundStyle(PQColor.ink)
-                            Text("亲自调查后，完整档案才会解锁。")
-                                .font(.subheadline)
-                                .foregroundStyle(PQColor.mutedInk)
-                        }
+                        PlantQuestPageIntro(
+                            title: "校园植物图鉴",
+                            subtitle: "亲自调查后，完整档案才会解锁。",
+                            symbol: "leaf.fill",
+                            accent: PQColor.moss,
+                            kicker: "我的自然收藏"
+                        )
                         .padding(.bottom, PQSpacing.sm)
+
+                        PlantLibraryProgressCard(
+                            unlocked: appState.discoveredPlantCount,
+                            total: SampleContent.plants.count
+                        )
 
                         ForEach(SampleContent.plants) { plant in
                             let isUnlocked = appState.hasDiscoveredPlant(plant.id)
@@ -398,6 +440,68 @@ private struct PlantLibraryView: View {
                 )
             }
         }
+    }
+}
+
+private struct PlantLibraryProgressCard: View {
+    let unlocked: Int
+    let total: Int
+
+    private var progress: Double {
+        guard total > 0 else { return 0 }
+        return Double(min(unlocked, total)) / Double(total)
+    }
+
+    var body: some View {
+        HStack(spacing: 14) {
+            ZStack {
+                Circle()
+                    .stroke(PQColor.moss.opacity(0.12), lineWidth: 7)
+                Circle()
+                    .trim(from: 0, to: progress)
+                    .stroke(
+                        PQColor.moss,
+                        style: StrokeStyle(lineWidth: 7, lineCap: .round)
+                    )
+                    .rotationEffect(.degrees(-90))
+                Text("\(unlocked)")
+                    .font(.headline.bold().monospacedDigit())
+                    .foregroundStyle(PQColor.ink)
+            }
+            .frame(width: 62, height: 62)
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text("已解锁 \(unlocked) / \(total) 种植物")
+                    .font(.headline)
+                    .foregroundStyle(PQColor.ink)
+                Text(
+                    unlocked == 0
+                        ? "完成第一份现场调查，开启你的植物收藏。"
+                        : "继续观察叶形、叶缘与生境，补全校园自然档案。"
+                )
+                .font(.caption)
+                .foregroundStyle(PQColor.mutedInk)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .background(
+            LinearGradient(
+                colors: [
+                    PQColor.sproutSurface.opacity(0.94),
+                    PQColor.skySurface.opacity(0.86)
+                ],
+                startPoint: .leading,
+                endPoint: .trailing
+            ),
+            in: RoundedRectangle(cornerRadius: 22)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 22)
+                .stroke(PQColor.moss.opacity(0.10), lineWidth: 1)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("已解锁 \(unlocked) / \(total) 种植物")
     }
 }
 

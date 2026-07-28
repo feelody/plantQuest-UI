@@ -3,15 +3,15 @@ import UIKit
 
 enum PQColor {
     static let forest = Color(
-        light: (0.18, 0.33, 0.17),
+        light: (0.14, 0.30, 0.20),
         dark: (0.67, 0.80, 0.51)
     )
     static let moss = Color(
-        light: (0.38, 0.51, 0.27),
+        light: (0.31, 0.48, 0.26),
         dark: (0.75, 0.83, 0.59)
     )
     static let sprout = Color(
-        light: (0.69, 0.78, 0.42),
+        light: (0.61, 0.77, 0.35),
         dark: (0.58, 0.68, 0.34)
     )
     static let sunlight = Color(red: 0.93, green: 0.72, blue: 0.28)
@@ -27,9 +27,9 @@ enum PQColor {
         light: (0.74, 0.38, 0.22),
         dark: (0.94, 0.57, 0.39)
     )
-    static let commissionOrange = Color(red: 0.87, green: 0.42, blue: 0.16)
+    static let commissionOrange = Color(red: 0.79, green: 0.31, blue: 0.13)
     static let fieldPaper = Color(
-        light: (0.95, 0.92, 0.86),
+        light: (0.96, 0.95, 0.90),
         dark: (0.12, 0.15, 0.10)
     )
     static let paperBoard = Color(
@@ -37,36 +37,36 @@ enum PQColor {
         dark: (0.25, 0.23, 0.17)
     )
     static let paper = Color(
-        light: (0.96, 0.90, 0.72),
+        light: (0.95, 0.92, 0.81),
         dark: (0.25, 0.24, 0.16)
     )
     static let paperDeep = Color(
-        light: (0.89, 0.82, 0.61),
+        light: (0.90, 0.85, 0.71),
         dark: (0.33, 0.30, 0.20)
     )
     static let parchment = Color(
-        light: (0.98, 0.93, 0.80),
+        light: (1.00, 0.98, 0.92),
         dark: (0.18, 0.18, 0.14)
     )
     static let sproutSurface = Color(
-        light: (0.87, 0.93, 0.70),
+        light: (0.92, 0.95, 0.85),
         dark: (0.13, 0.19, 0.10)
     )
     static let skySurface = Color(
-        light: (0.82, 0.91, 0.86),
+        light: (0.90, 0.95, 0.93),
         dark: (0.12, 0.19, 0.17)
     )
     static let ink = Color(
-        light: (0.10, 0.17, 0.10),
+        light: (0.09, 0.21, 0.12),
         dark: (0.94, 0.92, 0.82)
     )
     static let mutedInk = Color(
-        light: (0.34, 0.39, 0.31),
+        light: (0.33, 0.38, 0.35),
         dark: (0.73, 0.74, 0.65)
     )
 
-    static let forestSolid = Color(red: 0.18, green: 0.33, blue: 0.17)
-    static let mossSolid = Color(red: 0.38, green: 0.51, blue: 0.27)
+    static let forestSolid = Color(red: 0.14, green: 0.30, blue: 0.20)
+    static let mossSolid = Color(red: 0.31, green: 0.48, blue: 0.26)
 }
 
 private extension Color {
@@ -165,20 +165,20 @@ struct PaperCardModifier: ViewModifier {
         content
             .padding(padding)
             .background(
-                PQColor.parchment.opacity(reduceTransparency ? 1 : 0.92),
-                in: RoundedRectangle(cornerRadius: 24)
+                PQColor.parchment.opacity(reduceTransparency ? 1 : 0.94),
+                in: RoundedRectangle(cornerRadius: 22)
             )
             .overlay {
-                RoundedRectangle(cornerRadius: 24)
+                RoundedRectangle(cornerRadius: 22)
                     .stroke(
-                        PQColor.forest.opacity(contrast == .increased ? 0.34 : 0.09),
+                        PQColor.forest.opacity(contrast == .increased ? 0.34 : 0.08),
                         lineWidth: contrast == .increased ? 1.6 : 1
                     )
             }
             .shadow(
-                color: .black.opacity(contrast == .increased ? 0.16 : 0.10),
-                radius: contrast == .increased ? 9 : 18,
-                y: contrast == .increased ? 4 : 9
+                color: PQColor.forest.opacity(contrast == .increased ? 0.16 : 0.08),
+                radius: contrast == .increased ? 8 : 13,
+                y: contrast == .increased ? 4 : 6
             )
     }
 }
@@ -229,10 +229,10 @@ struct CommissionButtonStyle: ButtonStyle {
                 configuration.isPressed
                     ? PQColor.terracotta
                     : PQColor.commissionOrange,
-                in: RoundedRectangle(cornerRadius: 8)
+                in: RoundedRectangle(cornerRadius: 18)
             )
             .overlay {
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: 18)
                     .stroke(
                         Color.white.opacity(contrast == .increased ? 0.78 : 0.26),
                         lineWidth: contrast == .increased ? 1.5 : 1
@@ -323,6 +323,116 @@ struct SectionEyebrow: View {
             .font(.caption.weight(.bold))
             .tracking(1.4)
             .foregroundStyle(PQColor.moss)
+    }
+}
+
+struct PlantQuestPageIntro: View {
+    let title: String
+    let subtitle: String
+    let symbol: String
+    var accent: Color = PQColor.forest
+    var kicker: String?
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 12) {
+                    icon
+                    copy
+                }
+            } else {
+                HStack(alignment: .top, spacing: 15) {
+                    icon
+                    copy
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var icon: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 23, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: 54, height: 54)
+            .background(
+                LinearGradient(
+                    colors: [accent, accent.opacity(0.72)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                in: RoundedRectangle(cornerRadius: 17)
+            )
+    }
+
+    private var copy: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let kicker {
+                Text(kicker)
+                    .font(.caption.bold())
+                    .foregroundStyle(accent)
+            }
+            Text(title)
+                .font(.system(.title, design: .rounded, weight: .bold))
+                .foregroundStyle(PQColor.ink)
+                .accessibilityAddTraits(.isHeader)
+            Text(subtitle)
+                .font(.subheadline)
+                .foregroundStyle(PQColor.mutedInk)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+struct PlantQuestSectionHeading: View {
+    let title: String
+    var subtitle: String?
+    var trailingText: String?
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    headingCopy
+                    trailingBadge
+                }
+            } else {
+                HStack(alignment: .firstTextBaseline) {
+                    headingCopy
+                    Spacer()
+                    trailingBadge
+                }
+            }
+        }
+    }
+
+    private var headingCopy: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(.title3.bold())
+                .foregroundStyle(PQColor.ink)
+            if let subtitle {
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var trailingBadge: some View {
+        if let trailingText {
+            Text(trailingText)
+                .font(.caption.bold().monospacedDigit())
+                .foregroundStyle(PQColor.forest)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(PQColor.sprout.opacity(0.14), in: Capsule())
+        }
     }
 }
 
