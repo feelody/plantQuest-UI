@@ -42,9 +42,11 @@ struct TraceComparisonView: View {
     let onMatch: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedPattern: TracePattern = .smoothArc
     @State private var overlayOpacity = 0.72
-    @State private var overlayOffset: CGSize = .zero
+    @State private var committedOverlayOffset: CGSize = .zero
+    @GestureState private var dragTranslation: CGSize = .zero
 
     var body: some View {
         NavigationStack {
@@ -53,15 +55,13 @@ struct TraceComparisonView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: PQSpacing.lg) {
-                        VStack(alignment: .leading, spacing: PQSpacing.xs) {
-                            SectionEyebrow(text: "TRACE LAB")
-                            Text("痕迹叠层工作台")
-                                .font(.system(.largeTitle, design: .serif, weight: .bold))
-                                .foregroundStyle(PQColor.ink)
-                            Text("移动轮廓并调整透明度，亲自比较哪一种痕迹最吻合。")
-                                .font(.subheadline)
-                                .foregroundStyle(PQColor.mutedInk)
-                        }
+                        PlantQuestPageIntro(
+                            title: "痕迹叠层工作台",
+                            subtitle: "移动轮廓并调整透明度，亲自比较哪一种痕迹最吻合。",
+                            symbol: "square.3.layers.3d.top.filled",
+                            accent: PQColor.sky,
+                            kicker: "证据比较"
+                        )
 
                         comparisonCanvas
 
@@ -115,6 +115,11 @@ struct TraceComparisonView: View {
 
     private var comparisonCanvas: some View {
         GeometryReader { proxy in
+            let displayedOffset = boundedOverlayOffset(
+                committedOverlayOffset + dragTranslation,
+                in: proxy.size
+            )
+
             ZStack {
                 tracePhoto
 
@@ -129,14 +134,10 @@ struct TraceComparisonView: View {
                         )
                     )
                     .frame(width: proxy.size.width * 0.54, height: proxy.size.height * 0.46)
-                    .offset(overlayOffset)
+                    .offset(displayedOffset)
                     .shadow(color: .black.opacity(0.22), radius: 3)
-                    .gesture(
-                        DragGesture()
-                            .onChanged { value in
-                                overlayOffset = value.translation
-                            }
-                    )
+                    .contentShape(Rectangle())
+                    .gesture(overlayDragGesture(in: proxy.size))
 
                 VStack {
                     HStack {
@@ -151,6 +152,12 @@ struct TraceComparisonView: View {
                     Spacer()
                 }
                 .padding(14)
+            }
+            .onChange(of: proxy.size) { _, newSize in
+                committedOverlayOffset = boundedOverlayOffset(
+                    committedOverlayOffset,
+                    in: newSize
+                )
             }
         }
         .frame(height: 370)
@@ -201,9 +208,7 @@ struct TraceComparisonView: View {
                 HStack(spacing: PQSpacing.sm) {
                     ForEach(TracePattern.allCases) { pattern in
                         Button {
-                            selectedPattern = pattern
-                            overlayOffset = .zero
-                            HapticFeedback.selection()
+                            selectPattern(pattern)
                         } label: {
                             VStack(alignment: .leading, spacing: 7) {
                                 Image(systemName: pattern.symbol)
@@ -234,6 +239,61 @@ struct TraceComparisonView: View {
             }
         }
     }
+
+    private func selectPattern(_ pattern: TracePattern) {
+        guard pattern != selectedPattern else { return }
+
+        if reduceMotion {
+            selectedPattern = pattern
+            committedOverlayOffset = .zero
+        } else {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                selectedPattern = pattern
+                committedOverlayOffset = .zero
+            }
+        }
+
+        HapticFeedback.selection()
+    }
+
+    private func overlayDragGesture(in canvasSize: CGSize) -> some Gesture {
+        DragGesture(minimumDistance: 1, coordinateSpace: .local)
+            .updating($dragTranslation) { value, translation, transaction in
+                transaction.animation = nil
+                translation = value.translation
+            }
+            .onEnded { value in
+                committedOverlayOffset = boundedOverlayOffset(
+                    committedOverlayOffset + value.translation,
+                    in: canvasSize
+                )
+            }
+    }
+
+    private func boundedOverlayOffset(_ offset: CGSize, in canvasSize: CGSize) -> CGSize {
+        let overlaySize = CGSize(
+            width: canvasSize.width * 0.54,
+            height: canvasSize.height * 0.46
+        )
+        let canvasInset: CGFloat = 12
+        let horizontalLimit = max(
+            0,
+            (canvasSize.width - overlaySize.width) / 2 - canvasInset
+        )
+        let verticalLimit = max(
+            0,
+            (canvasSize.height - overlaySize.height) / 2 - canvasInset
+        )
+
+        return CGSize(
+            width: min(max(offset.width, -horizontalLimit), horizontalLimit),
+            height: min(max(offset.height, -verticalLimit), verticalLimit)
+        )
+    }
+}
+
+private func + (lhs: CGSize, rhs: CGSize) -> CGSize {
+    CGSize(width: lhs.width + rhs.width, height: lhs.height + rhs.height)
 }
 
 private struct TraceContourShape: Shape {

@@ -14,17 +14,9 @@ private struct PendingEvidenceCollection: Identifiable {
     let photoPath: String?
 }
 
-private struct StationaryTransitionModifier: ViewModifier, Animatable {
-    var progress: CGFloat
-
-    var animatableData: CGFloat {
-        get { progress }
-        set { progress = newValue }
-    }
-
-    func body(content: Content) -> some View {
-        content
-    }
+private struct PendingAcceptedPhoto {
+    let image: UIImage
+    let evidenceID: String
 }
 
 struct InvestigationInterruptionResponse: Equatable {
@@ -100,6 +92,7 @@ struct QuestFlowView: View {
     @State private var captureError: String?
     @State private var showDemoFallback = false
     @State private var pendingPhotoReview: PendingPhotoReview?
+    @State private var pendingAcceptedPhoto: PendingAcceptedPhoto?
     @State private var pendingEvidenceCollection: PendingEvidenceCollection?
     @State private var deferredTraceCollection: PendingEvidenceCollection?
     @State private var showTraceComparison = false
@@ -108,10 +101,15 @@ struct QuestFlowView: View {
     @State private var unlockedAchievementDuringCompletion = false
     @State private var persistenceTask: Task<Void, Never>?
     @State private var transitionDirection: QuestFlowTransitionDirection = .forward
-    @State private var transitionLayer: Double = 0
+    @State private var displayedStage: QuestStage
+    @State private var transitionTargetStage: QuestStage?
+    @State private var transitionProgress: CGFloat = 0
+    @State private var transitionTask: Task<Void, Never>?
+    @GestureState private var edgeBackTranslation: CGFloat = 0
     @State private var sessionBeforeEntry: QuestSession?
     @State private var hasCapturedEntrySession = false
     @State private var shouldPersistOnDisappear = true
+    @State private var shouldDismissAfterExitSheet = false
     private let loadsStoredSessionOnAppear: Bool
 
     init(
@@ -119,49 +117,27 @@ struct QuestFlowView: View {
         initialSession: QuestSession? = nil,
         onQuestCompleted: @escaping (QuestSession) -> Void = { _ in }
     ) {
+        let entrySession = initialSession ?? QuestSession(questID: quest.id)
         self.quest = quest
         self.onQuestCompleted = onQuestCompleted
         loadsStoredSessionOnAppear = initialSession == nil
-        _session = State(
-            initialValue: initialSession ?? QuestSession(questID: quest.id)
-        )
+        _session = State(initialValue: entrySession)
+        _displayedStage = State(initialValue: entrySession.stage)
     }
 
     var body: some View {
-        ZStack {
-            LinearGradient(
-                colors: [
-                    PQColor.fieldPaper,
-                    PQColor.sproutSurface.opacity(0.82),
-                    PQColor.parchment
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-                .ignoresSafeArea()
-
-            screen
-                .compositingGroup()
-                .id(session.stage)
-                .zIndex(transitionLayer)
-                .transition(stageTransition)
-        }
-        .animation(
-            PQMotion.respectingReduceMotion(reduceMotion, preferred: PQMotion.page),
-            value: session.stage
-        )
-        .simultaneousGesture(edgeBackGesture)
-        .sheet(isPresented: $showExitConfirmation) {
+        stageViewport
+        .sheet(
+            isPresented: $showExitConfirmation,
+            onDismiss: finishPendingQuestDismissal
+        ) {
             InvestigationExitSheet(
                 quest: quest,
                 session: session,
                 onSaveAndExit: {
                     appState.saveActiveSession(session)
+                    shouldDismissAfterExitSheet = true
                     showExitConfirmation = false
-                    Task {
-                        try? await Task.sleep(for: .milliseconds(180))
-                        dismiss()
-                    }
                 },
                 onExitWithoutSaving: discardChangesAndExit,
                 onContinue: {
@@ -242,7 +218,10 @@ struct QuestFlowView: View {
                 finishTraceComparison()
             }
         }
-        .sheet(item: $pendingPhotoReview) { review in
+        .sheet(
+            item: $pendingPhotoReview,
+            onDismiss: commitPendingAcceptedPhoto
+        ) { review in
             PhotoQualityReviewView(
                 image: review.image,
                 quality: review.quality,
@@ -250,16 +229,11 @@ struct QuestFlowView: View {
                     pendingPhotoReview = nil
                 },
                 onUsePhoto: { acceptedImage in
+                    pendingAcceptedPhoto = PendingAcceptedPhoto(
+                        image: acceptedImage,
+                        evidenceID: review.evidenceID
+                    )
                     pendingPhotoReview = nil
-                    Task {
-                        try? await Task.sleep(for: .milliseconds(280))
-                        guard
-                            let evidence = quest.evidence.first(
-                                where: { $0.id == review.evidenceID }
-                            )
-                        else { return }
-                        persistCapturedImage(acceptedImage, for: evidence)
-                    }
                 }
             )
             .interactiveDismissDisabled()
@@ -273,8 +247,16 @@ struct QuestFlowView: View {
                 loadsStoredSessionOnAppear,
                 let savedSession = appState.activeSession(for: quest.id)
             {
-                session = savedSession
-                investigationMode = savedSession.investigationMode ?? .demo
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) {
+                    transitionTask?.cancel()
+                    transitionTargetStage = nil
+                    transitionProgress = 0
+                    session = savedSession
+                    displayedStage = savedSession.stage
+                    investigationMode = savedSession.investigationMode ?? .demo
+                }
             }
             if session.stage == .investigating {
                 AudioFeedback.startAmbientNature()
@@ -299,6 +281,7 @@ struct QuestFlowView: View {
         }
         .onDisappear {
             persistenceTask?.cancel()
+            transitionTask?.cancel()
             AudioFeedback.stopAmbientNature()
             if shouldPersistOnDisappear, session.stage != .completed {
                 appState.saveActiveSession(session)
@@ -306,47 +289,207 @@ struct QuestFlowView: View {
         }
     }
 
-    private var stageTransition: AnyTransition {
-        let stationaryRemoval = AnyTransition.modifier(
-            active: StationaryTransitionModifier(progress: 1),
-            identity: StationaryTransitionModifier(progress: 0)
-        )
+    private var stageViewport: some View {
+        GeometryReader { geometry in
+            ZStack {
+                transitionBackdrop
 
-        guard !reduceMotion else {
-            return .asymmetric(
-                insertion: .opacity,
-                removal: stationaryRemoval
-            )
+                ForEach(renderedStages, id: \.self) { stage in
+                    screen(for: stage)
+                        .offset(
+                            x: horizontalOffset(
+                                for: stage,
+                                containerWidth: geometry.size.width
+                            )
+                        )
+                        .opacity(opacity(for: stage))
+                        .zIndex(stage == activeOverlayStage ? 1 : 0)
+                        .allowsHitTesting(activeOverlayStage == nil)
+                        .accessibilityHidden(
+                            activeOverlayStage != nil
+                                && stage != activeOverlayStage
+                        )
+                }
+
+                if canUseInteractiveBackGesture {
+                    HStack(spacing: 0) {
+                        Color.clear
+                            .frame(width: 24)
+                            .frame(maxHeight: .infinity)
+                            .contentShape(Rectangle())
+                            .gesture(
+                                edgeBackGesture(
+                                    containerWidth: geometry.size.width
+                                )
+                            )
+
+                        Spacer(minLength: 0)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .zIndex(2)
+                }
+            }
+            .clipped()
         }
-
-        let insertionEdge: Edge =
-            transitionDirection == .forward ? .trailing : .leading
-
-        return .asymmetric(
-            insertion: .move(edge: insertionEdge),
-            removal: stationaryRemoval
-        )
     }
 
-    private var edgeBackGesture: some Gesture {
-        DragGesture(minimumDistance: 12, coordinateSpace: .global)
+    private var transitionBackdrop: some View {
+        LinearGradient(
+            colors: [
+                PQColor.fieldPaper,
+                PQColor.sproutSurface.opacity(0.82),
+                PQColor.parchment
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+        .ignoresSafeArea()
+    }
+
+    private var renderedStages: [QuestStage] {
+        guard
+            let activeOverlayStage,
+            activeOverlayStage != displayedStage
+        else {
+            return [displayedStage]
+        }
+        return [displayedStage, activeOverlayStage]
+    }
+
+    private var activeOverlayStage: QuestStage? {
+        transitionTargetStage ?? interactiveBackStage
+    }
+
+    private var interactiveBackStage: QuestStage? {
+        guard
+            transitionTargetStage == nil,
+            edgeBackTranslation > 0,
+            canUseInteractiveBackGesture
+        else {
+            return nil
+        }
+        return previousSession?.stage
+    }
+
+    private var previousSession: QuestSession? {
+        var previous = session
+        return previous.returnToPreviousStage() ? previous : nil
+    }
+
+    private var canUseInteractiveBackGesture: Bool {
+        guard
+            transitionTargetStage == nil,
+            session.stage == displayedStage,
+            let previousStage = previousSession?.stage,
+            !showExitConfirmation,
+            pendingCameraMode == nil,
+            cameraAccessIssue == nil,
+            pendingPhotoReview == nil,
+            pendingEvidenceCollection == nil,
+            !showTraceComparison
+        else {
+            return false
+        }
+
+        // MapKit, ARKit and camera previews own horizontal gestures and native
+        // render surfaces. Keep the edge recognizer off those stages instead of
+        // competing with, or translating, the live surface.
+        return !stageHostsLiveSurface(displayedStage)
+            && !stageHostsLiveSurface(previousStage)
+    }
+
+    private func horizontalOffset(
+        for stage: QuestStage,
+        containerWidth: CGFloat
+    ) -> CGFloat {
+        guard stage == activeOverlayStage else { return 0 }
+
+        if transitionTargetStage != nil {
+            guard !transitionUsesFade(to: stage) else { return 0 }
+            let origin = transitionDirection == .forward
+                ? containerWidth
+                : -containerWidth
+            return origin * (1 - transitionProgress)
+        }
+
+        return -containerWidth
+            + min(max(edgeBackTranslation, 0), containerWidth)
+    }
+
+    private func opacity(for stage: QuestStage) -> Double {
+        guard
+            stage == transitionTargetStage,
+            transitionUsesFade(to: stage)
+        else {
+            return 1
+        }
+        return Double(min(max(transitionProgress, 0), 1))
+    }
+
+    private func transitionUsesFade(to targetStage: QuestStage) -> Bool {
+        reduceMotion
+            || stageHostsLiveSurface(displayedStage)
+            || stageHostsLiveSurface(targetStage)
+    }
+
+    private func stageHostsLiveSurface(_ stage: QuestStage) -> Bool {
+        switch stage {
+        case .locating, .investigating, .spatialConclusion:
+            return true
+        case .briefing, .reviewingEvidence, .reasoning, .conclusion, .completed:
+            return false
+        }
+    }
+
+    private func edgeBackGesture(containerWidth: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 6, coordinateSpace: .local)
+            .updating($edgeBackTranslation) { value, translation, _ in
+                guard
+                    value.translation.width > 0,
+                    abs(value.translation.width)
+                        > abs(value.translation.height) * 1.1
+                else {
+                    return
+                }
+                translation = min(value.translation.width, containerWidth)
+            }
             .onEnded { value in
                 guard
-                    value.startLocation.x <= 28,
-                    value.translation.width >= 72,
-                    abs(value.translation.width) > abs(value.translation.height) * 1.25,
-                    session.stage != .briefing,
-                    session.stage != .completed,
-                    !showExitConfirmation
+                    value.translation.width > 0,
+                    abs(value.translation.width)
+                        > abs(value.translation.height) * 1.1,
+                    let previousSession
                 else { return }
 
-                returnToPreviousStage()
+                let width = max(containerWidth, 1)
+                let progress = min(max(value.translation.width / width, 0), 1)
+                let projectedProgress = min(
+                    max(value.predictedEndTranslation.width / width, 0),
+                    1
+                )
+                let shouldComplete = progress >= 0.34
+                    || projectedProgress >= 0.58
+
+                prepareStageOverlay(
+                    target: previousSession.stage,
+                    direction: .backward,
+                    initialProgress: progress
+                )
+
+                if shouldComplete {
+                    applyReturnedSession(previousSession)
+                }
+
+                animatePreparedStageOverlay(
+                    to: previousSession.stage,
+                    completesTransition: shouldComplete
+                )
             }
     }
 
     @ViewBuilder
-    private var screen: some View {
-        switch session.stage {
+    private func screen(for stage: QuestStage) -> some View {
+        switch stage {
         case .briefing:
             briefing
         case .locating:
@@ -608,87 +751,92 @@ struct QuestFlowView: View {
 
                 Spacer()
 
-                VStack(spacing: PQSpacing.md) {
-                    if investigationMode == .augmentedReality, let arTrackingIssue {
-                        ARRecoveryPanel(
-                            issue: arTrackingIssue,
-                            onRecover: {
-                                self.arTrackingIssue = nil
-                                arRecoveryToken += 1
-                            },
-                            onRelocate: {
-                                self.arTrackingIssue = nil
-                                arResetToken += 1
-                            },
-                            onUseDemo: {
-                                self.arTrackingIssue = nil
-                                beginInvestigation(.demo)
-                                isARAreaLocked = false
-                            }
-                        )
-                        .transition(.opacity.combined(with: .move(edge: .bottom)))
-                    }
-
-                    VStack(spacing: 6) {
-                        Text(
-                            investigationMode == .augmentedReality && !isARAreaLocked
-                                ? "建立现场坐标"
-                                : "线索 \(session.evidenceIndex + 1) · \(evidence.title)"
-                        )
-                            .font(.headline)
-                            .foregroundStyle(PQColor.ink)
-                        Text(
-                            investigationMode == .augmentedReality && !isARAreaLocked
-                                ? arGuidance
-                                : evidence.instruction
-                        )
-                            .font(.subheadline)
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(PQColor.mutedInk)
-                    }
-
-                    if investigationMode == .augmentedReality, isARAreaLocked {
-                        ARClueGuidancePill(state: arClueGuidance)
-                    }
-
-                    Button {
-                        if investigationMode == .demo {
-                            if evidence.id == "edge" {
-                                presentTraceComparison(for: evidence, photoPath: nil)
-                            } else {
-                                beginEvidenceCollection(evidence, photoPath: nil)
-                            }
-                        } else {
-                            isCapturing = true
-                            captureRequestToken += 1
+                ScrollView {
+                    VStack(spacing: PQSpacing.md) {
+                        if investigationMode == .augmentedReality, let arTrackingIssue {
+                            ARRecoveryPanel(
+                                issue: arTrackingIssue,
+                                onRecover: {
+                                    self.arTrackingIssue = nil
+                                    arRecoveryToken += 1
+                                },
+                                onRelocate: {
+                                    self.arTrackingIssue = nil
+                                    arResetToken += 1
+                                },
+                                onUseDemo: {
+                                    self.arTrackingIssue = nil
+                                    beginInvestigation(.demo)
+                                    isARAreaLocked = false
+                                }
+                            )
+                            .transition(.opacity.combined(with: .move(edge: .bottom)))
                         }
-                    } label: {
-                        Label(
+
+                        VStack(spacing: 6) {
+                            Text(
+                                investigationMode == .augmentedReality && !isARAreaLocked
+                                    ? "建立现场坐标"
+                                    : "线索 \(session.evidenceIndex + 1) · \(evidence.title)"
+                            )
+                                .font(.headline)
+                                .foregroundStyle(PQColor.ink)
+                            Text(
+                                investigationMode == .augmentedReality && !isARAreaLocked
+                                    ? arGuidance
+                                    : evidence.instruction
+                            )
+                                .font(.subheadline)
+                                .multilineTextAlignment(.center)
+                                .foregroundStyle(PQColor.mutedInk)
+                        }
+
+                        if investigationMode == .augmentedReality, isARAreaLocked {
+                            ARClueGuidancePill(state: arClueGuidance)
+                        }
+
+                        Button {
+                            if investigationMode == .demo {
+                                if evidence.id == "edge" {
+                                    presentTraceComparison(for: evidence, photoPath: nil)
+                                } else {
+                                    beginEvidenceCollection(evidence, photoPath: nil)
+                                }
+                            } else {
+                                isCapturing = true
+                                captureRequestToken += 1
+                            }
+                        } label: {
+                            Label(
+                                isCapturing
+                                    ? (
+                                        pendingEvidenceCollection == nil
+                                            ? "正在保存…"
+                                            : "正在收入证据袋…"
+                                    )
+                                    : "收集这条证据",
+                                systemImage: isCapturing ? "hourglass" : "camera.fill"
+                            )
+                        }
+                        .buttonStyle(PrimaryActionButtonStyle())
+                        .disabled(
                             isCapturing
-                                ? (
-                                    pendingEvidenceCollection == nil
-                                        ? "正在保存…"
-                                        : "正在收入证据袋…"
-                                )
-                                : "收集这条证据",
-                            systemImage: isCapturing ? "hourglass" : "camera.fill"
+                                || arTrackingIssue != nil
+                                || (investigationMode == .augmentedReality && !isARAreaLocked)
+                        )
+                        .opacity(
+                            isCapturing
+                                || arTrackingIssue != nil
+                                || (investigationMode == .augmentedReality && !isARAreaLocked)
+                                ? 0.48
+                                : 1
                         )
                     }
-                    .buttonStyle(PrimaryActionButtonStyle())
-                    .disabled(
-                        isCapturing
-                            || arTrackingIssue != nil
-                            || (investigationMode == .augmentedReality && !isARAreaLocked)
-                    )
-                    .opacity(
-                        isCapturing
-                            || arTrackingIssue != nil
-                            || (investigationMode == .augmentedReality && !isARAreaLocked)
-                            ? 0.48
-                            : 1
-                    )
+                    .padding(PQSpacing.md)
                 }
-                .padding(PQSpacing.md)
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.hidden)
+                .frame(maxHeight: 330)
                 .background {
                     if reduceTransparency {
                         RoundedRectangle(cornerRadius: 28)
@@ -1253,15 +1401,25 @@ struct QuestFlowView: View {
     }
 
     private func returnToPreviousStage() {
-        let departingStage = session.stage
-        var updatedSession = session
-        guard updatedSession.returnToPreviousStage() else { return }
-        transitionDirection = QuestFlowTransitionPolicy.direction(
-            from: departingStage,
-            to: updatedSession.stage
+        guard let previousSession else { return }
+        let direction = QuestFlowTransitionPolicy.direction(
+            from: session.stage,
+            to: previousSession.stage
         )
-        transitionLayer += 1
-        session = updatedSession
+        prepareStageOverlay(
+            target: previousSession.stage,
+            direction: direction
+        )
+        applyReturnedSession(previousSession)
+        animatePreparedStageOverlay(
+            to: previousSession.stage,
+            completesTransition: true
+        )
+    }
+
+    private func applyReturnedSession(_ previousSession: QuestSession) {
+        let departingStage = session.stage
+        session = previousSession
 
         isCapturing = false
         pendingEvidenceCollection = nil
@@ -1284,12 +1442,83 @@ struct QuestFlowView: View {
         let previousStage = session.stage
         var updatedSession = session
         update(&updatedSession)
-        transitionDirection = QuestFlowTransitionPolicy.direction(
+
+        guard previousStage != updatedSession.stage else {
+            session = updatedSession
+            return
+        }
+
+        let direction = QuestFlowTransitionPolicy.direction(
             from: previousStage,
             to: updatedSession.stage
         )
-        transitionLayer += 1
+        prepareStageOverlay(
+            target: updatedSession.stage,
+            direction: direction
+        )
         session = updatedSession
+        animatePreparedStageOverlay(
+            to: updatedSession.stage,
+            completesTransition: true
+        )
+    }
+
+    private func prepareStageOverlay(
+        target: QuestStage,
+        direction: QuestFlowTransitionDirection,
+        initialProgress: CGFloat = 0
+    ) {
+        transitionTask?.cancel()
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            transitionDirection = direction
+            transitionTargetStage = target
+            transitionProgress = min(max(initialProgress, 0), 1)
+        }
+    }
+
+    private func animatePreparedStageOverlay(
+        to target: QuestStage,
+        completesTransition: Bool
+    ) {
+        let usesFade = transitionUsesFade(to: target)
+        let animation: Animation
+        let duration: Duration
+
+        if reduceMotion {
+            animation = .easeOut(duration: 0.20)
+            duration = .milliseconds(220)
+        } else if usesFade {
+            animation = .easeInOut(duration: 0.30)
+            duration = .milliseconds(330)
+        } else {
+            animation = PQMotion.page
+            duration = .milliseconds(540)
+        }
+
+        transitionTask?.cancel()
+        transitionTask = Task { @MainActor in
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+
+            withAnimation(animation) {
+                transitionProgress = completesTransition ? 1 : 0
+            }
+
+            try? await Task.sleep(for: duration)
+            guard !Task.isCancelled else { return }
+
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                if completesTransition {
+                    displayedStage = target
+                }
+                transitionTargetStage = nil
+                transitionProgress = 0
+            }
+        }
     }
 
     private func discardChangesAndExit() {
@@ -1300,11 +1529,14 @@ struct QuestFlowView: View {
         } else {
             appState.clearActiveSession(for: quest.id)
         }
+        shouldDismissAfterExitSheet = true
         showExitConfirmation = false
-        Task {
-            try? await Task.sleep(for: .milliseconds(180))
-            dismiss()
-        }
+    }
+
+    private func finishPendingQuestDismissal() {
+        guard shouldDismissAfterExitSheet else { return }
+        shouldDismissAfterExitSheet = false
+        dismiss()
     }
 
     private func handleScenePhaseChange(_ phase: ScenePhase) {
@@ -1375,6 +1607,18 @@ struct QuestFlowView: View {
             isCapturing = false
             captureError = "照片无法写入本地手账：\(error.localizedDescription)"
         }
+    }
+
+    private func commitPendingAcceptedPhoto() {
+        guard let pendingAcceptedPhoto else { return }
+        self.pendingAcceptedPhoto = nil
+        guard let evidence = quest.evidence.first(
+            where: { $0.id == pendingAcceptedPhoto.evidenceID }
+        ) else {
+            captureError = "这条证据已更新，请重新拍摄。"
+            return
+        }
+        persistCapturedImage(pendingAcceptedPhoto.image, for: evidence)
     }
 
     private func presentTraceComparison(
@@ -2627,7 +2871,7 @@ private struct EvidenceAssessmentCard: View {
                         Label(relation.title, systemImage: relation.symbol)
                             .font(.caption2.bold())
                             .frame(maxWidth: .infinity)
-                            .frame(minHeight: 38)
+                            .frame(minHeight: 44)
                             .foregroundStyle(selection == relation ? .white : relation.color)
                             .background(
                                 selection == relation

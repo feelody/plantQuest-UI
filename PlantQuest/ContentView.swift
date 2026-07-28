@@ -75,7 +75,7 @@ struct ContentView: View {
         }
         return .asymmetric(
             insertion: .move(edge: .trailing).combined(with: .opacity),
-            removal: .opacity
+            removal: .identity
         )
     }
 }
