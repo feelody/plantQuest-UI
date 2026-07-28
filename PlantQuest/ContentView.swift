@@ -98,9 +98,7 @@ struct ContentView: View {
             return
         }
 
-        try? await Task.sleep(
-            for: reduceMotion ? .milliseconds(420) : .milliseconds(1_150)
-        )
+        await Task.yield()
         guard !Task.isCancelled else { return }
         hasFinishedLoading = true
     }
