@@ -7,7 +7,7 @@ final class PlantQuestUITests: XCTestCase {
 
     func testFlagshipQuestCompletesFromBriefingToJournal() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-skip-onboarding"]
+        app.launchArguments = ["-skip-onboarding", "-skip-loading"]
         app.launch()
 
         tap("开始调查", in: app)
@@ -77,14 +77,14 @@ final class PlantQuestUITests: XCTestCase {
     func testLaunchPerformance() throws {
         measure(metrics: [XCTApplicationLaunchMetric()]) {
             let app = XCUIApplication()
-            app.launchArguments = ["-skip-onboarding"]
+            app.launchArguments = ["-skip-onboarding", "-skip-loading"]
             app.launch()
         }
     }
 
     func testAudioAndHapticsAreGroupedInsideSettings() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-skip-onboarding"]
+        app.launchArguments = ["-skip-onboarding", "-skip-loading"]
         app.launch()
 
         XCTAssertFalse(app.switches["操作音效"].exists)
@@ -99,7 +99,7 @@ final class PlantQuestUITests: XCTestCase {
 
     func testJournalShowsAllSixAchievementBadges() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-skip-onboarding"]
+        app.launchArguments = ["-skip-onboarding", "-skip-loading"]
         app.launch()
 
         tap("手账", in: app)
@@ -127,7 +127,7 @@ final class PlantQuestUITests: XCTestCase {
 
     func testQuickStartConfiguresFirstLaunch() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-force-onboarding"]
+        app.launchArguments = ["-force-onboarding", "-skip-loading"]
         app.launch()
 
         XCTAssertTrue(app.staticTexts["叶缘失踪案"].waitForExistence(timeout: 2))
