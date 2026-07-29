@@ -348,14 +348,10 @@ struct SignInView: View {
     }
 
     private var privacyPromise: some View {
-        VStack(spacing: 8) {
-            Label("无需注册，也不用填写手机号或真实姓名", systemImage: "hand.raised.fill")
-                .font(.caption.weight(.semibold))
-            Text("调查照片与进度默认只保存在这台设备上；你可以稍后在“我的”中修改或删除身份。")
-                .font(.caption2)
-                .multilineTextAlignment(.center)
-                .lineSpacing(3)
-        }
+        Text("调查照片与进度默认只保存在这台设备上；你可以稍后在“我的”中修改或删除身份。")
+            .font(.caption2)
+            .multilineTextAlignment(.center)
+            .lineSpacing(3)
         .foregroundStyle(PQColor.mutedInk)
         .padding(.horizontal, 14)
         .opacity(hasAppeared ? 1 : 0)
