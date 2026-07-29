@@ -28,19 +28,15 @@ struct SignInView: View {
         ZStack {
             IdentityBackground()
 
-            ScrollView {
-                VStack(spacing: 22) {
-                    brandHero
-                    identityCard
-                    privacyPromise
+            ViewThatFits(in: .vertical) {
+                signInContent
+
+                ScrollView {
+                    signInContent
                 }
-                .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 22)
-                .padding(.top, 18)
-                .padding(.bottom, 34)
+                .scrollDismissesKeyboard(.interactively)
+                .scrollIndicators(.hidden)
             }
-            .scrollDismissesKeyboard(.interactively)
         }
         .onAppear {
             mode = profileStore.profile == nil ? .create : .existing
@@ -52,6 +48,19 @@ struct SignInView: View {
         .task(id: selectedPhotoItem) {
             await loadSelectedAvatar()
         }
+    }
+
+    private var signInContent: some View {
+        VStack(spacing: 18) {
+            brandHero
+            identityCard
+            privacyPromise
+        }
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 22)
+        .padding(.top, 14)
+        .padding(.bottom, 24)
     }
 
     private var brandHero: some View {

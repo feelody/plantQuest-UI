@@ -193,40 +193,48 @@ struct QuickStartView: View {
     }
 
     private var firstCommissionPage: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(presentation.statusTitle)
-                        .font(.caption.weight(.bold))
-                        .tracking(2)
-                        .foregroundStyle(PQColor.terracotta)
+        ViewThatFits(in: .vertical) {
+            firstCommissionContent
 
-                    Text(quest.title)
-                        .font(.system(.largeTitle, design: .serif, weight: .black))
-                        .foregroundStyle(PQColor.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-
-                    Text(quest.hook)
-                        .font(.system(.headline, design: .serif, weight: .medium))
-                        .foregroundStyle(PQColor.ink.opacity(0.88))
-                }
-
-                caseComposition
-                    .padding(.top, 14)
-                investigatorStamp
-                    .padding(.top, 16)
-                privacyNote
-                    .padding(.top, 12)
-                    .frame(maxWidth: .infinity)
+            ScrollView {
+                firstCommissionContent
             }
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 20)
-            .padding(.top, 12)
-            .padding(.bottom, 14)
+            .scrollIndicators(.hidden)
         }
-        .scrollIndicators(.hidden)
+    }
+
+    private var firstCommissionContent: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 7) {
+                Text(presentation.statusTitle)
+                    .font(.caption.weight(.bold))
+                    .tracking(2)
+                    .foregroundStyle(PQColor.terracotta)
+
+                Text(quest.title)
+                    .font(.system(.largeTitle, design: .serif, weight: .black))
+                    .foregroundStyle(PQColor.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+
+                Text(quest.hook)
+                    .font(.system(.headline, design: .serif, weight: .medium))
+                    .foregroundStyle(PQColor.ink.opacity(0.88))
+            }
+
+            caseComposition
+                .padding(.top, 10)
+            investigatorStamp
+                .padding(.top, 12)
+            privacyNote
+                .padding(.top, 9)
+                .frame(maxWidth: .infinity)
+        }
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
+        .padding(.bottom, 10)
     }
 
     private var caseComposition: some View {
@@ -403,81 +411,88 @@ private struct OnboardingStoryPage: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                Spacer(minLength: 12)
+        ViewThatFits(in: .vertical) {
+            storyContent
 
-                OnboardingStoryArtwork(
-                    symbol: symbol,
-                    accent: accent,
-                    supportingSymbols: points.map(\.symbol),
-                    isActive: isActive,
-                    reduceMotion: reduceMotion
-                )
-                .frame(maxWidth: .infinity)
-                .offset(y: isActive ? 0 : 20)
-                .opacity(isActive ? 1 : 0.35)
-
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(eyebrow)
-                        .font(.caption.bold())
-                        .tracking(2)
-                        .foregroundStyle(accent)
-                    Text(title)
-                        .font(.system(.largeTitle, design: .serif, weight: .black))
-                        .foregroundStyle(PQColor.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(description)
-                        .font(.body)
-                        .foregroundStyle(PQColor.mutedInk)
-                        .lineSpacing(5)
-                }
-                .offset(y: isActive ? 0 : 18)
-                .opacity(isActive ? 1 : 0)
-
-                VStack(spacing: 10) {
-                    ForEach(Array(points.enumerated()), id: \.element.id) { index, point in
-                        HStack(spacing: 13) {
-                            Image(systemName: point.symbol)
-                                .font(.system(size: 17, weight: .semibold))
-                                .foregroundStyle(accent)
-                                .frame(width: 38, height: 38)
-                                .background(accent.opacity(0.11), in: Circle())
-                            Text(point.text)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(PQColor.ink)
-                            Spacer()
-                        }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .background(
-                            PQColor.parchment.opacity(reduceTransparency ? 1 : 0.72),
-                            in: RoundedRectangle(cornerRadius: 16)
-                        )
-                        .offset(x: isActive ? 0 : 28)
-                        .opacity(isActive ? 1 : 0)
-                        .animation(
-                            reduceMotion
-                                ? nil
-                                : PQMotion.page
-                                    .delay(0.10 + Double(index) * 0.08),
-                            value: animationToken
-                        )
-                    }
-                }
+            ScrollView {
+                storyContent
             }
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 24)
-            .padding(.bottom, 24)
+            .scrollIndicators(.hidden)
         }
-        .scrollIndicators(.hidden)
         .animation(
             reduceMotion ? nil : PQMotion.page,
             value: animationToken
         )
         .accessibilityElement(children: .contain)
+    }
+
+    private var storyContent: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            OnboardingStoryArtwork(
+                symbol: symbol,
+                accent: accent,
+                supportingSymbols: points.map(\.symbol),
+                isActive: isActive,
+                reduceMotion: reduceMotion
+            )
+            .frame(maxWidth: .infinity)
+            .offset(y: isActive ? 0 : 20)
+            .opacity(isActive ? 1 : 0.35)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(eyebrow)
+                    .font(.caption.bold())
+                    .tracking(2)
+                    .foregroundStyle(accent)
+                Text(title)
+                    .font(.system(.largeTitle, design: .serif, weight: .black))
+                    .foregroundStyle(PQColor.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(description)
+                    .font(.body)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .lineSpacing(4)
+            }
+            .offset(y: isActive ? 0 : 18)
+            .opacity(isActive ? 1 : 0)
+
+            VStack(spacing: 8) {
+                ForEach(Array(points.enumerated()), id: \.element.id) { index, point in
+                    HStack(spacing: 13) {
+                        Image(systemName: point.symbol)
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(accent)
+                            .frame(width: 36, height: 36)
+                            .background(accent.opacity(0.11), in: Circle())
+                        Text(point.text)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(PQColor.ink)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(
+                        PQColor.parchment.opacity(reduceTransparency ? 1 : 0.72),
+                        in: RoundedRectangle(cornerRadius: 16)
+                    )
+                    .offset(x: isActive ? 0 : 28)
+                    .opacity(isActive ? 1 : 0)
+                    .animation(
+                        reduceMotion
+                            ? nil
+                            : PQMotion.page
+                                .delay(0.10 + Double(index) * 0.08),
+                        value: animationToken
+                    )
+                }
+            }
+        }
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 24)
+        .padding(.top, 8)
+        .padding(.bottom, 12)
     }
 }
 
@@ -538,7 +553,7 @@ private struct OnboardingStoryArtwork: View {
                 .foregroundStyle(PQColor.sunlight)
                 .offset(x: 92, y: 70)
         }
-        .frame(height: 254)
+        .frame(height: 232)
         .accessibilityHidden(true)
     }
 }
