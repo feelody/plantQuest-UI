@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ContentView: View {
     private enum RootRoute: Hashable {
-        case loading
         case quickStart
         case signIn
         case app
@@ -13,7 +12,6 @@ struct ContentView: View {
     @AppStorage("hasCompletedQuickStart") private var hasCompletedQuickStart = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasDismissedForcedQuickStart = false
-    @State private var hasFinishedLoading = false
 
     private var launchArguments: [String] {
         ProcessInfo.processInfo.arguments
@@ -33,9 +31,6 @@ struct ContentView: View {
     }
 
     private var route: RootRoute {
-        if !hasFinishedLoading {
-            return .loading
-        }
         if shouldShowQuickStart {
             return .quickStart
         }
@@ -51,8 +46,6 @@ struct ContentView: View {
 
             Group {
                 switch route {
-                case .loading:
-                    LoadingView()
                 case .quickStart:
                     QuickStartView {
                         hasCompletedQuickStart = true
@@ -74,9 +67,6 @@ struct ContentView: View {
         .tint(PQColor.forest)
         .environmentObject(appState)
         .environmentObject(profileStore)
-        .task {
-            await finishLoading()
-        }
     }
 
     private var rootTransition: AnyTransition {
@@ -89,19 +79,6 @@ struct ContentView: View {
         )
     }
 
-    @MainActor
-    private func finishLoading() async {
-        guard !hasFinishedLoading else { return }
-
-        if launchArguments.contains("-skip-loading") {
-            hasFinishedLoading = true
-            return
-        }
-
-        await Task.yield()
-        guard !Task.isCancelled else { return }
-        hasFinishedLoading = true
-    }
 }
 
 #Preview {

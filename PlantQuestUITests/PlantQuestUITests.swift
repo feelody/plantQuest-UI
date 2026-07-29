@@ -127,9 +127,10 @@ final class PlantQuestUITests: XCTestCase {
 
     func testQuickStartConfiguresFirstLaunch() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-force-onboarding", "-skip-loading"]
+        app.launchArguments = ["-force-onboarding"]
         app.launch()
 
+        XCTAssertFalse(app.staticTexts["正在准备校园调查…"].exists)
         XCTAssertTrue(app.staticTexts["叶缘失踪案"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.staticTexts["见习观察员"].exists)
         XCTAssertTrue(app.buttons["打开设置"].exists)
