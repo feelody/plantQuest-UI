@@ -106,6 +106,7 @@ struct QuestFlowView: View {
     @State private var transitionProgress: CGFloat = 0
     @State private var transitionTask: Task<Void, Never>?
     @GestureState private var edgeBackTranslation: CGFloat = 0
+    @State private var captureGuideFrame: CGRect = .zero
     @State private var sessionBeforeEntry: QuestSession?
     @State private var hasCapturedEntrySession = false
     @State private var shouldPersistOnDisappear = true
@@ -684,6 +685,7 @@ struct QuestFlowView: View {
                     recoveryToken: arRecoveryToken,
                     captureRequestToken: captureRequestToken,
                     activeEvidenceIndex: session.evidenceIndex,
+                    captureGuideFrame: captureGuideFrame,
                     onCapture: { image in
                         reviewCapturedImage(image, for: evidence)
                     },
@@ -737,6 +739,18 @@ struct QuestFlowView: View {
 
                 if investigationMode != .augmentedReality || isARAreaLocked {
                     ObservationReticle(symbol: evidence.symbol)
+                        .background {
+                            GeometryReader { proxy in
+                                Color.clear.preference(
+                                    key: ObservationReticleFramePreferenceKey.self,
+                                    value: proxy.frame(
+                                        in: .named(
+                                            InvestigationViewportCoordinateSpace.name
+                                        )
+                                    )
+                                )
+                            }
+                        }
                 } else {
                     VStack(spacing: PQSpacing.sm) {
                         Image(systemName: "viewfinder")
@@ -847,6 +861,11 @@ struct QuestFlowView: View {
                 }
                 .padding(PQSpacing.md)
             }
+        }
+        .coordinateSpace(name: InvestigationViewportCoordinateSpace.name)
+        .onPreferenceChange(ObservationReticleFramePreferenceKey.self) { frame in
+            guard frame.width > 0, frame.height > 0 else { return }
+            captureGuideFrame = frame
         }
         .ignoresSafeArea()
         .safeAreaInset(edge: .top) {
@@ -2056,6 +2075,7 @@ private struct PhotoQualityReviewView: View {
                                 }
                             }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .paperCard()
 
                         Button {
@@ -2649,6 +2669,21 @@ private struct ObservationReticle: View {
         .shadow(color: .black.opacity(0.22), radius: 12)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("将观察对象放入取景框")
+    }
+}
+
+private enum InvestigationViewportCoordinateSpace {
+    static let name = "plantquest-investigation-viewport"
+}
+
+private struct ObservationReticleFramePreferenceKey: PreferenceKey {
+    static let defaultValue: CGRect = .zero
+
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+        let next = nextValue()
+        if next.width > 0, next.height > 0 {
+            value = next
+        }
     }
 }
 

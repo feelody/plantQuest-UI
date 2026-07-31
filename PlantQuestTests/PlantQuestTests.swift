@@ -970,6 +970,35 @@ struct PlantQuestTests {
         #expect(EvidencePhotoQualityAnalyzer.analyze(detailed).isGoodEnough)
     }
 
+    @Test func evidenceCaptureFramingMapsGuideToPreviewAndCropsThatRegion() {
+        let normalizedRect = EvidenceCaptureFraming.normalizedGuideRect(
+            guideFrame: CGRect(x: 25, y: 100, width: 50, height: 50),
+            previewBounds: CGRect(x: 0, y: 0, width: 100, height: 200)
+        )
+
+        #expect(
+            normalizedRect == CGRect(
+                x: 0.25,
+                y: 0.5,
+                width: 0.5,
+                height: 0.25
+            )
+        )
+
+        let source = UIGraphicsImageRenderer(
+            size: CGSize(width: 100, height: 200)
+        )
+        .image { context in
+            UIColor.systemGreen.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 100, height: 200))
+        }
+        let cropped = normalizedRect.flatMap {
+            EvidenceCaptureFraming.crop(source, to: $0)
+        }
+
+        #expect(cropped?.size == CGSize(width: 50, height: 50))
+    }
+
     @Test func privacyProtectionPreservesEvidenceDimensionsAndChangesSurroundings() {
         let original = checkerboardImage()
         let protected = EvidencePhotoPrivacyProcessor.obscuringSurroundings(in: original)

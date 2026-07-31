@@ -64,6 +64,88 @@ enum CameraPermission {
     }
 }
 
+enum EvidenceCaptureFraming {
+    static func normalizedGuideRect(
+        guideFrame: CGRect,
+        previewBounds: CGRect
+    ) -> CGRect? {
+        let bounds = previewBounds.standardized
+        guard bounds.width > 0, bounds.height > 0 else { return nil }
+
+        let visibleGuide = guideFrame.standardized.intersection(bounds)
+        guard
+            !visibleGuide.isNull,
+            visibleGuide.width > 1,
+            visibleGuide.height > 1
+        else {
+            return nil
+        }
+
+        return CGRect(
+            x: (visibleGuide.minX - bounds.minX) / bounds.width,
+            y: (visibleGuide.minY - bounds.minY) / bounds.height,
+            width: visibleGuide.width / bounds.width,
+            height: visibleGuide.height / bounds.height
+        )
+    }
+
+    static func crop(
+        _ sourceImage: UIImage,
+        to normalizedRect: CGRect
+    ) -> UIImage? {
+        let image = normalized(sourceImage)
+        guard let cgImage = image.cgImage else { return nil }
+
+        let unitRect = CGRect(x: 0, y: 0, width: 1, height: 1)
+        let visibleRect = normalizedRect.standardized.intersection(unitRect)
+        guard
+            !visibleRect.isNull,
+            visibleRect.width > 0,
+            visibleRect.height > 0
+        else {
+            return nil
+        }
+
+        let pixelBounds = CGRect(
+            x: 0,
+            y: 0,
+            width: cgImage.width,
+            height: cgImage.height
+        )
+        let requestedPixels = CGRect(
+            x: visibleRect.minX * pixelBounds.width,
+            y: visibleRect.minY * pixelBounds.height,
+            width: visibleRect.width * pixelBounds.width,
+            height: visibleRect.height * pixelBounds.height
+        )
+        let cropPixels = requestedPixels.integral.intersection(pixelBounds)
+        guard
+            cropPixels.width > 1,
+            cropPixels.height > 1,
+            let cropped = cgImage.cropping(to: cropPixels)
+        else {
+            return nil
+        }
+
+        return UIImage(
+            cgImage: cropped,
+            scale: image.scale,
+            orientation: .up
+        )
+    }
+
+    private static func normalized(_ image: UIImage) -> UIImage {
+        guard image.imageOrientation != .up else { return image }
+
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = image.scale
+        let renderer = UIGraphicsImageRenderer(size: image.size, format: format)
+        return renderer.image { _ in
+            image.draw(in: CGRect(origin: .zero, size: image.size))
+        }
+    }
+}
+
 enum EvidencePhotoStore {
     static func save(
         _ image: UIImage,
