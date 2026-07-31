@@ -329,7 +329,6 @@ struct QuestFlowView: View {
                     .zIndex(2)
                 }
             }
-            .clipped()
         }
     }
 
