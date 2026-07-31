@@ -51,7 +51,7 @@ struct SignInView: View {
     }
 
     private var signInContent: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: mode == .create ? 10 : 18) {
             brandHero
             identityCard
             privacyPromise
@@ -59,19 +59,28 @@ struct SignInView: View {
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 22)
-        .padding(.top, 14)
-        .padding(.bottom, 24)
+        .padding(.top, mode == .create ? 6 : 14)
+        .padding(.bottom, mode == .create ? 12 : 24)
     }
 
     private var brandHero: some View {
-        VStack(spacing: 8) {
-            PlantQuestLogoSymbol(size: 104, showsHalo: true)
+        VStack(spacing: mode == .create ? 4 : 8) {
+            PlantQuestLogoSymbol(
+                size: mode == .create ? 72 : 104,
+                showsHalo: true
+            )
                 .scaleEffect(hasAppeared ? 1 : 0.88)
                 .rotationEffect(.degrees(hasAppeared || reduceMotion ? 0 : -5))
                 .opacity(hasAppeared ? 1 : 0)
 
             Text(mode == .existing ? "欢迎回来" : "创建调查员资料")
-                .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                .font(
+                    .system(
+                        mode == .create ? .title2 : .largeTitle,
+                        design: .rounded,
+                        weight: .bold
+                    )
+                )
                 .foregroundStyle(PQColor.ink)
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
@@ -81,10 +90,10 @@ struct SignInView: View {
                     ? "继续保存你的观察、证据与成长记录。"
                     : "设置代号和头像，让每次调查都有属于你的记录。"
             )
-            .font(.body)
+            .font(mode == .create ? .caption : .body)
             .foregroundStyle(PQColor.mutedInk)
             .multilineTextAlignment(.center)
-            .lineSpacing(4)
+            .lineSpacing(mode == .create ? 2 : 4)
         }
         .offset(y: hasAppeared || reduceMotion ? 0 : 12)
         .opacity(hasAppeared ? 1 : 0)
@@ -92,20 +101,20 @@ struct SignInView: View {
 
     @ViewBuilder
     private var identityCard: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: mode == .create ? 14 : 20) {
             if mode == .existing, let profile = profileStore.profile {
                 existingProfileContent(profile)
             } else {
                 createProfileContent
             }
         }
-        .padding(20)
+        .padding(mode == .create ? 16 : 20)
         .background(
             PQColor.parchment.opacity(0.94),
-            in: RoundedRectangle(cornerRadius: 30)
+            in: RoundedRectangle(cornerRadius: mode == .create ? 26 : 30)
         )
         .overlay {
-            RoundedRectangle(cornerRadius: 30)
+            RoundedRectangle(cornerRadius: mode == .create ? 26 : 30)
                 .stroke(PQColor.forest.opacity(0.11), lineWidth: 1)
         }
         .shadow(color: PQColor.forest.opacity(0.12), radius: 24, y: 12)
@@ -185,19 +194,14 @@ struct SignInView: View {
     }
 
     private var createProfileContent: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 5) {
-                Text("选择你的自然标记")
-                    .font(.headline)
-                    .foregroundStyle(PQColor.ink)
-                Text("使用植物角色，不需要上传真实头像。")
-                    .font(.caption)
-                    .foregroundStyle(PQColor.mutedInk)
-            }
+        VStack(alignment: .leading, spacing: 12) {
+            Text("选择头像")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(PQColor.ink)
 
             avatarPicker
 
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 10) {
                 ProfileField(
                     title: "调查员代号",
                     prompt: "例如：青桐、小叶",
@@ -254,79 +258,10 @@ struct SignInView: View {
     }
 
     private var avatarPicker: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            LazyVGrid(
-                columns: [
-                    GridItem(.adaptive(minimum: 48, maximum: 58), spacing: 10)
-                ],
-                spacing: 10
-            ) {
+        ScrollView(.horizontal) {
+            HStack(spacing: 10) {
                 ForEach(InvestigatorProfile.Avatar.allCases) { option in
-                    Button {
-                        withAnimation(reduceMotion ? nil : PQMotion.selection) {
-                            avatar = option
-                            customAvatarData = nil
-                        }
-                        validationMessage = nil
-                        HapticFeedback.selection()
-                    } label: {
-                        Image(systemName: option.symbol)
-                            .font(.system(size: 19, weight: .bold))
-                            .foregroundStyle(
-                                avatar == option && customAvatarData == nil
-                                    ? .white
-                                    : option.accent
-                            )
-                            .frame(width: 50, height: 50)
-                            .background(
-                                avatar == option && customAvatarData == nil
-                                    ? option.accent
-                                    : option.accent.opacity(0.10),
-                                in: Circle()
-                            )
-                            .overlay {
-                                Circle()
-                                    .stroke(
-                                        avatar == option && customAvatarData == nil
-                                            ? Color.white.opacity(0.72)
-                                            : option.accent.opacity(0.15),
-                                        lineWidth: avatar == option
-                                            && customAvatarData == nil ? 3 : 1
-                                    )
-                                    .padding(
-                                        avatar == option && customAvatarData == nil
-                                            ? 4
-                                            : 0
-                                    )
-                            }
-                            .scaleEffect(
-                                avatar == option
-                                    && customAvatarData == nil
-                                    && !reduceMotion
-                                    ? 1.04
-                                    : 1
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("\(option.title)头像")
-                    .accessibilityAddTraits(
-                        avatar == option && customAvatarData == nil
-                            ? .isSelected
-                            : []
-                    )
-                }
-            }
-
-            HStack(spacing: 12) {
-                if customAvatarData != nil {
-                    InvestigatorAvatarView(
-                        profile: InvestigatorProfile(
-                            nickname: nickname.isEmpty ? "调查员" : nickname,
-                            avatar: avatar,
-                            customAvatarData: customAvatarData
-                        ),
-                        size: 50
-                    )
+                    avatarButton(option)
                 }
 
                 PhotosPicker(
@@ -334,16 +269,86 @@ struct SignInView: View {
                     matching: .images,
                     photoLibrary: .shared()
                 ) {
-                    Label(
-                        customAvatarData == nil ? "使用自己的照片" : "更换照片",
-                        systemImage: "photo.badge.plus"
-                    )
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(PQColor.forest)
-                    .frame(minHeight: 44)
+                    customPhotoAvatar
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(
+                    customAvatarData == nil ? "使用自己的照片" : "更换照片"
+                )
             }
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    private func avatarButton(
+        _ option: InvestigatorProfile.Avatar
+    ) -> some View {
+        let isSelected = avatar == option && customAvatarData == nil
+
+        return Button {
+            withAnimation(reduceMotion ? nil : PQMotion.selection) {
+                avatar = option
+                customAvatarData = nil
+            }
+            validationMessage = nil
+            HapticFeedback.selection()
+        } label: {
+            Image(systemName: option.symbol)
+                .font(.system(size: 19, weight: .bold))
+                .foregroundStyle(isSelected ? .white : option.accent)
+                .frame(width: 50, height: 50)
+                .background(
+                    isSelected ? option.accent : option.accent.opacity(0.10),
+                    in: Circle()
+                )
+                .overlay {
+                    Circle()
+                        .stroke(
+                            isSelected
+                                ? Color.white.opacity(0.72)
+                                : option.accent.opacity(0.15),
+                            lineWidth: isSelected ? 3 : 1
+                        )
+                        .padding(isSelected ? 4 : 0)
+                }
+                .scaleEffect(isSelected && !reduceMotion ? 1.04 : 1)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(option.title)头像")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private var customPhotoAvatar: some View {
+        if customAvatarData != nil {
+            InvestigatorAvatarView(
+                profile: InvestigatorProfile(
+                    nickname: nickname.isEmpty ? "调查员" : nickname,
+                    avatar: avatar,
+                    customAvatarData: customAvatarData
+                ),
+                size: 50
+            )
+            .overlay(alignment: .bottomTrailing) {
+                Image(systemName: "pencil.circle.fill")
+                    .font(.system(size: 17))
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.white, PQColor.forest)
+                    .offset(x: 2, y: 2)
+            }
+        } else {
+            Image(systemName: "photo.badge.plus")
+                .font(.system(size: 19, weight: .semibold))
+                .foregroundStyle(PQColor.forest)
+                .frame(width: 50, height: 50)
+                .background(PQColor.forest.opacity(0.08), in: Circle())
+                .overlay {
+                    Circle()
+                        .stroke(
+                            PQColor.forest.opacity(0.28),
+                            style: StrokeStyle(lineWidth: 1.4, dash: [4, 3])
+                        )
+                }
         }
     }
 
@@ -484,7 +489,7 @@ private struct ProfileField: View {
                 .font(.body.weight(.medium))
                 .foregroundStyle(PQColor.ink)
                 .padding(.horizontal, 14)
-                .frame(minHeight: 52)
+                .frame(minHeight: 48)
                 .background(
                     PQColor.fieldPaper.opacity(0.72),
                     in: RoundedRectangle(cornerRadius: 15)
