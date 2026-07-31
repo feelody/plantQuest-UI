@@ -765,10 +765,12 @@ private struct QuestStartReminderSheet: View {
         ZStack {
             if reduceTransparency {
                 PQColor.fieldPaper
+                    .ignoresSafeArea()
             } else {
                 Image("PaperTexture")
                     .resizable(resizingMode: .tile)
                     .overlay(PQColor.fieldPaper.opacity(0.18))
+                    .ignoresSafeArea()
             }
 
             VStack(alignment: .leading, spacing: 20) {
