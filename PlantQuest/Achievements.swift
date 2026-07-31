@@ -16,6 +16,15 @@ struct Achievement: Identifiable, Hashable {
     let accent: Color
     let requirement: AchievementRequirement
 
+    var badgeForeground: Color {
+        switch id {
+        case "leaf-detective", "control-observer", "season-keeper", "detail-finder":
+            Color(red: 0.03, green: 0.09, blue: 0.05)
+        default:
+            .white
+        }
+    }
+
     var requirementText: String {
         switch requirement {
         case .evidence(let count):
@@ -133,7 +142,9 @@ struct AchievementBadge: View {
                 Spacer()
                 Text(isUnlocked ? "已获得" : "\(progress.current)/\(progress.target)")
                     .font(.caption2.bold().monospacedDigit())
-                    .foregroundStyle(isUnlocked ? .white : PQColor.mutedInk)
+                    .foregroundStyle(
+                        isUnlocked ? achievement.badgeForeground : PQColor.mutedInk
+                    )
                     .padding(.horizontal, 8)
                     .padding(.vertical, 5)
                     .background(
@@ -191,24 +202,32 @@ struct AchievementMedallion: View {
 
     var body: some View {
         ZStack {
-            Circle()
-                .fill(isUnlocked ? achievement.accent.opacity(0.16) : PQColor.mutedInk.opacity(0.10))
+            AchievementRosetteShape()
+                .fill(
+                    isUnlocked
+                        ? achievement.accent.opacity(0.18)
+                        : PQColor.mutedInk.opacity(0.09)
+                )
 
             Circle()
                 .fill(isUnlocked ? achievement.accent : PQColor.mutedInk.opacity(0.40))
-                .padding(size * 0.10)
+                .padding(size * 0.14)
                 .overlay {
                     Circle()
                         .stroke(
-                            isUnlocked ? achievement.accent : PQColor.mutedInk.opacity(0.34),
-                            lineWidth: size * 0.035
+                            isUnlocked ? Color.white.opacity(0.72) : PQColor.mutedInk.opacity(0.30),
+                            lineWidth: size * 0.026
                         )
-                        .padding(size * 0.025)
+                        .padding(size * 0.20)
                 }
 
             Image(systemName: achievement.symbol)
-                .font(.system(size: size * 0.34, weight: .semibold))
-                .foregroundStyle(isUnlocked ? Color.white : PQColor.ink.opacity(0.82))
+                .font(.system(size: size * 0.31, weight: .bold))
+                .foregroundStyle(
+                    isUnlocked
+                        ? achievement.badgeForeground
+                        : PQColor.ink.opacity(0.82)
+                )
 
             if isUnlocked {
                 Image(systemName: "checkmark")
@@ -228,6 +247,33 @@ struct AchievementMedallion: View {
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+    }
+}
+
+private struct AchievementRosetteShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        let outerRadius = min(rect.width, rect.height) / 2
+        let innerRadius = outerRadius * 0.89
+        let pointCount = 24
+        var path = Path()
+
+        for index in 0..<pointCount {
+            let angle = Double(index) / Double(pointCount) * .pi * 2 - .pi / 2
+            let radius = index.isMultiple(of: 2) ? outerRadius : innerRadius
+            let point = CGPoint(
+                x: center.x + CGFloat(cos(angle)) * radius,
+                y: center.y + CGFloat(sin(angle)) * radius
+            )
+            if index == 0 {
+                path.move(to: point)
+            } else {
+                path.addLine(to: point)
+            }
+        }
+
+        path.closeSubpath()
+        return path
     }
 }
 

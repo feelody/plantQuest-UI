@@ -46,9 +46,15 @@ struct SpatialConclusionView: View {
 
             VStack(spacing: 0) {
                 topBar
-                Spacer(minLength: 20)
-                evidenceAssembly
-                Spacer(minLength: 20)
+
+                ScrollView {
+                    evidenceAssembly
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 20)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.hidden)
+
                 continuePanel
             }
         }

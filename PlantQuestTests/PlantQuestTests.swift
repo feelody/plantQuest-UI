@@ -136,6 +136,70 @@ struct PlantQuestTests {
         #expect(afterDeletion.activeSession(for: quest.id) == newSession)
     }
 
+    @Test func localInvestigatorProfilePersistsWithoutTouchingQuestProgress() {
+        let suiteName = "PlantQuestInvestigatorProfile.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let profileStore = InvestigatorProfileStore(defaults: defaults)
+        #expect(
+            profileStore.createProfile(
+                nickname: "  青桐  ",
+                school: "春芽自然小队",
+                avatar: .binoculars
+            )
+        )
+
+        let restored = InvestigatorProfileStore(defaults: defaults)
+        #expect(restored.isSignedIn)
+        #expect(restored.profile?.nickname == "青桐")
+        #expect(restored.profile?.school == "春芽自然小队")
+        #expect(restored.profile?.avatar == .binoculars)
+
+        restored.signOut()
+        let signedOut = InvestigatorProfileStore(defaults: defaults)
+        #expect(!signedOut.isSignedIn)
+        #expect(signedOut.profile?.nickname == "青桐")
+    }
+
+    @Test func customAvatarAndExpandedDefaultsPersistLocally() {
+        let suiteName = "PlantQuestCustomAvatar.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let avatarData = Data([0x01, 0x02, 0x03])
+
+        let profileStore = InvestigatorProfileStore(defaults: defaults)
+        #expect(
+            profileStore.createProfile(
+                nickname: "小叶",
+                school: "",
+                avatar: .flower,
+                customAvatarData: avatarData
+            )
+        )
+
+        let restored = InvestigatorProfileStore(defaults: defaults)
+        #expect(restored.profile?.avatar == .flower)
+        #expect(restored.profile?.customAvatarData == avatarData)
+        #expect(InvestigatorProfile.Avatar.allCases.count == 10)
+    }
+
+    @Test func deletingLocalIdentityDoesNotDeleteInvestigationProgress() {
+        let suiteName = "PlantQuestIdentityDeletion.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let state = AppState(defaults: defaults)
+        state.accept(quest.id)
+        let profileStore = InvestigatorProfileStore(defaults: defaults)
+        profileStore.continueAsGuest()
+        profileStore.deleteLocalProfile()
+
+        #expect(profileStore.profile == nil)
+        #expect(!profileStore.isSignedIn)
+        #expect(AppState(defaults: defaults).hasAccepted(quest.id))
+    }
+
     @Test func legacyProgressSnapshotWithoutPreservedSessionsStillDecodes() throws {
         let data = Data(
             """
@@ -904,6 +968,35 @@ struct PlantQuestTests {
             EvidencePhotoQualityAnalyzer.analyze(bright).issues.contains(.tooBright)
         )
         #expect(EvidencePhotoQualityAnalyzer.analyze(detailed).isGoodEnough)
+    }
+
+    @Test func evidenceCaptureFramingMapsGuideToPreviewAndCropsThatRegion() {
+        let normalizedRect = EvidenceCaptureFraming.normalizedGuideRect(
+            guideFrame: CGRect(x: 25, y: 100, width: 50, height: 50),
+            previewBounds: CGRect(x: 0, y: 0, width: 100, height: 200)
+        )
+
+        #expect(
+            normalizedRect == CGRect(
+                x: 0.25,
+                y: 0.5,
+                width: 0.5,
+                height: 0.25
+            )
+        )
+
+        let source = UIGraphicsImageRenderer(
+            size: CGSize(width: 100, height: 200)
+        )
+        .image { context in
+            UIColor.systemGreen.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 100, height: 200))
+        }
+        let cropped = normalizedRect.flatMap {
+            EvidenceCaptureFraming.crop(source, to: $0)
+        }
+
+        #expect(cropped?.size == CGSize(width: 50, height: 50))
     }
 
     @Test func privacyProtectionPreservesEvidenceDimensionsAndChangesSurroundings() {

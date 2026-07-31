@@ -7,7 +7,7 @@ final class PlantQuestUITests: XCTestCase {
 
     func testFlagshipQuestCompletesFromBriefingToJournal() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-skip-onboarding"]
+        app.launchArguments = ["-skip-onboarding", "-skip-loading"]
         app.launch()
 
         tap("开始调查", in: app)
@@ -77,14 +77,14 @@ final class PlantQuestUITests: XCTestCase {
     func testLaunchPerformance() throws {
         measure(metrics: [XCTApplicationLaunchMetric()]) {
             let app = XCUIApplication()
-            app.launchArguments = ["-skip-onboarding"]
+            app.launchArguments = ["-skip-onboarding", "-skip-loading"]
             app.launch()
         }
     }
 
     func testAudioAndHapticsAreGroupedInsideSettings() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-skip-onboarding"]
+        app.launchArguments = ["-skip-onboarding", "-skip-loading"]
         app.launch()
 
         XCTAssertFalse(app.switches["操作音效"].exists)
@@ -99,7 +99,7 @@ final class PlantQuestUITests: XCTestCase {
 
     func testJournalShowsAllSixAchievementBadges() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-skip-onboarding"]
+        app.launchArguments = ["-skip-onboarding", "-skip-loading"]
         app.launch()
 
         tap("手账", in: app)
@@ -130,10 +130,20 @@ final class PlantQuestUITests: XCTestCase {
         app.launchArguments = ["-force-onboarding"]
         app.launch()
 
+        XCTAssertFalse(app.staticTexts["正在准备校园调查…"].exists)
         XCTAssertTrue(app.staticTexts["叶缘失踪案"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.staticTexts["见习观察员"].exists)
         XCTAssertTrue(app.buttons["打开设置"].exists)
+
+        for _ in 0..<3 {
+            tap("继续了解", in: app)
+        }
         tap("接受委托", in: app)
+
+        XCTAssertTrue(
+            app.staticTexts["创建调查员资料"].waitForExistence(timeout: 2)
+        )
+        tap("暂不填写，直接探索", in: app)
         XCTAssertTrue(app.buttons["开始调查"].waitForExistence(timeout: 2))
     }
 

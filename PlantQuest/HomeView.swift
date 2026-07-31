@@ -7,15 +7,12 @@ private struct QuestLaunch: Identifiable {
 }
 
 private enum HomeSheetRoute: Identifiable {
-    case settings
     case questStart(Quest)
     case questResume(Quest)
     case map
 
     var id: String {
         switch self {
-        case .settings:
-            "settings"
         case let .questStart(quest):
             "start-\(quest.id)"
         case let .questResume(quest):
@@ -29,9 +26,12 @@ private enum HomeSheetRoute: Identifiable {
 struct HomeView: View {
     @EnvironmentObject private var appState: AppState
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("hasDismissedHomeGuide") private var hasDismissedHomeGuide = false
     @State private var activeQuest: QuestLaunch?
     @State private var sheetRoute: HomeSheetRoute?
+    @State private var pendingQuestLaunch: QuestLaunch?
+    @State private var pendingQuestStart: Quest?
 
     private let quest = SampleContent.flagshipQuest
 
@@ -76,18 +76,15 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Image("PaperTexture")
-                    .resizable(resizingMode: .tile)
-                    .ignoresSafeArea()
-                    .overlay(
-                        colorScheme == .dark
-                            ? Color.black.opacity(0.68)
-                            : PQColor.fieldPaper.opacity(0.2)
-                    )
+                PaperBackground()
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
                         header
+                        if !hasDismissedHomeGuide && !hasAcceptedQuest {
+                            homeGuidance
+                                .transition(.opacity.combined(with: .move(edge: .top)))
+                        }
                         heroCaseFile
                         explorationMapEntry
                         secondaryCases
@@ -113,22 +110,73 @@ struct HomeView: View {
                     )
                 }
             }
-            .sheet(item: $sheetRoute) { route in
+            .sheet(item: $sheetRoute, onDismiss: handleSheetDismiss) { route in
                 homeSheet(for: route)
             }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        sheetRoute = .settings
-                    } label: {
-                        Label("设置", systemImage: "gearshape.fill")
-                            .labelStyle(.titleAndIcon)
+            .toolbarBackground(.hidden, for: .navigationBar)
+        }
+    }
+
+    private var homeGuidance: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("第一次调查，从这里开始")
+                        .font(.headline)
+                        .foregroundStyle(PQColor.ink)
+                    Text("跟着三步走，不需要提前记住所有功能。")
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+                Spacer(minLength: 8)
+                Button {
+                    withAnimation(reduceMotion ? nil : PQMotion.selection) {
+                        hasDismissedHomeGuide = true
                     }
-                    .accessibilityLabel("打开调查员设置")
-                    .accessibilityHint("调整声音、触觉、调查体验和隐私选项")
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption.bold())
+                        .foregroundStyle(PQColor.mutedInk)
+                        .frame(width: 44, height: 44)
+                        .background(PQColor.fieldPaper.opacity(0.68), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("关闭首次调查指引")
+            }
+
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HomeGuideStep(number: 1, symbol: "doc.text.fill", text: "读委托")
+                        HomeGuideStep(number: 2, symbol: "location.fill", text: "去现场")
+                        HomeGuideStep(number: 3, symbol: "camera.macro", text: "找证据")
+                    }
+                } else {
+                    HStack(alignment: .top, spacing: 8) {
+                        HomeGuideStep(number: 1, symbol: "doc.text.fill", text: "读委托")
+                        HomeGuideConnector()
+                        HomeGuideStep(number: 2, symbol: "location.fill", text: "去现场")
+                        HomeGuideConnector()
+                        HomeGuideStep(number: 3, symbol: "camera.macro", text: "找证据")
+                    }
                 }
             }
-            .toolbarBackground(.hidden, for: .navigationBar)
+        }
+        .padding(16)
+        .background(
+            LinearGradient(
+                colors: [
+                    PQColor.skySurface.opacity(0.94),
+                    PQColor.sproutSurface.opacity(0.94)
+                ],
+                startPoint: .leading,
+                endPoint: .trailing
+            ),
+            in: RoundedRectangle(cornerRadius: 22)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 22)
+                .stroke(PQColor.forest.opacity(0.09), lineWidth: 1)
         }
     }
 
@@ -330,6 +378,12 @@ struct HomeView: View {
     }
 
     private func requestQuestStart(_ selectedQuest: Quest) {
+        guard
+            sheetRoute == nil,
+            activeQuest == nil,
+            pendingQuestLaunch == nil
+        else { return }
+
         if appState.activeSession(for: selectedQuest.id) != nil {
             sheetRoute = .questResume(selectedQuest)
         } else {
@@ -338,31 +392,35 @@ struct HomeView: View {
     }
 
     private func launchQuest(_ quest: Quest, session: QuestSession) {
+        guard pendingQuestLaunch == nil, activeQuest == nil else { return }
+        pendingQuestLaunch = QuestLaunch(quest: quest, session: session)
         sheetRoute = nil
-        Task {
-            try? await Task.sleep(for: .milliseconds(220))
-            activeQuest = QuestLaunch(quest: quest, session: session)
+    }
+
+    private func handleSheetDismiss() {
+        if let pendingQuestLaunch {
+            self.pendingQuestLaunch = nil
+            activeQuest = pendingQuestLaunch
+            return
+        }
+
+        if let pendingQuestStart {
+            self.pendingQuestStart = nil
+            requestQuestStart(pendingQuestStart)
         }
     }
 
     @ViewBuilder
     private func homeSheet(for route: HomeSheetRoute) -> some View {
         switch route {
-        case .settings:
-            SettingsView()
-
         case let .questStart(selectedQuest):
             QuestStartReminderSheet(
                 quest: selectedQuest,
                 onContinue: {
-                    sheetRoute = nil
-                    Task {
-                        try? await Task.sleep(for: .milliseconds(220))
-                        activeQuest = QuestLaunch(
-                            quest: selectedQuest,
-                            session: QuestSession(questID: selectedQuest.id)
-                        )
-                    }
+                    launchQuest(
+                        selectedQuest,
+                        session: QuestSession(questID: selectedQuest.id)
+                    )
                 },
                 onCancel: {
                     sheetRoute = nil
@@ -414,14 +472,46 @@ struct HomeView: View {
 
         case .map:
             CampusMapExplorerView { selectedQuest in
+                guard pendingQuestStart == nil else { return }
                 appState.accept(selectedQuest.id)
+                pendingQuestStart = selectedQuest
                 sheetRoute = nil
-                Task {
-                    try? await Task.sleep(for: .milliseconds(320))
-                    requestQuestStart(selectedQuest)
-                }
             }
         }
+    }
+}
+
+private struct HomeGuideStep: View {
+    let number: Int
+    let symbol: String
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 9) {
+            ZStack {
+                Circle()
+                    .fill(PQColor.forest)
+                Image(systemName: symbol)
+                    .font(.caption.bold())
+                    .foregroundStyle(.white)
+            }
+            .frame(width: 36, height: 36)
+
+            Text("\(number). \(text)")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(PQColor.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+private struct HomeGuideConnector: View {
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.caption2.bold())
+            .foregroundStyle(PQColor.moss.opacity(0.56))
+            .padding(.top, 12)
     }
 }
 
@@ -675,10 +765,12 @@ private struct QuestStartReminderSheet: View {
         ZStack {
             if reduceTransparency {
                 PQColor.fieldPaper
+                    .ignoresSafeArea()
             } else {
                 Image("PaperTexture")
                     .resizable(resizingMode: .tile)
                     .overlay(PQColor.fieldPaper.opacity(0.18))
+                    .ignoresSafeArea()
             }
 
             VStack(alignment: .leading, spacing: 20) {
@@ -766,7 +858,7 @@ private struct ReminderFact: View {
     }
 }
 
-private extension QuestStage {
+extension QuestStage {
     var resumeDescription: String {
         switch self {
         case .briefing: "案件档案尚未阅读完成"

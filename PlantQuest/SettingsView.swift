@@ -3,12 +3,14 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var profileStore: InvestigatorProfileStore
 
     @AppStorage("soundEnabled") private var soundEnabled = true
     @AppStorage("ambientNatureEnabled") private var ambientNatureEnabled = false
     @AppStorage("hapticsEnabled") private var hapticsEnabled = true
     @AppStorage("demoModeEnabled") private var demoModeEnabled = true
     @AppStorage("saveLocationWithEvidence") private var saveLocationWithEvidence = false
+    @State private var showsDeleteAccountConfirmation = false
 
     var body: some View {
         NavigationStack {
@@ -74,10 +76,37 @@ struct SettingsView: View {
                             )
                             Divider()
                             SettingsInformationRow(
-                                title: "无需账号",
-                                subtitle: "不收集儿童姓名，不设置排行榜与社交关系",
+                                title: "调查员资料保存在本机",
+                                subtitle: "只保存代号与头像，不要求手机号、邮箱或真实姓名",
                                 symbol: "person.crop.circle.badge.checkmark"
                             )
+                        }
+
+                        SettingsSection(title: "账号与存档", symbol: "externaldrive.fill") {
+                            NavigationLink {
+                                SaveManagementView()
+                            } label: {
+                                SettingsNavigationRow(
+                                    title: "管理调查存档",
+                                    subtitle: "查看或删除未完成调查的存档",
+                                    symbol: "tray.full.fill"
+                                )
+                            }
+                            .buttonStyle(.plain)
+
+                            Divider()
+
+                            Button(role: .destructive) {
+                                showsDeleteAccountConfirmation = true
+                            } label: {
+                                SettingsActionRow(
+                                    title: "删除本地账号",
+                                    subtitle: "删除代号、头像和登录状态，不删除调查存档",
+                                    symbol: "person.crop.circle.badge.minus",
+                                    color: .red
+                                )
+                            }
+                            .buttonStyle(.plain)
                         }
 
                         SettingsSection(title: "帮助", symbol: "questionmark.circle.fill") {
@@ -118,31 +147,209 @@ struct SettingsView: View {
                     }
                 }
             }
+            .alert(
+                "删除本地账号？",
+                isPresented: $showsDeleteAccountConfirmation
+            ) {
+                Button("删除账号", role: .destructive) {
+                    profileStore.deleteLocalProfile()
+                }
+                Button("取消", role: .cancel) {}
+            } message: {
+                Text("代号、自定义头像和登录状态会被删除。调查存档、照片、手账和图鉴进度仍会保留。")
+            }
         }
     }
 
     private var investigatorCard: some View {
-        HStack(spacing: PQSpacing.md) {
-            ZStack {
-                Circle()
-                    .fill(PQColor.forestSolid)
-                Image(systemName: "leaf.fill")
-                    .font(.title2)
-                    .foregroundStyle(.white)
-            }
-            .frame(width: 58, height: 58)
+        let profile = profileStore.profile ?? .guest
+
+        return HStack(spacing: PQSpacing.md) {
+            InvestigatorAvatarView(
+                profile: profile,
+                size: 58,
+                showsLevel: appState.investigatorProgress.level
+            )
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("LV.\(appState.investigatorProgress.level) · \(appState.investigatorProgress.title)")
+                Text(profile.nickname)
                     .font(.headline)
                     .foregroundStyle(PQColor.ink)
-                Text("\(appState.experiencePoints) XP · 数据仅保存在本机")
+                Text(
+                    "LV.\(appState.investigatorProgress.level) \(appState.investigatorProgress.title) · \(appState.experiencePoints) XP"
+                )
                     .font(.caption)
                     .foregroundStyle(PQColor.mutedInk)
             }
             Spacer()
         }
         .paperCard()
+    }
+}
+
+private struct SaveManagementView: View {
+    private struct SaveEntry: Identifiable {
+        let id: String
+        let quest: Quest
+        let session: QuestSession
+        let isLatest: Bool
+        let label: String
+    }
+
+    @EnvironmentObject private var appState: AppState
+    @State private var pendingDeletion: SaveEntry?
+
+    private var entries: [SaveEntry] {
+        SampleContent.allQuests.flatMap { quest in
+            var questEntries: [SaveEntry] = []
+            if let latest = appState.activeSession(for: quest.id) {
+                questEntries.append(
+                    SaveEntry(
+                        id: "\(quest.id)-latest",
+                        quest: quest,
+                        session: latest,
+                        isLatest: true,
+                        label: "当前存档"
+                    )
+                )
+            }
+            questEntries.append(
+                contentsOf: appState
+                    .preservedSessions(for: quest.id)
+                    .enumerated()
+                    .map { index, session in
+                        SaveEntry(
+                            id: "\(quest.id)-archive-\(index)-\(session.startedAt?.timeIntervalSinceReferenceDate ?? 0)",
+                            quest: quest,
+                            session: session,
+                            isLatest: false,
+                            label: "历史存档 \(index + 1)"
+                        )
+                    }
+            )
+            return questEntries
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            PaperBackground()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    PlantQuestPageIntro(
+                        title: "调查存档",
+                        subtitle: "这里保存尚未完成的调查。删除后无法恢复，但不会影响已经归档到手账的案件。",
+                        symbol: "tray.full.fill",
+                        accent: PQColor.terracotta
+                    )
+
+                    if entries.isEmpty {
+                        emptyState
+                    } else {
+                        ForEach(entries) { entry in
+                            saveRow(entry)
+                        }
+                    }
+                }
+                .frame(maxWidth: 700)
+                .frame(maxWidth: .infinity)
+                .padding(PQSpacing.md)
+                .padding(.bottom, PQSpacing.xl)
+            }
+        }
+        .navigationTitle("存档管理")
+        .navigationBarTitleDisplayMode(.inline)
+        .alert(item: $pendingDeletion) { entry in
+            Alert(
+                title: Text("删除「\(entry.quest.title)」的\(entry.label)？"),
+                message: Text("这份调查进度删除后无法恢复，其他存档和已完成的手账不会受影响。"),
+                primaryButton: .destructive(Text("删除")) {
+                    delete(entry)
+                },
+                secondaryButton: .cancel(Text("取消"))
+            )
+        }
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "tray")
+                .font(.system(size: 36, weight: .medium))
+                .foregroundStyle(PQColor.moss)
+            Text("没有未完成的调查存档")
+                .font(.headline)
+                .foregroundStyle(PQColor.ink)
+            Text("开始调查并选择“保存并离开”后，存档会出现在这里。")
+                .font(.subheadline)
+                .foregroundStyle(PQColor.mutedInk)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, minHeight: 220)
+        .paperCard()
+        .accessibilityElement(children: .combine)
+    }
+
+    private func saveRow(_ entry: SaveEntry) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: entry.isLatest ? "clock.arrow.circlepath" : "archivebox.fill")
+                .font(.title3)
+                .foregroundStyle(entry.isLatest ? PQColor.forest : PQColor.terracotta)
+                .frame(width: 48, height: 48)
+                .background(
+                    (entry.isLatest ? PQColor.sprout : PQColor.terracotta)
+                        .opacity(0.12),
+                    in: RoundedRectangle(cornerRadius: 15)
+                )
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(entry.quest.title)
+                    .font(.headline)
+                    .foregroundStyle(PQColor.ink)
+                Text("\(entry.label) · \(entry.session.stage.resumeDescription)")
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(timestamp(entry.session))
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(PQColor.forest)
+            }
+
+            Spacer(minLength: 6)
+
+            Button(role: .destructive) {
+                pendingDeletion = entry
+            } label: {
+                Image(systemName: "trash")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.red)
+                    .frame(width: 44, height: 44)
+                    .background(Color.red.opacity(0.08), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("删除\(entry.quest.title)的\(entry.label)")
+        }
+        .paperCard()
+    }
+
+    private func delete(_ entry: SaveEntry) {
+        if entry.isLatest {
+            appState.clearActiveSession(for: entry.quest.id)
+        } else {
+            appState.deletePreservedSession(
+                entry.session,
+                for: entry.quest.id
+            )
+        }
+        HapticFeedback.warning()
+    }
+
+    private func timestamp(_ session: QuestSession) -> String {
+        guard let date = session.startedAt else { return "尚未记录时间" }
+        return date.formatted(
+            date: .abbreviated,
+            time: .shortened
+        )
     }
 }
 
@@ -358,5 +565,35 @@ private struct SettingsNavigationRow: View {
                 .frame(minHeight: 44)
         }
         .frame(minHeight: 52)
+    }
+}
+
+private struct SettingsActionRow: View {
+    let title: String
+    let subtitle: String
+    let symbol: String
+    let color: Color
+
+    var body: some View {
+        HStack(alignment: .top, spacing: PQSpacing.md) {
+            Image(systemName: symbol)
+                .font(.title3)
+                .foregroundStyle(color)
+                .frame(width: 34)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(color)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+        }
+        .frame(minHeight: 52)
+        .contentShape(Rectangle())
     }
 }

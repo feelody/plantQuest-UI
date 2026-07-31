@@ -113,6 +113,7 @@ struct ARInvestigationView: UIViewRepresentable {
     let recoveryToken: Int
     let captureRequestToken: Int
     let activeEvidenceIndex: Int
+    let captureGuideFrame: CGRect
     let onCapture: (UIImage) -> Void
     let onCaptureFailure: (String) -> Void
 
@@ -255,10 +256,17 @@ struct ARInvestigationView: UIViewRepresentable {
         func captureIfRequested(token: Int) {
             guard token != appliedCaptureToken, let arView else { return }
             appliedCaptureToken = token
+            let normalizedGuideRect = EvidenceCaptureFraming.normalizedGuideRect(
+                guideFrame: parent.captureGuideFrame,
+                previewBounds: arView.bounds
+            )
             arView.snapshot(saveToHDR: false) { image in
                 DispatchQueue.main.async {
                     if let image {
-                        self.parent.onCapture(image)
+                        let framedImage = normalizedGuideRect.flatMap {
+                            EvidenceCaptureFraming.crop(image, to: $0)
+                        } ?? image
+                        self.parent.onCapture(framedImage)
                     } else {
                         self.parent.onCaptureFailure(
                             "AR 画面暂时无法保存。请保持镜头稳定后重试，或切换预置现场。"
