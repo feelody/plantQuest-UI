@@ -1,0 +1,644 @@
+import SwiftUI
+import UIKit
+
+struct TeacherAppShellView: View {
+    private enum Tab: Hashable {
+        case classroom
+        case tasks
+        case submissions
+        case profile
+    }
+
+    @State private var selection: Tab = .classroom
+
+    var body: some View {
+        TabView(selection: $selection) {
+            TeacherClassroomView(openTasks: { selection = .tasks })
+                .tag(Tab.classroom)
+                .tabItem { Label("课堂", systemImage: "person.3.fill") }
+
+            TeacherTasksView()
+                .tag(Tab.tasks)
+                .tabItem { Label("任务", systemImage: "square.and.pencil") }
+
+            TeacherSubmissionsView()
+                .tag(Tab.submissions)
+                .tabItem { Label("作品", systemImage: "tray.full.fill") }
+
+            TeacherProfileView()
+                .tag(Tab.profile)
+                .tabItem { Label("我的", systemImage: "person.crop.circle.fill") }
+        }
+        .tint(PQColor.forest)
+    }
+}
+
+private struct TeacherClassroomView: View {
+    @EnvironmentObject private var classroomStore: ClassroomStore
+    let openTasks: () -> Void
+
+    private var activeAssignments: [ClassroomAssignment] {
+        classroomStore.assignments
+            .filter { $0.status == .active }
+            .sorted { $0.createdAt > $1.createdAt }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                PaperBackground()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: PQSpacing.lg) {
+                        PlantQuestPageIntro(
+                            title: "我的课堂",
+                            subtitle: "发布调查任务，查看学生参与和提交进度。",
+                            symbol: "person.3.fill",
+                            accent: PQColor.sky,
+                            kicker: "教师工作台"
+                        )
+
+                        HStack(spacing: PQSpacing.sm) {
+                            TeacherMetric(value: "\(activeAssignments.count)", label: "进行中")
+                            TeacherMetric(
+                                value: "\(classroomStore.assignments.reduce(0) { $0 + classroomStore.participantCount(for: $1.id) })",
+                                label: "已加入"
+                            )
+                            TeacherMetric(value: "\(classroomStore.submissions.count)", label: "已提交")
+                        }
+
+                        PlantQuestSectionHeading(
+                            title: "进行中的任务",
+                            subtitle: "任务码可直接写在黑板上"
+                        )
+
+                        if activeAssignments.isEmpty {
+                            TeacherEmptyCard(
+                                symbol: "paperplane.fill",
+                                title: "还没有发布任务",
+                                detail: "从任务库选择一个调查，发布后会生成六位任务码。",
+                                actionTitle: "选择任务",
+                                action: openTasks
+                            )
+                        } else {
+                            ForEach(activeAssignments) { assignment in
+                                TeacherAssignmentCard(assignment: assignment)
+                            }
+                        }
+
+                        if !classroomStore.assignments.filter({ $0.status == .closed }).isEmpty {
+                            PlantQuestSectionHeading(title: "已结束", trailingText: "可重新开放")
+                            ForEach(classroomStore.assignments.filter { $0.status == .closed }) { assignment in
+                                TeacherAssignmentCard(assignment: assignment)
+                            }
+                        }
+                    }
+                    .frame(maxWidth: 760)
+                    .frame(maxWidth: .infinity)
+                    .padding(PQSpacing.md)
+                    .padding(.bottom, PQSpacing.xl)
+                }
+            }
+        }
+    }
+}
+
+private struct TeacherTasksView: View {
+    @EnvironmentObject private var classroomStore: ClassroomStore
+    @EnvironmentObject private var profileStore: InvestigatorProfileStore
+    @State private var publishedAssignment: ClassroomAssignment?
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                PaperBackground()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: PQSpacing.lg) {
+                        PlantQuestPageIntro(
+                            title: "任务库",
+                            subtitle: "选择适合课堂节奏的校园自然调查。",
+                            symbol: "square.and.pencil",
+                            accent: PQColor.terracotta,
+                            kicker: "发布给学生"
+                        )
+
+                        ForEach(SampleContent.allQuests) { quest in
+                            TeacherQuestCard(quest: quest) {
+                                let teacherName = profileStore.teacherProfile?.displayName ?? "科学老师"
+                                publishedAssignment = classroomStore.publish(
+                                    questID: quest.id,
+                                    teacherName: teacherName
+                                )
+                                HapticFeedback.investigationCompleted()
+                            }
+                        }
+                    }
+                    .frame(maxWidth: 760)
+                    .frame(maxWidth: .infinity)
+                    .padding(PQSpacing.md)
+                    .padding(.bottom, PQSpacing.xl)
+                }
+            }
+            .sheet(item: $publishedAssignment) { assignment in
+                PublishedAssignmentSheet(assignment: assignment)
+                    .presentationDetents([.medium])
+                    .presentationDragIndicator(.visible)
+            }
+        }
+    }
+}
+
+private struct TeacherSubmissionsView: View {
+    @EnvironmentObject private var classroomStore: ClassroomStore
+    @State private var selectedSubmission: ClassroomSubmission?
+
+    private var sortedSubmissions: [ClassroomSubmission] {
+        classroomStore.submissions.sorted { $0.submittedAt > $1.submittedAt }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                PaperBackground()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: PQSpacing.lg) {
+                        PlantQuestPageIntro(
+                            title: "学生作品",
+                            subtitle: "每次提交都会保留，新的版本不会覆盖旧记录。",
+                            symbol: "tray.full.fill",
+                            accent: PQColor.iris,
+                            kicker: "观察与反馈"
+                        )
+
+                        if sortedSubmissions.isEmpty {
+                            TeacherEmptyCard(
+                                symbol: "tray",
+                                title: "暂时没有提交",
+                                detail: "学生完成调查并主动提交后，作品会出现在这里。"
+                            )
+                        } else {
+                            ForEach(sortedSubmissions) { submission in
+                                Button {
+                                    selectedSubmission = submission
+                                } label: {
+                                    SubmissionCard(submission: submission)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    .frame(maxWidth: 760)
+                    .frame(maxWidth: .infinity)
+                    .padding(PQSpacing.md)
+                    .padding(.bottom, PQSpacing.xl)
+                }
+            }
+            .sheet(item: $selectedSubmission) { submission in
+                TeacherReviewSheet(submission: submission)
+            }
+        }
+    }
+}
+
+private struct TeacherProfileView: View {
+    @EnvironmentObject private var profileStore: InvestigatorProfileStore
+    @EnvironmentObject private var classroomStore: ClassroomStore
+    @State private var showsDeleteConfirmation = false
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                PaperBackground()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: PQSpacing.lg) {
+                        if let teacher = profileStore.teacherProfile {
+                            HStack(spacing: 16) {
+                                Image(systemName: "person.fill")
+                                    .font(.title.bold())
+                                    .foregroundStyle(.white)
+                                    .frame(width: 64, height: 64)
+                                    .background(PQColor.sky, in: RoundedRectangle(cornerRadius: 20))
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(teacher.displayName)
+                                        .font(.title2.bold())
+                                        .foregroundStyle(PQColor.ink)
+                                    Text(teacher.schoolDisplayName)
+                                        .foregroundStyle(PQColor.mutedInk)
+                                    Text(teacher.subject)
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(PQColor.moss)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .paperCard()
+                        }
+
+                        VStack(spacing: 0) {
+                            TeacherProfileAction(
+                                symbol: "arrow.triangle.2.circlepath",
+                                title: "切换身份",
+                                detail: profileStore.hasStudentProfile ? "切换到学生端" : "返回身份选择"
+                            ) {
+                                if !profileStore.switchRole(to: .student) {
+                                    profileStore.signOut()
+                                }
+                            }
+                            Divider().padding(.leading, 54)
+                            TeacherProfileAction(
+                                symbol: "gearshape.fill",
+                                title: "应用设置",
+                                detail: "声音、触觉与隐私"
+                            ) { }
+                            .disabled(true)
+                            .opacity(0.55)
+                        }
+                        .paperCard(padding: 0)
+
+                        Text("课堂记录保存在这台设备上。删除教师资料时，会一并删除本机的任务、提交和评价。")
+                            .font(.footnote)
+                            .foregroundStyle(PQColor.mutedInk)
+
+                        Button(role: .destructive) {
+                            showsDeleteConfirmation = true
+                        } label: {
+                            Label("删除教师资料", systemImage: "trash")
+                                .frame(maxWidth: .infinity)
+                                .frame(minHeight: 52)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.red)
+                    }
+                    .frame(maxWidth: 760)
+                    .frame(maxWidth: .infinity)
+                    .padding(PQSpacing.md)
+                }
+            }
+            .confirmationDialog(
+                "删除教师资料？",
+                isPresented: $showsDeleteConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("删除教师资料和课堂记录", role: .destructive) {
+                    classroomStore.deleteAllClassroomData()
+                    profileStore.deleteTeacherProfile()
+                }
+                Button("取消", role: .cancel) { }
+            } message: {
+                Text("此操作无法撤销，学生身份不会受到影响。")
+            }
+        }
+    }
+}
+
+private struct TeacherAssignmentCard: View {
+    @EnvironmentObject private var classroomStore: ClassroomStore
+    let assignment: ClassroomAssignment
+    @State private var showsShare = false
+
+    private var quest: Quest? { SampleContent.quest(id: assignment.questID) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(quest?.caseNumber ?? "调查任务")
+                        .font(.caption.bold())
+                        .foregroundStyle(PQColor.terracotta)
+                    Text(quest?.title ?? "校园调查")
+                        .font(.title3.bold())
+                        .foregroundStyle(PQColor.ink)
+                    Text(quest?.hook ?? "")
+                        .font(.subheadline)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+                Spacer()
+                Text(assignment.status == .active ? "进行中" : "已结束")
+                    .font(.caption.bold())
+                    .foregroundStyle(assignment.status == .active ? PQColor.forest : PQColor.mutedInk)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(PQColor.sproutSurface, in: Capsule())
+            }
+
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("任务码")
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                    Text(assignment.code.map(String.init).joined(separator: " "))
+                        .font(.system(.title2, design: .monospaced, weight: .bold))
+                        .foregroundStyle(PQColor.forest)
+                }
+                Spacer()
+                Label("\(classroomStore.participantCount(for: assignment.id)) 人", systemImage: "person.2.fill")
+                Label("\(classroomStore.submissions(for: assignment.id).count) 份", systemImage: "tray.full.fill")
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(PQColor.moss)
+
+            HStack(spacing: 12) {
+                Button {
+                    showsShare = true
+                } label: {
+                    Label("分享任务码", systemImage: "square.and.arrow.up")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(PQColor.forest)
+
+                Button(assignment.status == .active ? "结束" : "重新开放") {
+                    classroomStore.setStatus(
+                        assignment.status == .active ? .closed : .active,
+                        for: assignment.id
+                    )
+                }
+                .buttonStyle(.bordered)
+                .tint(PQColor.forest)
+            }
+        }
+        .paperCard()
+        .sheet(isPresented: $showsShare) {
+            ShareSheet(items: ["探植记任务码：\(assignment.code)\n任务：\(quest?.title ?? "校园调查")"])
+        }
+    }
+}
+
+private struct TeacherQuestCard: View {
+    let quest: Quest
+    let publish: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 14) {
+                Image(systemName: quest.symbol)
+                    .font(.title2.bold())
+                    .foregroundStyle(.white)
+                    .frame(width: 52, height: 52)
+                    .background(PQColor.terracotta, in: RoundedRectangle(cornerRadius: 16))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(quest.caseNumber)
+                        .font(.caption.bold())
+                        .foregroundStyle(PQColor.terracotta)
+                    Text(quest.title)
+                        .font(.headline)
+                        .foregroundStyle(PQColor.ink)
+                    Text(quest.hook)
+                        .font(.subheadline)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+                Spacer(minLength: 0)
+            }
+            HStack {
+                Label("约 \(quest.duration) 分钟", systemImage: "clock")
+                Label(quest.location, systemImage: "mappin.and.ellipse")
+                Spacer()
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(PQColor.moss)
+            Button(action: publish) {
+                Label("发布任务", systemImage: "paperplane.fill")
+            }
+            .buttonStyle(PrimaryActionButtonStyle())
+        }
+        .paperCard()
+    }
+}
+
+private struct PublishedAssignmentSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let assignment: ClassroomAssignment
+    @State private var showsShare = false
+
+    var body: some View {
+        ZStack {
+            PaperBackground()
+            VStack(spacing: 18) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 44))
+                    .foregroundStyle(PQColor.forest)
+                Text("任务已发布")
+                    .font(.title2.bold())
+                    .foregroundStyle(PQColor.ink)
+                Text("让学生在“课堂任务”中输入")
+                    .foregroundStyle(PQColor.mutedInk)
+                Text(assignment.code.map(String.init).joined(separator: " "))
+                    .font(.system(size: 36, weight: .bold, design: .monospaced))
+                    .foregroundStyle(PQColor.terracotta)
+                    .accessibilityLabel("任务码 \(assignment.code)")
+                Button {
+                    showsShare = true
+                } label: {
+                    Label("分享任务码", systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(PrimaryActionButtonStyle())
+                Button("完成") { dismiss() }
+                    .foregroundStyle(PQColor.forest)
+            }
+            .padding(28)
+        }
+        .sheet(isPresented: $showsShare) {
+            ShareSheet(items: ["探植记任务码：\(assignment.code)"])
+        }
+    }
+}
+
+private struct SubmissionCard: View {
+    let submission: ClassroomSubmission
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: submission.review == nil ? "doc.text.magnifyingglass" : "checkmark.seal.fill")
+                .font(.title2)
+                .foregroundStyle(submission.review == nil ? PQColor.terracotta : PQColor.forest)
+                .frame(width: 48, height: 48)
+                .background(PQColor.fieldPaper, in: RoundedRectangle(cornerRadius: 15))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(submission.studentAlias)
+                    .font(.headline)
+                    .foregroundStyle(PQColor.ink)
+                Text("\(SampleContent.quest(id: submission.questID)?.title ?? "调查任务") · 第 \(submission.version) 版")
+                    .font(.subheadline)
+                    .foregroundStyle(PQColor.mutedInk)
+                Text(submission.review == nil ? "待评价" : "已评价")
+                    .font(.caption.bold())
+                    .foregroundStyle(submission.review == nil ? PQColor.terracotta : PQColor.forest)
+            }
+            Spacer()
+            Image(systemName: "chevron.right")
+                .foregroundStyle(PQColor.mutedInk)
+        }
+        .paperCard()
+    }
+}
+
+private struct TeacherReviewSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var classroomStore: ClassroomStore
+    let submission: ClassroomSubmission
+    @State private var observation: ClassroomRubricLevel
+    @State private var evidence: ClassroomRubricLevel
+    @State private var reasoning: ClassroomRubricLevel
+    @State private var comment: String
+
+    init(submission: ClassroomSubmission) {
+        self.submission = submission
+        _observation = State(initialValue: submission.review?.observation ?? .strong)
+        _evidence = State(initialValue: submission.review?.evidence ?? .strong)
+        _reasoning = State(initialValue: submission.review?.reasoning ?? .strong)
+        _comment = State(initialValue: submission.review?.comment ?? "")
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                PaperBackground()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: PQSpacing.lg) {
+                        Text(submission.studentAlias)
+                            .font(.largeTitle.bold())
+                            .foregroundStyle(PQColor.ink)
+                        Text("\(SampleContent.quest(id: submission.questID)?.title ?? "调查任务") · 第 \(submission.version) 版")
+                            .foregroundStyle(PQColor.mutedInk)
+
+                        RubricPicker(title: "观察记录", selection: $observation)
+                        RubricPicker(title: "证据使用", selection: $evidence)
+                        RubricPicker(title: "推理表达", selection: $reasoning)
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("给学生的话")
+                                .font(.headline)
+                                .foregroundStyle(PQColor.ink)
+                            TextField("指出做得好的地方和下一步建议", text: $comment, axis: .vertical)
+                                .lineLimit(3...6)
+                                .padding(14)
+                                .background(PQColor.fieldPaper, in: RoundedRectangle(cornerRadius: 16))
+                        }
+
+                        Button("保存评价") {
+                            classroomStore.review(
+                                submissionID: submission.id,
+                                observation: observation,
+                                evidence: evidence,
+                                reasoning: reasoning,
+                                comment: comment
+                            )
+                            dismiss()
+                        }
+                        .buttonStyle(PrimaryActionButtonStyle())
+                    }
+                    .padding(PQSpacing.md)
+                }
+            }
+            .navigationTitle("评价作品")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+private struct RubricPicker: View {
+    let title: String
+    @Binding var selection: ClassroomRubricLevel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(PQColor.ink)
+            Picker(title, selection: $selection) {
+                ForEach(ClassroomRubricLevel.allCases) { level in
+                    Text(level.title).tag(level)
+                }
+            }
+            .pickerStyle(.segmented)
+        }
+        .paperCard()
+    }
+}
+
+private struct TeacherMetric: View {
+    let value: String
+    let label: String
+
+    var body: some View {
+        VStack(spacing: 3) {
+            Text(value)
+                .font(.title2.bold())
+                .foregroundStyle(PQColor.ink)
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(PQColor.mutedInk)
+        }
+        .frame(maxWidth: .infinity)
+        .paperCard(padding: 12)
+    }
+}
+
+private struct TeacherEmptyCard: View {
+    let symbol: String
+    let title: String
+    let detail: String
+    var actionTitle: String?
+    var action: (() -> Void)?
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 30))
+                .foregroundStyle(PQColor.terracotta)
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(PQColor.ink)
+            Text(detail)
+                .font(.subheadline)
+                .foregroundStyle(PQColor.mutedInk)
+                .multilineTextAlignment(.center)
+            if let actionTitle, let action {
+                Button(actionTitle, action: action)
+                    .buttonStyle(.borderedProminent)
+                    .tint(PQColor.forest)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .paperCard()
+    }
+}
+
+private struct TeacherProfileAction: View {
+    let symbol: String
+    let title: String
+    let detail: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: symbol)
+                    .foregroundStyle(PQColor.forest)
+                    .frame(width: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.headline).foregroundStyle(PQColor.ink)
+                    Text(detail).font(.caption).foregroundStyle(PQColor.mutedInk)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(PQColor.mutedInk)
+            }
+            .padding(16)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct ShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) { }
+}

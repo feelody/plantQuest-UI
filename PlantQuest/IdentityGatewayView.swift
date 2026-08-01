@@ -241,31 +241,3 @@ private struct IdentityRoleBackground: View {
         .ignoresSafeArea()
     }
 }
-
-struct TeacherAppShellView: View {
-    @EnvironmentObject private var profileStore: InvestigatorProfileStore
-
-    var body: some View {
-        NavigationStack {
-            ZStack {
-                PaperBackground()
-                VStack(spacing: 18) {
-                    Image(systemName: "person.2.badge.gearshape.fill")
-                        .font(.system(size: 54))
-                        .foregroundStyle(PQColor.terracotta)
-                    Text("教师工作区")
-                        .font(.system(.largeTitle, design: .serif, weight: .bold))
-                        .foregroundStyle(PQColor.ink)
-                    Text("课堂、任务和作品模块正在接入。")
-                        .foregroundStyle(PQColor.mutedInk)
-                    Button("切换身份") {
-                        profileStore.signOut()
-                    }
-                    .buttonStyle(PrimaryActionButtonStyle())
-                    .frame(maxWidth: 320)
-                }
-                .padding(24)
-            }
-        }
-    }
-}
