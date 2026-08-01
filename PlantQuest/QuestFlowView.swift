@@ -708,7 +708,11 @@ struct QuestFlowView: View {
                 )
                 .ignoresSafeArea()
             } else {
-                InvestigationCameraBackdrop()
+                InvestigationCameraBackdrop(
+                    assetName: demoModeEnabled && investigationMode == .demo
+                        ? demoEvidenceAssetName(for: evidence)
+                        : nil
+                )
             }
 
             if let pendingEvidenceCollection {
@@ -810,7 +814,13 @@ struct QuestFlowView: View {
 
                         Button {
                             if investigationMode == .demo {
-                                if evidence.id == "edge" {
+                                if
+                                    demoModeEnabled,
+                                    let assetName = demoEvidenceAssetName(for: evidence),
+                                    let image = UIImage(named: assetName)
+                                {
+                                    persistCapturedImage(image, for: evidence)
+                                } else if evidence.id == "edge" {
                                     presentTraceComparison(for: evidence, photoPath: nil)
                                 } else {
                                     beginEvidenceCollection(evidence, photoPath: nil)
@@ -827,7 +837,11 @@ struct QuestFlowView: View {
                                             ? "正在保存…"
                                             : "正在收入证据袋…"
                                     )
-                                    : "收集这条证据",
+                                    : demoModeEnabled
+                                        && investigationMode == .demo
+                                        && demoEvidenceAssetName(for: evidence) != nil
+                                            ? "使用示例照片"
+                                            : "收集这条证据",
                                 systemImage: isCapturing ? "hourglass" : "camera.fill"
                             )
                         }
@@ -860,6 +874,28 @@ struct QuestFlowView: View {
                     }
                 }
                 .padding(PQSpacing.md)
+            }
+
+            if
+                demoModeEnabled,
+                investigationMode == .demo,
+                demoEvidenceAssetName(for: evidence) != nil
+            {
+                VStack {
+                    HStack {
+                        Label("演示素材", systemImage: "play.rectangle.fill")
+                            .font(.caption.bold())
+                            .foregroundStyle(PQColor.ink)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(PQColor.sunlight, in: Capsule())
+                        Spacer()
+                    }
+                    Spacer()
+                }
+                .padding(.top, 106)
+                .padding(.horizontal, PQSpacing.md)
+                .allowsHitTesting(false)
             }
         }
         .coordinateSpace(name: InvestigationViewportCoordinateSpace.name)
@@ -1606,6 +1642,17 @@ struct QuestFlowView: View {
             evidenceID: evidence.id,
             quality: quality
         )
+    }
+
+    private func demoEvidenceAssetName(for evidence: Evidence) -> String? {
+        guard quest.id == SampleContent.flagshipQuest.id else { return nil }
+        return switch evidence.id {
+        case "edge": "DemoEvidenceEdge"
+        case "underside": "DemoEvidenceUnderside"
+        case "ground": "DemoEvidenceGround"
+        case "control": "DemoEvidenceControl"
+        default: nil
+        }
     }
 
     private func persistCapturedImage(_ image: UIImage, for evidence: Evidence) {
@@ -2508,31 +2555,41 @@ private struct MapSketch: View {
 }
 
 private struct InvestigationCameraBackdrop: View {
+    let assetName: String?
+
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [
-                    Color(red: 0.07, green: 0.14, blue: 0.08),
-                    Color(red: 0.22, green: 0.38, blue: 0.17),
-                    Color(red: 0.48, green: 0.58, blue: 0.29)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            if let assetName {
+                Image(assetName)
+                    .resizable()
+                    .scaledToFill()
+                    .overlay(Color.black.opacity(0.12))
+            } else {
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.07, green: 0.14, blue: 0.08),
+                        Color(red: 0.22, green: 0.38, blue: 0.17),
+                        Color(red: 0.48, green: 0.58, blue: 0.29)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
 
-            ForEach(0..<8, id: \.self) { index in
-                Image(systemName: "leaf.fill")
-                    .font(.system(size: 74 + CGFloat(index % 3) * 28))
-                    .foregroundStyle(.white.opacity(0.08 + Double(index % 2) * 0.05))
-                    .rotationEffect(.degrees(Double(index * 37)))
-                    .offset(
-                        x: CGFloat((index % 3) - 1) * 115,
-                        y: CGFloat(index - 4) * 72
-                    )
+                ForEach(0..<8, id: \.self) { index in
+                    Image(systemName: "leaf.fill")
+                        .font(.system(size: 74 + CGFloat(index % 3) * 28))
+                        .foregroundStyle(.white.opacity(0.08 + Double(index % 2) * 0.05))
+                        .rotationEffect(.degrees(Double(index * 37)))
+                        .offset(
+                            x: CGFloat((index % 3) - 1) * 115,
+                            y: CGFloat(index - 4) * 72
+                        )
+                }
+
+                Color.black.opacity(0.08)
             }
-
-            Color.black.opacity(0.08)
         }
+        .clipped()
         .accessibilityHidden(true)
     }
 }
