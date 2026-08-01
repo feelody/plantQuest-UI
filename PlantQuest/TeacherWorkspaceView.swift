@@ -45,6 +45,14 @@ private struct TeacherClassroomView: View {
             .sorted { $0.createdAt > $1.createdAt }
     }
 
+    private var teacherName: String {
+        profileStore.teacherProfile?.displayName ?? "科学老师"
+    }
+
+    private var primaryClassroom: Classroom? {
+        classroomStore.primaryClassroom(for: teacherName)
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -59,10 +67,14 @@ private struct TeacherClassroomView: View {
                             kicker: "教师工作台"
                         )
 
+                        if let primaryClassroom {
+                            TeacherClassroomAccessCard(classroom: primaryClassroom)
+                        }
+
                         HStack(spacing: PQSpacing.sm) {
                             TeacherMetric(value: "\(activeAssignments.count)", label: "进行中")
                             TeacherMetric(
-                                value: "\(classroomStore.assignments.reduce(0) { $0 + classroomStore.participantCount(for: $1.id) })",
+                                value: "\(primaryClassroom.map { classroomStore.participantCount(forClassroom: $0.id) } ?? 0)",
                                 label: "已加入"
                             )
                             TeacherMetric(value: "\(classroomStore.submissions.count)", label: "已提交")
@@ -70,21 +82,21 @@ private struct TeacherClassroomView: View {
 
                         PlantQuestSectionHeading(
                             title: "进行中的任务",
-                            subtitle: "任务码可直接写在黑板上"
+                            subtitle: "发布后会自动出现在班级成员首页"
                         )
 
                         if activeAssignments.isEmpty {
                             TeacherEmptyCard(
                                 symbol: "paperplane.fill",
                                 title: "还没有发布任务",
-                                detail: "从任务库选择一个调查，发布后会生成六位任务码。",
+                                detail: "从任务库选择调查并发布给当前班级。",
                                 actionTitle: "选择任务",
                                 action: openTasks
                             )
                             if demoModeEnabled {
                                 Button {
                                     classroomStore.seedDemoClassroom(
-                                        teacherName: profileStore.teacherProfile?.displayName ?? "科学老师",
+                                        teacherName: teacherName,
                                         currentStudent: profileStore.profile
                                     )
                                     HapticFeedback.investigationCompleted()
@@ -113,6 +125,9 @@ private struct TeacherClassroomView: View {
                     .padding(PQSpacing.md)
                     .padding(.bottom, PQSpacing.xl)
                 }
+            }
+            .onAppear {
+                _ = classroomStore.ensurePrimaryClassroom(for: teacherName)
             }
         }
     }
@@ -391,10 +406,64 @@ private struct TeacherSettingToggle: View {
     }
 }
 
+private struct TeacherClassroomAccessCard: View {
+    let classroom: Classroom
+    @State private var showsShare = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("当前班级")
+                        .font(.caption.bold())
+                        .foregroundStyle(PQColor.sky)
+                    Text(classroom.name)
+                        .font(.title3.bold())
+                        .foregroundStyle(PQColor.ink)
+                    Text("学生只需加入一次，之后发布的任务会自动出现。")
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+                Spacer()
+                Image(systemName: "person.3.fill")
+                    .font(.title2)
+                    .foregroundStyle(.white)
+                    .frame(width: 48, height: 48)
+                    .background(PQColor.sky, in: RoundedRectangle(cornerRadius: 15))
+            }
+
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("班级码")
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                    Text(classroom.code.map(String.init).joined(separator: " "))
+                        .font(.system(.title2, design: .monospaced, weight: .bold))
+                        .foregroundStyle(PQColor.forest)
+                        .accessibilityLabel("班级码 \(classroom.code)")
+                }
+                Spacer()
+                Button {
+                    showsShare = true
+                } label: {
+                    Label("分享班级码", systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(PQColor.forest)
+            }
+        }
+        .paperCard()
+        .sheet(isPresented: $showsShare) {
+            ShareSheet(
+                items: ["加入探植记的\(classroom.name)\n班级码：\(classroom.code)"]
+            )
+        }
+    }
+}
+
 private struct TeacherAssignmentCard: View {
     @EnvironmentObject private var classroomStore: ClassroomStore
     let assignment: ClassroomAssignment
-    @State private var showsShare = false
 
     private var quest: Quest? { SampleContent.quest(id: assignment.questID) }
 
@@ -421,33 +490,11 @@ private struct TeacherAssignmentCard: View {
                     .background(PQColor.sproutSurface, in: Capsule())
             }
 
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("任务码")
-                        .font(.caption)
-                        .foregroundStyle(PQColor.mutedInk)
-                    Text(assignment.code.map(String.init).joined(separator: " "))
-                        .font(.system(.title2, design: .monospaced, weight: .bold))
-                        .foregroundStyle(PQColor.forest)
-                }
-                Spacer()
+            HStack(spacing: 16) {
                 Label("\(classroomStore.participantCount(for: assignment.id)) 人", systemImage: "person.2.fill")
                 Label("\(classroomStore.submissions(for: assignment.id).count) 份", systemImage: "tray.full.fill")
-            }
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(PQColor.moss)
-
-            HStack(spacing: 12) {
-                Button {
-                    showsShare = true
-                } label: {
-                    Label("分享任务码", systemImage: "square.and.arrow.up")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(PQColor.forest)
-
-                Button(assignment.status == .active ? "结束" : "重新开放") {
+                Spacer()
+                Button(assignment.status == .active ? "结束任务" : "重新开放") {
                     classroomStore.setStatus(
                         assignment.status == .active ? .closed : .active,
                         for: assignment.id
@@ -456,11 +503,10 @@ private struct TeacherAssignmentCard: View {
                 .buttonStyle(.bordered)
                 .tint(PQColor.forest)
             }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(PQColor.moss)
         }
         .paperCard()
-        .sheet(isPresented: $showsShare) {
-            ShareSheet(items: ["探植记任务码：\(assignment.code)\n任务：\(quest?.title ?? "校园调查")"])
-        }
     }
 }
 
@@ -507,8 +553,14 @@ private struct TeacherQuestCard: View {
 
 private struct PublishedAssignmentSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var classroomStore: ClassroomStore
     let assignment: ClassroomAssignment
-    @State private var showsShare = false
+
+    private var classroomName: String {
+        assignment.classroomID
+            .flatMap(classroomStore.classroom)
+            .map(\.name) ?? "当前班级"
+    }
 
     var body: some View {
         ZStack {
@@ -520,25 +572,16 @@ private struct PublishedAssignmentSheet: View {
                 Text("任务已发布")
                     .font(.title2.bold())
                     .foregroundStyle(PQColor.ink)
-                Text("让学生在“课堂任务”中输入")
+                Text("已发布到\(classroomName)")
                     .foregroundStyle(PQColor.mutedInk)
-                Text(assignment.code.map(String.init).joined(separator: " "))
-                    .font(.system(size: 36, weight: .bold, design: .monospaced))
-                    .foregroundStyle(PQColor.terracotta)
-                    .accessibilityLabel("任务码 \(assignment.code)")
-                Button {
-                    showsShare = true
-                } label: {
-                    Label("分享任务码", systemImage: "square.and.arrow.up")
-                }
-                .buttonStyle(PrimaryActionButtonStyle())
+                Text("已加入班级的学生会在首页看到这个任务。")
+                    .font(.subheadline)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .multilineTextAlignment(.center)
                 Button("完成") { dismiss() }
-                    .foregroundStyle(PQColor.forest)
+                    .buttonStyle(PrimaryActionButtonStyle())
             }
             .padding(28)
-        }
-        .sheet(isPresented: $showsShare) {
-            ShareSheet(items: ["探植记任务码：\(assignment.code)"])
         }
     }
 }

@@ -233,13 +233,33 @@ struct PlantQuestTests {
 
         let classroom = ClassroomStore(defaults: defaults)
         let student = InvestigatorProfile(nickname: "小叶")
-        let assignment = classroom.publish(
-            questID: quest.id,
+        let scienceClass = classroom.createClassroom(
+            name: "校园自然观察班",
             teacherName: "林老师",
             code: "123456"
         )
-        #expect(classroom.join(code: "123456", student: student) == .joined(assignment))
-        #expect(classroom.join(code: "123456", student: student) == .alreadyJoined(assignment))
+        let assignment = classroom.publish(
+            questID: quest.id,
+            teacherName: "林老师",
+            classroomID: scienceClass.id
+        )
+        #expect(classroom.assignments(for: student.id).isEmpty)
+        #expect(
+            classroom.joinClassroom(code: "123456", student: student)
+                == .joined(scienceClass)
+        )
+        #expect(
+            classroom.joinClassroom(code: "123456", student: student)
+                == .alreadyJoined(scienceClass)
+        )
+        #expect(classroom.assignments(for: student.id) == [assignment])
+
+        let newlyPublished = classroom.publish(
+            questID: SampleContent.allQuests[1].id,
+            teacherName: "林老师",
+            classroomID: scienceClass.id
+        )
+        #expect(classroom.assignments(for: student.id).contains(newlyPublished))
 
         var incomplete = QuestSession(questID: quest.id)
         incomplete.begin()
@@ -293,9 +313,52 @@ struct PlantQuestTests {
 
         #expect(first.id == second.id)
         #expect(classroom.assignments.count == 1)
-        #expect(classroom.participantCount(for: first.id) == 3)
-        #expect(classroom.submissions(for: first.id).count == 3)
-        #expect(classroom.submissions(for: first.id).filter { $0.review != nil }.count == 2)
+        #expect(classroom.participantCount(forClassroom: first.id) == 3)
+        let assignment = classroom.assignments[0]
+        #expect(assignment.classroomID == first.id)
+        #expect(classroom.submissions(for: assignment.id).count == 3)
+        #expect(
+            classroom.submissions(for: assignment.id)
+                .filter { $0.review != nil }.count == 2
+        )
+    }
+
+    @Test func legacyTaskEnrollmentsMigrateToOneClassroomMembership() throws {
+        struct LegacySnapshot: Encodable {
+            let assignments: [ClassroomAssignment]
+            let enrollments: [ClassroomEnrollment]
+            let submissions: [ClassroomSubmission]
+        }
+
+        let suiteName = "PlantQuestLegacyClassroom.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let student = InvestigatorProfile(nickname: "小叶")
+        let assignment = ClassroomAssignment(
+            questID: quest.id,
+            code: "654321",
+            teacherName: "林老师"
+        )
+        let enrollment = ClassroomEnrollment(
+            assignmentID: assignment.id,
+            studentProfileID: student.id,
+            studentAlias: student.nickname
+        )
+        let legacyData = try JSONEncoder().encode(
+            LegacySnapshot(
+                assignments: [assignment],
+                enrollments: [enrollment],
+                submissions: []
+            )
+        )
+        defaults.set(legacyData, forKey: "plantQuest.classroom.snapshot.v1")
+
+        let restored = ClassroomStore(defaults: defaults)
+        #expect(restored.classrooms.count == 1)
+        #expect(restored.classrooms(for: student.id).count == 1)
+        #expect(restored.assignments(for: student.id).count == 1)
+        #expect(restored.assignments[0].classroomID == restored.classrooms[0].id)
     }
 
     @Test func legacyProgressSnapshotWithoutPreservedSessionsStillDecodes() throws {

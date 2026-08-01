@@ -10,7 +10,6 @@ private enum HomeSheetRoute: Identifiable {
     case questStart(Quest)
     case questResume(Quest)
     case map
-    case joinClassroom
 
     var id: String {
         switch self {
@@ -20,8 +19,6 @@ private enum HomeSheetRoute: Identifiable {
             "resume-\(quest.id)"
         case .map:
             "map"
-        case .joinClassroom:
-            "join-classroom"
         }
     }
 }
@@ -37,6 +34,7 @@ struct HomeView: View {
     @State private var sheetRoute: HomeSheetRoute?
     @State private var pendingQuestLaunch: QuestLaunch?
     @State private var pendingQuestStart: Quest?
+    @State private var showsClassroomJoin = false
 
     private let quest = SampleContent.flagshipQuest
 
@@ -119,6 +117,9 @@ struct HomeView: View {
             .sheet(item: $sheetRoute, onDismiss: handleSheetDismiss) { route in
                 homeSheet(for: route)
             }
+            .fullScreenCover(isPresented: $showsClassroomJoin) {
+                ClassroomJoinView()
+            }
             .toolbarBackground(.hidden, for: .navigationBar)
         }
     }
@@ -128,10 +129,15 @@ struct HomeView: View {
         return classroomStore.assignments(for: studentID)
     }
 
+    private var joinedClassrooms: [Classroom] {
+        guard let studentID = profileStore.profile?.id else { return [] }
+        return classroomStore.classrooms(for: studentID)
+    }
+
     @ViewBuilder
     private var classroomTasks: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if joinedClassroomAssignments.isEmpty {
+            if joinedClassrooms.isEmpty {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(spacing: 14) {
                         Image(systemName: "number.square.fill")
@@ -140,10 +146,10 @@ struct HomeView: View {
                             .frame(width: 50, height: 50)
                             .background(PQColor.sky, in: RoundedRectangle(cornerRadius: 15))
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("老师布置了任务？")
+                            Text("先加入你的班级")
                                 .font(.headline)
                                 .foregroundStyle(PQColor.ink)
-                            Text("输入老师给你的六位任务码即可开始。")
+                            Text("输入老师给你的六位班级码。加入后，老师发布的任务会自动出现。")
                                 .font(.caption)
                                 .foregroundStyle(PQColor.mutedInk)
                         }
@@ -151,38 +157,77 @@ struct HomeView: View {
                     }
 
                     Button {
-                        sheetRoute = .joinClassroom
+                        showsClassroomJoin = true
                     } label: {
-                        Label("输入任务码", systemImage: "number")
+                        Label("输入班级码", systemImage: "person.3.fill")
                     }
                     .buttonStyle(PrimaryActionButtonStyle())
                     .accessibilityIdentifier("home.classroom.enterCode")
                 }
                 .paperCard(padding: 14)
             } else {
+                ForEach(joinedClassrooms) { classroom in
+                    HStack(spacing: 12) {
+                        Image(systemName: "person.3.fill")
+                            .foregroundStyle(.white)
+                            .frame(width: 42, height: 42)
+                            .background(PQColor.sky, in: RoundedRectangle(cornerRadius: 13))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(classroom.name)
+                                .font(.headline)
+                                .foregroundStyle(PQColor.ink)
+                            Text("\(classroom.teacherName) · 已加入")
+                                .font(.caption)
+                                .foregroundStyle(PQColor.mutedInk)
+                        }
+                        Spacer()
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(PQColor.forest)
+                    }
+                    .paperCard(padding: 12)
+                }
+
                 PlantQuestSectionHeading(
                     title: "老师布置的任务",
                     trailingText: "\(joinedClassroomAssignments.count) 个"
                 )
-                ForEach(joinedClassroomAssignments.prefix(2)) { assignment in
-                    StudentClassroomAssignmentCard(
-                        assignment: assignment,
-                        startQuest: {
-                            guard let joinedQuest = SampleContent.quest(id: assignment.questID) else {
-                                return
-                            }
-                            if !appState.hasAccepted(joinedQuest.id) {
-                                appState.accept(joinedQuest.id)
-                            }
-                            requestQuestStart(joinedQuest)
+                if joinedClassroomAssignments.isEmpty {
+                    HStack(spacing: 12) {
+                        Image(systemName: "clock.badge.questionmark")
+                            .font(.title2)
+                            .foregroundStyle(PQColor.terracotta)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("暂时没有新任务")
+                                .font(.headline)
+                                .foregroundStyle(PQColor.ink)
+                            Text("老师发布后会自动显示在这里。")
+                                .font(.caption)
+                                .foregroundStyle(PQColor.mutedInk)
                         }
-                    )
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .paperCard(padding: 14)
+                } else {
+                    ForEach(joinedClassroomAssignments.prefix(3)) { assignment in
+                        StudentClassroomAssignmentCard(
+                            assignment: assignment,
+                            startQuest: {
+                                guard let joinedQuest = SampleContent.quest(id: assignment.questID) else {
+                                    return
+                                }
+                                if !appState.hasAccepted(joinedQuest.id) {
+                                    appState.accept(joinedQuest.id)
+                                }
+                                requestQuestStart(joinedQuest)
+                            }
+                        )
+                    }
                 }
 
                 Button {
-                    sheetRoute = .joinClassroom
+                    showsClassroomJoin = true
                 } label: {
-                    Label("输入其他任务码", systemImage: "plus.circle.fill")
+                    Label("加入其他班级", systemImage: "person.badge.plus")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
@@ -554,24 +599,17 @@ struct HomeView: View {
                 sheetRoute = nil
             }
 
-        case .joinClassroom:
-            ClassroomJoinSheet()
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-                .presentationCornerRadius(32)
-                .presentationBackground(PQColor.fieldPaper)
         }
     }
 }
 
-private struct ClassroomJoinSheet: View {
+private struct ClassroomJoinView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var classroomStore: ClassroomStore
     @EnvironmentObject private var profileStore: InvestigatorProfileStore
     @AppStorage("demoModeEnabled") private var demoModeEnabled = true
     @State private var code = ""
     @State private var message: String?
-    @FocusState private var codeIsFocused: Bool
 
     var body: some View {
         ZStack {
@@ -579,8 +617,8 @@ private struct ClassroomJoinSheet: View {
             VStack(alignment: .leading, spacing: 20) {
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
-                        SectionEyebrow(text: "课堂任务")
-                        Text("输入任务码")
+                        SectionEyebrow(text: "加入班级")
+                        Text("输入班级码")
                             .font(.largeTitle.bold())
                             .foregroundStyle(PQColor.ink)
                     }
@@ -596,26 +634,21 @@ private struct ClassroomJoinSheet: View {
                     .accessibilityLabel("关闭")
                 }
 
-                TextField("六位数字", text: $code)
+                TextField("六位数字", text: codeBinding)
                     .keyboardType(.numberPad)
                     .textContentType(.oneTimeCode)
                     .multilineTextAlignment(.center)
                     .font(.system(size: 32, weight: .bold, design: .monospaced))
                     .tracking(8)
-                    .focused($codeIsFocused)
                     .padding(.horizontal, 16)
                     .frame(minHeight: 68)
                     .background(PQColor.parchment, in: RoundedRectangle(cornerRadius: 18))
-                    .onChange(of: code) { _, newValue in
-                        code = String(newValue.filter(\.isNumber).prefix(6))
-                        message = nil
-                    }
 
                 if demoModeEnabled {
                     Button {
                         join(code: "381726")
                     } label: {
-                        Label("直接进入演示任务", systemImage: "play.rectangle.fill")
+                        Label("直接加入演示班级", systemImage: "play.rectangle.fill")
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
@@ -629,7 +662,7 @@ private struct ClassroomJoinSheet: View {
                         .foregroundStyle(PQColor.terracotta)
                 }
 
-                Button("加入任务") {
+                Button("加入班级") {
                     join(code: code)
                 }
                 .buttonStyle(PrimaryActionButtonStyle())
@@ -639,7 +672,16 @@ private struct ClassroomJoinSheet: View {
             }
             .padding(PQSpacing.md)
         }
-        .onAppear { codeIsFocused = true }
+    }
+
+    private var codeBinding: Binding<String> {
+        Binding(
+            get: { code },
+            set: { newValue in
+                code = String(newValue.filter(\.isNumber).prefix(6))
+                message = nil
+            }
+        )
     }
 
     private func join(code: String) {
@@ -647,21 +689,18 @@ private struct ClassroomJoinSheet: View {
             message = "请先完成学生资料。"
             return
         }
-        if demoModeEnabled, code == "381726", classroomStore.assignment(code: code) == nil {
+        if demoModeEnabled, code == "381726", classroomStore.classroom(code: code) == nil {
             classroomStore.seedDemoClassroom(
                 teacherName: "林老师",
                 currentStudent: student
             )
         }
-        switch classroomStore.join(code: code, student: student) {
+        switch classroomStore.joinClassroom(code: code, student: student) {
         case .joined, .alreadyJoined:
             HapticFeedback.investigationCompleted()
             dismiss()
         case .invalidCode:
-            message = "没有找到这个任务，请检查数字。"
-            HapticFeedback.warning()
-        case .closed:
-            message = "这个任务已经结束，请联系老师。"
+            message = "没有找到这个班级，请检查数字。"
             HapticFeedback.warning()
         }
     }
@@ -676,6 +715,12 @@ private struct StudentClassroomAssignmentCard: View {
     let startQuest: () -> Void
 
     private var quest: Quest? { SampleContent.quest(id: assignment.questID) }
+
+    private var classroomName: String {
+        assignment.classroomID
+            .flatMap(classroomStore.classroom)
+            .map(\.name) ?? "课堂任务"
+    }
 
     private var completedSession: QuestSession? {
         appState.completedSession(for: assignment.questID)
@@ -706,7 +751,7 @@ private struct StudentClassroomAssignmentCard: View {
                     Text(quest?.title ?? "课堂调查")
                         .font(.headline)
                         .foregroundStyle(PQColor.ink)
-                    Text("\(assignment.teacherName) 发布 · 任务码 \(assignment.code)")
+                    Text("\(classroomName) · \(assignment.teacherName) 发布")
                         .font(.caption)
                         .foregroundStyle(PQColor.mutedInk)
                 }

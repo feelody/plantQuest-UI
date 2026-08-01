@@ -6,8 +6,53 @@ enum ClassroomAssignmentStatus: String, Codable, Equatable {
     case closed
 }
 
+struct Classroom: Codable, Equatable, Identifiable {
+    let id: UUID
+    var name: String
+    var code: String
+    let teacherName: String
+    let createdAt: Date
+
+    init(
+        id: UUID = UUID(),
+        name: String,
+        code: String,
+        teacherName: String,
+        createdAt: Date = .now
+    ) {
+        self.id = id
+        self.name = name
+        self.code = code
+        self.teacherName = teacherName
+        self.createdAt = createdAt
+    }
+}
+
+struct ClassroomMembership: Codable, Equatable, Identifiable {
+    let id: UUID
+    let classroomID: UUID
+    let studentProfileID: UUID
+    let studentAlias: String
+    let joinedAt: Date
+
+    init(
+        id: UUID = UUID(),
+        classroomID: UUID,
+        studentProfileID: UUID,
+        studentAlias: String,
+        joinedAt: Date = .now
+    ) {
+        self.id = id
+        self.classroomID = classroomID
+        self.studentProfileID = studentProfileID
+        self.studentAlias = studentAlias
+        self.joinedAt = joinedAt
+    }
+}
+
 struct ClassroomAssignment: Codable, Equatable, Identifiable {
     let id: UUID
+    var classroomID: UUID?
     let questID: String
     let code: String
     let teacherName: String
@@ -16,6 +61,7 @@ struct ClassroomAssignment: Codable, Equatable, Identifiable {
 
     init(
         id: UUID = UUID(),
+        classroomID: UUID? = nil,
         questID: String,
         code: String,
         teacherName: String,
@@ -23,6 +69,7 @@ struct ClassroomAssignment: Codable, Equatable, Identifiable {
         status: ClassroomAssignmentStatus = .active
     ) {
         self.id = id
+        self.classroomID = classroomID
         self.questID = questID
         self.code = code
         self.teacherName = teacherName
@@ -114,16 +161,60 @@ struct ClassroomSubmission: Codable, Equatable, Identifiable {
 }
 
 enum ClassroomJoinResult: Equatable {
-    case joined(ClassroomAssignment)
-    case alreadyJoined(ClassroomAssignment)
+    case joined(Classroom)
+    case alreadyJoined(Classroom)
     case invalidCode
-    case closed
 }
 
 private struct ClassroomSnapshot: Codable {
+    var classrooms: [Classroom] = []
+    var memberships: [ClassroomMembership] = []
     var assignments: [ClassroomAssignment] = []
     var enrollments: [ClassroomEnrollment] = []
     var submissions: [ClassroomSubmission] = []
+
+    private enum CodingKeys: String, CodingKey {
+        case classrooms
+        case memberships
+        case assignments
+        case enrollments
+        case submissions
+    }
+
+    init(
+        classrooms: [Classroom] = [],
+        memberships: [ClassroomMembership] = [],
+        assignments: [ClassroomAssignment] = [],
+        enrollments: [ClassroomEnrollment] = [],
+        submissions: [ClassroomSubmission] = []
+    ) {
+        self.classrooms = classrooms
+        self.memberships = memberships
+        self.assignments = assignments
+        self.enrollments = enrollments
+        self.submissions = submissions
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        classrooms = try container.decodeIfPresent([Classroom].self, forKey: .classrooms) ?? []
+        memberships = try container.decodeIfPresent(
+            [ClassroomMembership].self,
+            forKey: .memberships
+        ) ?? []
+        assignments = try container.decodeIfPresent(
+            [ClassroomAssignment].self,
+            forKey: .assignments
+        ) ?? []
+        enrollments = try container.decodeIfPresent(
+            [ClassroomEnrollment].self,
+            forKey: .enrollments
+        ) ?? []
+        submissions = try container.decodeIfPresent(
+            [ClassroomSubmission].self,
+            forKey: .submissions
+        ) ?? []
+    }
 }
 
 @MainActor
@@ -134,6 +225,8 @@ final class ClassroomStore: ObservableObject {
 
     private let defaults: UserDefaults
 
+    @Published private(set) var classrooms: [Classroom]
+    @Published private(set) var memberships: [ClassroomMembership]
     @Published private(set) var assignments: [ClassroomAssignment]
     @Published private(set) var enrollments: [ClassroomEnrollment]
     @Published private(set) var submissions: [ClassroomSubmission]
@@ -143,21 +236,102 @@ final class ClassroomStore: ObservableObject {
         let restored = defaults.data(forKey: StorageKey.snapshot)
             .flatMap { try? JSONDecoder().decode(ClassroomSnapshot.self, from: $0) }
             ?? ClassroomSnapshot()
+        classrooms = restored.classrooms
+        memberships = restored.memberships
         assignments = restored.assignments
         enrollments = restored.enrollments
         submissions = restored.submissions
+        migrateLegacyEnrollmentsIfNeeded()
+    }
+
+    @discardableResult
+    func createClassroom(
+        name: String,
+        teacherName: String,
+        code requestedCode: String? = nil
+    ) -> Classroom {
+        let normalizedName = String(
+            name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(20)
+        )
+        let classroom = Classroom(
+            name: normalizedName.isEmpty ? "自然观察班" : normalizedName,
+            code: availableClassroomCode(requestedCode),
+            teacherName: teacherName
+        )
+        classrooms.append(classroom)
+        persist()
+        return classroom
+    }
+
+    func primaryClassroom(for teacherName: String) -> Classroom? {
+        classrooms
+            .filter { $0.teacherName == teacherName }
+            .sorted { $0.createdAt < $1.createdAt }
+            .first
+    }
+
+    @discardableResult
+    func ensurePrimaryClassroom(for teacherName: String) -> Classroom {
+        primaryClassroom(for: teacherName)
+            ?? createClassroom(name: "自然观察班", teacherName: teacherName)
+    }
+
+    func classroom(code: String) -> Classroom? {
+        let normalized = Self.normalizedCode(code)
+        return classrooms.first { $0.code == normalized }
+    }
+
+    func classroom(id: UUID) -> Classroom? {
+        classrooms.first { $0.id == id }
+    }
+
+    func classrooms(for studentProfileID: UUID) -> [Classroom] {
+        let joinedIDs = Set(
+            memberships
+                .filter { $0.studentProfileID == studentProfileID }
+                .map(\.classroomID)
+        )
+        return classrooms
+            .filter { joinedIDs.contains($0.id) }
+            .sorted { $0.createdAt < $1.createdAt }
+    }
+
+    func joinClassroom(
+        code: String,
+        student: InvestigatorProfile
+    ) -> ClassroomJoinResult {
+        guard let classroom = classroom(code: code) else {
+            return .invalidCode
+        }
+        if memberships.contains(where: {
+            $0.classroomID == classroom.id && $0.studentProfileID == student.id
+        }) {
+            return .alreadyJoined(classroom)
+        }
+        memberships.append(
+            ClassroomMembership(
+                classroomID: classroom.id,
+                studentProfileID: student.id,
+                studentAlias: student.nickname
+            )
+        )
+        persist()
+        return .joined(classroom)
     }
 
     @discardableResult
     func publish(
         questID: String,
         teacherName: String,
-        code requestedCode: String? = nil
+        classroomID: UUID? = nil
     ) -> ClassroomAssignment {
-        let code = availableCode(requestedCode)
+        let targetClassroom = classroomID.flatMap { requestedID in
+            classrooms.first { $0.id == requestedID }
+        } ?? ensurePrimaryClassroom(for: teacherName)
         let assignment = ClassroomAssignment(
+            classroomID: targetClassroom.id,
             questID: questID,
-            code: code,
+            code: availableLegacyAssignmentCode(),
             teacherName: teacherName
         )
         assignments.append(assignment)
@@ -180,53 +354,41 @@ final class ClassroomStore: ObservableObject {
         assignments.first { $0.id == id }
     }
 
-    func assignment(code: String) -> ClassroomAssignment? {
-        let normalized = Self.normalizedCode(code)
-        return assignments.first { $0.code == normalized }
-    }
-
-    func join(
-        code: String,
-        student: InvestigatorProfile
-    ) -> ClassroomJoinResult {
-        guard let assignment = assignment(code: code) else {
-            return .invalidCode
-        }
-        guard assignment.status == .active else {
-            return .closed
-        }
-        if enrollments.contains(where: {
-            $0.assignmentID == assignment.id && $0.studentProfileID == student.id
-        }) {
-            return .alreadyJoined(assignment)
-        }
-
-        enrollments.append(
-            ClassroomEnrollment(
-                assignmentID: assignment.id,
-                studentProfileID: student.id,
-                studentAlias: student.nickname
-            )
-        )
-        persist()
-        return .joined(assignment)
-    }
-
     func assignments(for studentProfileID: UUID) -> [ClassroomAssignment] {
-        let joinedIDs = Set(
-            enrollments
+        let joinedClassroomIDs = Set(
+            memberships
                 .filter { $0.studentProfileID == studentProfileID }
-                .map(\.assignmentID)
+                .map(\.classroomID)
         )
         return assignments
-            .filter { joinedIDs.contains($0.id) }
+            .filter { assignment in
+                guard let classroomID = assignment.classroomID else { return false }
+                return joinedClassroomIDs.contains(classroomID)
+            }
             .sorted { $0.createdAt > $1.createdAt }
     }
 
     func participantCount(for assignmentID: UUID) -> Int {
-        Set(
+        if
+            let classroomID = assignment(id: assignmentID)?.classroomID
+        {
+            return Set(
+                memberships
+                    .filter { $0.classroomID == classroomID }
+                    .map(\.studentProfileID)
+            ).count
+        }
+        return Set(
             enrollments
                 .filter { $0.assignmentID == assignmentID }
+                .map(\.studentProfileID)
+        ).count
+    }
+
+    func participantCount(forClassroom classroomID: UUID) -> Int {
+        Set(
+            memberships
+                .filter { $0.classroomID == classroomID }
                 .map(\.studentProfileID)
         ).count
     }
@@ -258,10 +420,7 @@ final class ClassroomStore: ObservableObject {
         guard
             session.questID == assignment.questID,
             session.stage == .completed,
-            enrollments.contains(where: {
-                $0.assignmentID == assignment.id
-                    && $0.studentProfileID == student.id
-            })
+            canSubmit(assignment: assignment, studentProfileID: student.id)
         else {
             return nil
         }
@@ -310,6 +469,8 @@ final class ClassroomStore: ObservableObject {
     }
 
     func deleteAllClassroomData() {
+        classrooms = []
+        memberships = []
         assignments = []
         enrollments = []
         submissions = []
@@ -320,15 +481,32 @@ final class ClassroomStore: ObservableObject {
     func seedDemoClassroom(
         teacherName: String,
         currentStudent: InvestigatorProfile? = nil
-    ) -> ClassroomAssignment {
-        if let existing = assignment(code: "381726") {
+    ) -> Classroom {
+        if let existing = classroom(code: "381726") {
             return existing
         }
 
         let quest = SampleContent.flagshipQuest
+        let classroom: Classroom
+        if let reusableIndex = classrooms.firstIndex(where: { candidate in
+            candidate.teacherName == teacherName
+                && !assignments.contains { $0.classroomID == candidate.id }
+                && !memberships.contains { $0.classroomID == candidate.id }
+        }) {
+            classrooms[reusableIndex].name = "校园自然观察班"
+            classrooms[reusableIndex].code = "381726"
+            classroom = classrooms[reusableIndex]
+        } else {
+            classroom = createClassroom(
+                name: "校园自然观察班",
+                teacherName: teacherName,
+                code: "381726"
+            )
+        }
         let assignment = ClassroomAssignment(
+            classroomID: classroom.id,
             questID: quest.id,
-            code: "381726",
+            code: availableLegacyAssignmentCode(),
             teacherName: teacherName
         )
         assignments.append(assignment)
@@ -339,9 +517,9 @@ final class ClassroomStore: ObservableObject {
             InvestigatorProfile(nickname: "青禾", avatar: .bird)
         ]
         let participants = currentStudent.map { [$0] + demoStudents } ?? demoStudents
-        enrollments.append(contentsOf: participants.map {
-            ClassroomEnrollment(
-                assignmentID: assignment.id,
+        memberships.append(contentsOf: participants.map {
+            ClassroomMembership(
+                classroomID: classroom.id,
                 studentProfileID: $0.id,
                 studentAlias: $0.nickname
             )
@@ -376,20 +554,30 @@ final class ClassroomStore: ObservableObject {
             submissions.append(submission)
         }
         persist()
-        return assignment
+        return classroom
     }
 
-    private func availableCode(_ requestedCode: String?) -> String {
+    private func availableClassroomCode(_ requestedCode: String?) -> String {
         if let requestedCode {
             let normalized = Self.normalizedCode(requestedCode)
-            if normalized.count == 6, assignment(code: normalized) == nil {
+            if normalized.count == 6, classroom(code: normalized) == nil {
                 return normalized
             }
         }
 
         for _ in 0..<30 {
             let candidate = String(format: "%06d", Int.random(in: 0...999_999))
-            if assignment(code: candidate) == nil {
+            if classroom(code: candidate) == nil {
+                return candidate
+            }
+        }
+        return String(UUID().uuidString.filter(\.isNumber).prefix(6)).paddingToSixDigits()
+    }
+
+    private func availableLegacyAssignmentCode() -> String {
+        for _ in 0..<30 {
+            let candidate = String(format: "%06d", Int.random(in: 0...999_999))
+            if !assignments.contains(where: { $0.code == candidate }) {
                 return candidate
             }
         }
@@ -402,6 +590,8 @@ final class ClassroomStore: ObservableObject {
 
     private func persist() {
         let snapshot = ClassroomSnapshot(
+            classrooms: classrooms,
+            memberships: memberships,
             assignments: assignments,
             enrollments: enrollments,
             submissions: submissions
@@ -409,6 +599,63 @@ final class ClassroomStore: ObservableObject {
         if let data = try? JSONEncoder().encode(snapshot) {
             defaults.set(data, forKey: StorageKey.snapshot)
         }
+    }
+
+    private func canSubmit(
+        assignment: ClassroomAssignment,
+        studentProfileID: UUID
+    ) -> Bool {
+        if let classroomID = assignment.classroomID {
+            return memberships.contains {
+                $0.classroomID == classroomID
+                    && $0.studentProfileID == studentProfileID
+            }
+        }
+        return enrollments.contains {
+            $0.assignmentID == assignment.id
+                && $0.studentProfileID == studentProfileID
+        }
+    }
+
+    private func migrateLegacyEnrollmentsIfNeeded() {
+        guard classrooms.isEmpty, !assignments.isEmpty else { return }
+
+        let teacherNames = Set(assignments.map(\.teacherName))
+        for teacherName in teacherNames {
+            let teacherAssignments = assignments.filter { $0.teacherName == teacherName }
+            let preferredCode = teacherAssignments
+                .first(where: { $0.code == "381726" })?.code
+            let classroom = Classroom(
+                name: preferredCode == nil ? "已迁移的自然观察班" : "校园自然观察班",
+                code: preferredCode ?? availableClassroomCode(nil),
+                teacherName: teacherName,
+                createdAt: teacherAssignments.map(\.createdAt).min() ?? .now
+            )
+            classrooms.append(classroom)
+
+            let assignmentIDs = Set(teacherAssignments.map(\.id))
+            for index in assignments.indices where assignmentIDs.contains(assignments[index].id) {
+                assignments[index].classroomID = classroom.id
+            }
+
+            let teacherEnrollments = enrollments.filter {
+                assignmentIDs.contains($0.assignmentID)
+            }
+            for enrollment in teacherEnrollments where !memberships.contains(where: {
+                $0.classroomID == classroom.id
+                    && $0.studentProfileID == enrollment.studentProfileID
+            }) {
+                memberships.append(
+                    ClassroomMembership(
+                        classroomID: classroom.id,
+                        studentProfileID: enrollment.studentProfileID,
+                        studentAlias: enrollment.studentAlias,
+                        joinedAt: enrollment.joinedAt
+                    )
+                )
+            }
+        }
+        persist()
     }
 }
 
