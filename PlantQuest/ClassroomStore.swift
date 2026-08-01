@@ -316,6 +316,69 @@ final class ClassroomStore: ObservableObject {
         defaults.removeObject(forKey: StorageKey.snapshot)
     }
 
+    @discardableResult
+    func seedDemoClassroom(
+        teacherName: String,
+        currentStudent: InvestigatorProfile? = nil
+    ) -> ClassroomAssignment {
+        if let existing = assignment(code: "381726") {
+            return existing
+        }
+
+        let quest = SampleContent.flagshipQuest
+        let assignment = ClassroomAssignment(
+            questID: quest.id,
+            code: "381726",
+            teacherName: teacherName
+        )
+        assignments.append(assignment)
+
+        let demoStudents = [
+            InvestigatorProfile(nickname: "小满", avatar: .flower),
+            InvestigatorProfile(nickname: "松果", avatar: .mountain),
+            InvestigatorProfile(nickname: "青禾", avatar: .bird)
+        ]
+        let participants = currentStudent.map { [$0] + demoStudents } ?? demoStudents
+        enrollments.append(contentsOf: participants.map {
+            ClassroomEnrollment(
+                assignmentID: assignment.id,
+                studentProfileID: $0.id,
+                studentAlias: $0.nickname
+            )
+        })
+
+        for (index, student) in demoStudents.enumerated() {
+            var session = QuestSession(questID: quest.id)
+            session.stage = .completed
+            session.collectedEvidenceIDs = Set(quest.evidence.map(\.id))
+            session.selectedSuspectID = quest.recommendedSuspectID
+            session.startedAt = Date().addingTimeInterval(-Double(1_800 + index * 320))
+            session.completedAt = Date().addingTimeInterval(-Double(900 + index * 180))
+            var submission = ClassroomSubmission(
+                assignmentID: assignment.id,
+                questID: quest.id,
+                studentProfileID: student.id,
+                studentAlias: student.nickname,
+                session: session,
+                version: 1
+            )
+            if index < 2 {
+                submission.review = ClassroomReview(
+                    observation: index == 0 ? .excellent : .strong,
+                    evidence: .strong,
+                    reasoning: index == 0 ? .excellent : .developing,
+                    comment: index == 0
+                        ? "叶缘和近地环境记录得很清楚，结论与证据能对应起来。"
+                        : "证据收集完整。再说明为什么能排除甲虫，推理会更有说服力。",
+                    reviewedAt: .now
+                )
+            }
+            submissions.append(submission)
+        }
+        persist()
+        return assignment
+    }
+
     private func availableCode(_ requestedCode: String?) -> String {
         if let requestedCode {
             let normalized = Self.normalizedCode(requestedCode)

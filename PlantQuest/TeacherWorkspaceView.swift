@@ -35,6 +35,8 @@ struct TeacherAppShellView: View {
 
 private struct TeacherClassroomView: View {
     @EnvironmentObject private var classroomStore: ClassroomStore
+    @EnvironmentObject private var profileStore: InvestigatorProfileStore
+    @AppStorage("demoModeEnabled") private var demoModeEnabled = true
     let openTasks: () -> Void
 
     private var activeAssignments: [ClassroomAssignment] {
@@ -79,6 +81,20 @@ private struct TeacherClassroomView: View {
                                 actionTitle: "选择任务",
                                 action: openTasks
                             )
+                            if demoModeEnabled {
+                                Button {
+                                    classroomStore.seedDemoClassroom(
+                                        teacherName: profileStore.teacherProfile?.displayName ?? "科学老师",
+                                        currentStudent: profileStore.profile
+                                    )
+                                    HapticFeedback.investigationCompleted()
+                                } label: {
+                                    Label("载入演示课堂", systemImage: "play.rectangle.fill")
+                                        .frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(.bordered)
+                                .tint(PQColor.forest)
+                            }
                         } else {
                             ForEach(activeAssignments) { assignment in
                                 TeacherAssignmentCard(assignment: assignment)
@@ -203,6 +219,7 @@ private struct TeacherProfileView: View {
     @EnvironmentObject private var profileStore: InvestigatorProfileStore
     @EnvironmentObject private var classroomStore: ClassroomStore
     @State private var showsDeleteConfirmation = false
+    @State private var showsSettings = false
 
     var body: some View {
         NavigationStack {
@@ -246,10 +263,8 @@ private struct TeacherProfileView: View {
                             TeacherProfileAction(
                                 symbol: "gearshape.fill",
                                 title: "应用设置",
-                                detail: "声音、触觉与隐私"
-                            ) { }
-                            .disabled(true)
-                            .opacity(0.55)
+                                detail: "声音、触觉与演示模式"
+                            ) { showsSettings = true }
                         }
                         .paperCard(padding: 0)
 
@@ -285,7 +300,94 @@ private struct TeacherProfileView: View {
             } message: {
                 Text("此操作无法撤销，学生身份不会受到影响。")
             }
+            .sheet(isPresented: $showsSettings) {
+                TeacherSettingsView()
+            }
         }
+    }
+}
+
+private struct TeacherSettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("soundEnabled") private var soundEnabled = true
+    @AppStorage("ambientNatureEnabled") private var ambientNatureEnabled = false
+    @AppStorage("hapticsEnabled") private var hapticsEnabled = true
+    @AppStorage("demoModeEnabled") private var demoModeEnabled = true
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                PaperBackground()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: PQSpacing.lg) {
+                        PlantQuestPageIntro(
+                            title: "应用设置",
+                            subtitle: "这些选项会同时作用于学生端和教师端。",
+                            symbol: "gearshape.fill",
+                            accent: PQColor.moss
+                        )
+                        VStack(spacing: 0) {
+                            TeacherSettingToggle(
+                                title: "操作音效",
+                                symbol: "speaker.wave.2.fill",
+                                isOn: $soundEnabled
+                            )
+                            Divider().padding(.leading, 54)
+                            TeacherSettingToggle(
+                                title: "自然环境声",
+                                symbol: "bird.fill",
+                                isOn: $ambientNatureEnabled
+                            )
+                            .disabled(!soundEnabled)
+                            .opacity(soundEnabled ? 1 : 0.45)
+                            Divider().padding(.leading, 54)
+                            TeacherSettingToggle(
+                                title: "触觉反馈",
+                                symbol: "hand.tap.fill",
+                                isOn: $hapticsEnabled
+                            )
+                        }
+                        .paperCard(padding: 0)
+
+                        VStack(alignment: .leading, spacing: 12) {
+                            Toggle(isOn: $demoModeEnabled) {
+                                Label("演示模式", systemImage: "play.rectangle.fill")
+                                    .font(.headline)
+                                    .foregroundStyle(PQColor.ink)
+                            }
+                            Text("开启后可载入演示课堂，并在核心案件的预置现场使用示例照片。关闭后，这些演示内容不会出现。")
+                                .font(.caption)
+                                .foregroundStyle(PQColor.mutedInk)
+                        }
+                        .paperCard()
+                    }
+                    .padding(PQSpacing.md)
+                }
+            }
+            .navigationTitle("设置")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("完成") { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+private struct TeacherSettingToggle: View {
+    let title: String
+    let symbol: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Toggle(isOn: $isOn) {
+            Label(title, systemImage: symbol)
+                .font(.headline)
+                .foregroundStyle(PQColor.ink)
+        }
+        .tint(PQColor.forest)
+        .padding(16)
     }
 }
 

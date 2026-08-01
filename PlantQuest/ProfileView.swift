@@ -359,16 +359,34 @@ struct ProfileView: View {
                 Spacer(minLength: 0)
             }
 
-            HStack(spacing: 10) {
-                Button("编辑资料") {
-                    isEditorPresented = true
-                }
-                .buttonStyle(ProfileSecondaryButtonStyle())
+            VStack(spacing: 10) {
+                HStack(spacing: 10) {
+                    Button("编辑资料") {
+                        isEditorPresented = true
+                    }
+                    .buttonStyle(ProfileSecondaryButtonStyle())
 
-                Button("退出登录") {
-                    isSignOutConfirmationPresented = true
+                    if profileStore.hasTeacherProfile {
+                        Button("切换到教师端") {
+                            _ = profileStore.switchRole(to: .teacher)
+                        }
+                        .buttonStyle(ProfileSecondaryButtonStyle())
+                    } else {
+                        Button("退出登录") {
+                            isSignOutConfirmationPresented = true
+                        }
+                        .buttonStyle(ProfileSecondaryButtonStyle())
+                    }
                 }
-                .buttonStyle(ProfileSecondaryButtonStyle())
+
+                if profileStore.hasTeacherProfile {
+                    Button("退出当前身份") {
+                        isSignOutConfirmationPresented = true
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(PQColor.mutedInk)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                }
             }
         }
         .paperCard()
