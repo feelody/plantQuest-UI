@@ -10,6 +10,7 @@ private enum HomeSheetRoute: Identifiable {
     case questStart(Quest)
     case questResume(Quest)
     case map
+    case joinClassroom
 
     var id: String {
         switch self {
@@ -19,12 +20,16 @@ private enum HomeSheetRoute: Identifiable {
             "resume-\(quest.id)"
         case .map:
             "map"
+        case .joinClassroom:
+            "join-classroom"
         }
     }
 }
 
 struct HomeView: View {
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var classroomStore: ClassroomStore
+    @EnvironmentObject private var profileStore: InvestigatorProfileStore
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("hasDismissedHomeGuide") private var hasDismissedHomeGuide = false
@@ -85,6 +90,7 @@ struct HomeView: View {
                             homeGuidance
                                 .transition(.opacity.combined(with: .move(edge: .top)))
                         }
+                        classroomTasks
                         heroCaseFile
                         explorationMapEntry
                         secondaryCases
@@ -114,6 +120,76 @@ struct HomeView: View {
                 homeSheet(for: route)
             }
             .toolbarBackground(.hidden, for: .navigationBar)
+        }
+    }
+
+    private var joinedClassroomAssignments: [ClassroomAssignment] {
+        guard let studentID = profileStore.profile?.id else { return [] }
+        return classroomStore.assignments(for: studentID)
+    }
+
+    @ViewBuilder
+    private var classroomTasks: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("课堂任务")
+                        .font(.title3.bold())
+                        .foregroundStyle(PQColor.ink)
+                    Text("输入老师给你的六位任务码")
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+                Spacer()
+                Button("加入") {
+                    sheetRoute = .joinClassroom
+                }
+                .font(.subheadline.bold())
+                .foregroundStyle(PQColor.forest)
+                .frame(minWidth: 44, minHeight: 44)
+            }
+
+            if joinedClassroomAssignments.isEmpty {
+                Button {
+                    sheetRoute = .joinClassroom
+                } label: {
+                    HStack(spacing: 14) {
+                        Image(systemName: "number.square.fill")
+                            .font(.title2)
+                            .foregroundStyle(.white)
+                            .frame(width: 50, height: 50)
+                            .background(PQColor.sky, in: RoundedRectangle(cornerRadius: 15))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("加入老师发布的任务")
+                                .font(.headline)
+                                .foregroundStyle(PQColor.ink)
+                            Text("输入任务码后，调查进度会保留在本机。")
+                                .font(.caption)
+                                .foregroundStyle(PQColor.mutedInk)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .foregroundStyle(PQColor.moss)
+                    }
+                    .paperCard(padding: 14)
+                }
+                .buttonStyle(.plain)
+            } else {
+                ForEach(joinedClassroomAssignments.prefix(2)) { assignment in
+                    StudentClassroomAssignmentCard(
+                        assignment: assignment,
+                        startQuest: {
+                            guard let joinedQuest = SampleContent.quest(id: assignment.questID) else {
+                                return
+                            }
+                            if !appState.hasAccepted(joinedQuest.id) {
+                                appState.accept(joinedQuest.id)
+                            }
+                            requestQuestStart(joinedQuest)
+                        }
+                    )
+                }
+            }
         }
     }
 
@@ -477,6 +553,216 @@ struct HomeView: View {
                 pendingQuestStart = selectedQuest
                 sheetRoute = nil
             }
+
+        case .joinClassroom:
+            ClassroomJoinSheet()
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(32)
+                .presentationBackground(PQColor.fieldPaper)
+        }
+    }
+}
+
+private struct ClassroomJoinSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var classroomStore: ClassroomStore
+    @EnvironmentObject private var profileStore: InvestigatorProfileStore
+    @State private var code = ""
+    @State private var message: String?
+    @FocusState private var codeIsFocused: Bool
+
+    var body: some View {
+        ZStack {
+            PaperBackground()
+            VStack(alignment: .leading, spacing: 20) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        SectionEyebrow(text: "课堂任务")
+                        Text("输入任务码")
+                            .font(.largeTitle.bold())
+                            .foregroundStyle(PQColor.ink)
+                    }
+                    Spacer()
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .frame(width: 44, height: 44)
+                            .background(PQColor.parchment, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("关闭")
+                }
+
+                TextField("六位数字", text: $code)
+                    .keyboardType(.numberPad)
+                    .textContentType(.oneTimeCode)
+                    .multilineTextAlignment(.center)
+                    .font(.system(size: 32, weight: .bold, design: .monospaced))
+                    .tracking(8)
+                    .focused($codeIsFocused)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 68)
+                    .background(PQColor.parchment, in: RoundedRectangle(cornerRadius: 18))
+                    .onChange(of: code) { _, newValue in
+                        code = String(newValue.filter(\.isNumber).prefix(6))
+                        message = nil
+                    }
+
+                if let message {
+                    Label(message, systemImage: "exclamationmark.circle.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(PQColor.terracotta)
+                }
+
+                Button("加入任务") {
+                    join()
+                }
+                .buttonStyle(PrimaryActionButtonStyle())
+                .disabled(code.count != 6)
+                .opacity(code.count == 6 ? 1 : 0.48)
+            }
+            .padding(PQSpacing.md)
+        }
+        .onAppear { codeIsFocused = true }
+    }
+
+    private func join() {
+        guard let student = profileStore.profile else {
+            message = "请先完成学生资料。"
+            return
+        }
+        switch classroomStore.join(code: code, student: student) {
+        case .joined, .alreadyJoined:
+            HapticFeedback.investigationCompleted()
+            dismiss()
+        case .invalidCode:
+            message = "没有找到这个任务，请检查数字。"
+            HapticFeedback.warning()
+        case .closed:
+            message = "这个任务已经结束，请联系老师。"
+            HapticFeedback.warning()
+        }
+    }
+}
+
+private struct StudentClassroomAssignmentCard: View {
+    @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var classroomStore: ClassroomStore
+    @EnvironmentObject private var profileStore: InvestigatorProfileStore
+
+    let assignment: ClassroomAssignment
+    let startQuest: () -> Void
+
+    private var quest: Quest? { SampleContent.quest(id: assignment.questID) }
+
+    private var completedSession: QuestSession? {
+        appState.completedSession(for: assignment.questID)
+    }
+
+    private var latestSubmission: ClassroomSubmission? {
+        guard let studentID = profileStore.profile?.id else { return nil }
+        return classroomStore.latestSubmission(
+            assignmentID: assignment.id,
+            studentProfileID: studentID
+        )
+    }
+
+    private var hasUnsubmittedWork: Bool {
+        guard let completedSession else { return false }
+        return latestSubmission?.session != completedSession
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 13) {
+                Image(systemName: quest?.symbol ?? "leaf.fill")
+                    .font(.title2.bold())
+                    .foregroundStyle(.white)
+                    .frame(width: 50, height: 50)
+                    .background(PQColor.terracotta, in: RoundedRectangle(cornerRadius: 15))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(quest?.title ?? "课堂调查")
+                        .font(.headline)
+                        .foregroundStyle(PQColor.ink)
+                    Text("\(assignment.teacherName) 发布 · 任务码 \(assignment.code)")
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+                Spacer(minLength: 0)
+                Text(assignment.status == .active ? "进行中" : "已结束")
+                    .font(.caption2.bold())
+                    .foregroundStyle(assignment.status == .active ? PQColor.forest : PQColor.mutedInk)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(PQColor.sproutSurface, in: Capsule())
+            }
+
+            if let review = latestSubmission?.review {
+                VStack(alignment: .leading, spacing: 5) {
+                    Label("老师已评价", systemImage: "checkmark.seal.fill")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(PQColor.forest)
+                    Text(review.comment.isEmpty ? "打开作品查看评价结果。" : review.comment)
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(PQColor.sproutSurface, in: RoundedRectangle(cornerRadius: 14))
+            }
+
+            if assignment.status == .active {
+                if hasUnsubmittedWork {
+                    Button {
+                        submitCompletedWork()
+                    } label: {
+                        Label("提交给老师", systemImage: "paperplane.fill")
+                    }
+                    .buttonStyle(PrimaryActionButtonStyle())
+                } else if let latestSubmission {
+                    HStack {
+                        Label("已提交第 \(latestSubmission.version) 版", systemImage: "checkmark.circle.fill")
+                            .font(.subheadline.bold())
+                            .foregroundStyle(PQColor.forest)
+                        Spacer()
+                        Button("再次调查") { startQuest() }
+                            .font(.subheadline.bold())
+                            .foregroundStyle(PQColor.forest)
+                    }
+                    .frame(minHeight: 44)
+                } else {
+                    Button(action: startQuest) {
+                        Label(
+                            appState.activeSession(for: assignment.questID) == nil
+                                ? "开始课堂调查"
+                                : "继续课堂调查",
+                            systemImage: "arrow.right.circle.fill"
+                        )
+                    }
+                    .buttonStyle(PrimaryActionButtonStyle())
+                }
+            } else if latestSubmission == nil {
+                Text("任务已结束，当前没有可提交的作品。")
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+            }
+        }
+        .paperCard()
+    }
+
+    private func submitCompletedWork() {
+        guard
+            let student = profileStore.profile,
+            let completedSession
+        else { return }
+        if classroomStore.submit(
+            assignment: assignment,
+            student: student,
+            session: completedSession
+        ) != nil {
+            HapticFeedback.investigationCompleted()
         }
     }
 }
