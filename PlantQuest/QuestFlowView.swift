@@ -98,6 +98,10 @@ struct QuestFlowView: View {
     @State private var showTraceComparison = false
     @State private var pendingTraceEvidenceID: String?
     @State private var pendingTracePhotoPath: String?
+    @State private var showEvidenceReview = false
+    @State private var pendingReviewEvidenceID: String?
+    @State private var pendingReviewPhotoPath: String?
+    @State private var deferredReviewCollection: PendingEvidenceCollection?
     @State private var unlockedAchievementDuringCompletion = false
     @State private var persistenceTask: Task<Void, Never>?
     @State private var transitionDirection: QuestFlowTransitionDirection = .forward
@@ -217,6 +221,24 @@ struct QuestFlowView: View {
         ) {
             TraceComparisonView(photoPath: pendingTracePhotoPath) {
                 finishTraceComparison()
+            }
+        }
+        .fullScreenCover(
+            isPresented: $showEvidenceReview,
+            onDismiss: beginDeferredEvidenceReview
+        ) {
+            if
+                let pendingReviewEvidenceID,
+                let evidence = quest.evidence.first(
+                    where: { $0.id == pendingReviewEvidenceID }
+                )
+            {
+                EvidenceReviewView(
+                    evidence: evidence,
+                    photoPath: pendingReviewPhotoPath
+                ) {
+                    finishEvidenceReview()
+                }
             }
         }
         .sheet(
@@ -902,7 +924,13 @@ struct QuestFlowView: View {
             investigationMode == .demo,
             demoEvidenceAssetName(for: evidence) != nil
         {
-            return evidence.id == "edge" ? "对齐缺口轮廓" : "记录这条观察"
+            return switch evidence.id {
+            case "edge": "对齐缺口轮廓"
+            case "underside": "核对叶片背面"
+            case "ground": "比较环境线索"
+            case "control": "对照两片叶子"
+            default: "复核这条证据"
+            }
         }
         return "收集这条证据"
     }
@@ -1495,6 +1523,7 @@ struct QuestFlowView: View {
         isCapturing = false
         pendingEvidenceCollection = nil
         deferredTraceCollection = nil
+        deferredReviewCollection = nil
         captureError = nil
         arTrackingIssue = nil
         arClueGuidance = .finding
@@ -1680,8 +1709,12 @@ struct QuestFlowView: View {
                 evidenceID: evidence.id
             )
             isCapturing = false
-            if quest.id == SampleContent.flagshipQuest.id && evidence.id == "edge" {
-                presentTraceComparison(for: evidence, photoPath: path)
+            if quest.id == SampleContent.flagshipQuest.id {
+                if evidence.id == "edge" {
+                    presentTraceComparison(for: evidence, photoPath: path)
+                } else {
+                    presentEvidenceReview(for: evidence, photoPath: path)
+                }
             } else {
                 beginEvidenceCollection(evidence, photoPath: path)
             }
@@ -1732,6 +1765,38 @@ struct QuestFlowView: View {
         beginEvidenceCollection(
             deferredTraceCollection.evidence,
             photoPath: deferredTraceCollection.photoPath
+        )
+    }
+
+    private func presentEvidenceReview(
+        for evidence: Evidence,
+        photoPath: String?
+    ) {
+        pendingReviewEvidenceID = evidence.id
+        pendingReviewPhotoPath = photoPath
+        showEvidenceReview = true
+    }
+
+    private func finishEvidenceReview() {
+        guard
+            let pendingReviewEvidenceID,
+            let evidence = quest.evidence.first(where: { $0.id == pendingReviewEvidenceID })
+        else { return }
+
+        deferredReviewCollection = PendingEvidenceCollection(
+            evidence: evidence,
+            photoPath: pendingReviewPhotoPath
+        )
+        self.pendingReviewEvidenceID = nil
+        pendingReviewPhotoPath = nil
+    }
+
+    private func beginDeferredEvidenceReview() {
+        guard let deferredReviewCollection else { return }
+        self.deferredReviewCollection = nil
+        beginEvidenceCollection(
+            deferredReviewCollection.evidence,
+            photoPath: deferredReviewCollection.photoPath
         )
     }
 

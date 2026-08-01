@@ -482,6 +482,34 @@ struct PlantQuestTests {
         )
     }
 
+    @Test func spatialConclusionWidthAlwaysFitsTheViewport() {
+        #expect(
+            SpatialConclusionLayoutPolicy.contentWidth(viewportWidth: 393)
+                == 361
+        )
+        #expect(
+            SpatialConclusionLayoutPolicy.contentWidth(viewportWidth: 1_024)
+                == SpatialConclusionLayoutPolicy.maximumContentWidth
+        )
+        #expect(
+            SpatialConclusionLayoutPolicy.contentWidth(viewportWidth: 24)
+                == 0
+        )
+    }
+
+    @Test func everyNonEdgeFlagshipEvidenceHasAnInteractiveReview() {
+        let reviewEvidence = quest.evidence.filter { $0.id != "edge" }
+
+        #expect(reviewEvidence.map(\.id) == ["underside", "ground", "control"])
+        for evidence in reviewEvidence {
+            let configuration = EvidenceReviewConfigurationPolicy.configuration(
+                for: evidence
+            )
+            #expect(configuration.choices.count >= 2)
+            #expect(configuration.choices.filter(\.isBestMatch).count == 1)
+        }
+    }
+
     @Test func completionPersistsOnlyOnce() {
         let suiteName = "PlantQuestTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
