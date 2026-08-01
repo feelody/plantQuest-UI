@@ -34,8 +34,6 @@ struct HomeView: View {
     @State private var sheetRoute: HomeSheetRoute?
     @State private var pendingQuestLaunch: QuestLaunch?
     @State private var pendingQuestStart: Quest?
-    @State private var showsClassroomJoin = false
-    @State private var classroomToLeave: Classroom?
 
     private let quest = SampleContent.flagshipQuest
 
@@ -118,23 +116,6 @@ struct HomeView: View {
             .sheet(item: $sheetRoute, onDismiss: handleSheetDismiss) { route in
                 homeSheet(for: route)
             }
-            .fullScreenCover(isPresented: $showsClassroomJoin) {
-                ClassroomJoinView()
-            }
-            .alert(item: $classroomToLeave) { classroom in
-                Alert(
-                    title: Text("退出\(classroom.name)？"),
-                    message: Text("退出后，这个班级的任务会从首页隐藏；重新输入班级码即可再次加入。已提交的作品不会删除。"),
-                    primaryButton: .destructive(Text("退出班级")) {
-                        guard let studentID = profileStore.profile?.id else { return }
-                        classroomStore.leaveClassroom(
-                            classroomID: classroom.id,
-                            studentProfileID: studentID
-                        )
-                    },
-                    secondaryButton: .cancel(Text("取消"))
-                )
-            }
             .toolbarBackground(.hidden, for: .navigationBar)
         }
     }
@@ -151,70 +132,11 @@ struct HomeView: View {
 
     @ViewBuilder
     private var classroomTasks: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if joinedClassrooms.isEmpty {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 14) {
-                        Image(systemName: "number.square.fill")
-                            .font(.title2)
-                            .foregroundStyle(.white)
-                            .frame(width: 50, height: 50)
-                            .background(PQColor.sky, in: RoundedRectangle(cornerRadius: 15))
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("先加入你的班级")
-                                .font(.headline)
-                                .foregroundStyle(PQColor.ink)
-                            Text("输入老师给你的六位班级码。加入后，老师发布的任务会自动出现。")
-                                .font(.caption)
-                                .foregroundStyle(PQColor.mutedInk)
-                        }
-                        Spacer()
-                    }
-
-                    Button {
-                        showsClassroomJoin = true
-                    } label: {
-                        Label("输入班级码", systemImage: "person.3.fill")
-                    }
-                    .buttonStyle(PrimaryActionButtonStyle())
-                    .accessibilityIdentifier("home.classroom.enterCode")
-                }
-                .paperCard(padding: 14)
-            } else {
-                ForEach(joinedClassrooms) { classroom in
-                    HStack(spacing: 12) {
-                        Image(systemName: "person.3.fill")
-                            .foregroundStyle(.white)
-                            .frame(width: 42, height: 42)
-                            .background(PQColor.sky, in: RoundedRectangle(cornerRadius: 13))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(classroom.name)
-                                .font(.headline)
-                                .foregroundStyle(PQColor.ink)
-                            Text("\(classroom.teacherName) · 已加入")
-                                .font(.caption)
-                                .foregroundStyle(PQColor.mutedInk)
-                        }
-                        Spacer()
-                        Menu {
-                            Button(role: .destructive) {
-                                classroomToLeave = classroom
-                            } label: {
-                                Label("退出班级", systemImage: "rectangle.portrait.and.arrow.right")
-                            }
-                        } label: {
-                            Image(systemName: "ellipsis")
-                                .foregroundStyle(PQColor.forest)
-                                .frame(width: 44, height: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .accessibilityLabel("管理\(classroom.name)")
-                    }
-                    .paperCard(padding: 12)
-                }
-
+        if !joinedClassrooms.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
                 PlantQuestSectionHeading(
-                    title: "老师布置的任务",
+                    title: "课堂任务",
+                    subtitle: joinedClassrooms.map(\.name).joined(separator: " · "),
                     trailingText: "\(joinedClassroomAssignments.count) 个"
                 )
                 if joinedClassroomAssignments.isEmpty {
@@ -250,16 +172,6 @@ struct HomeView: View {
                     }
                 }
 
-                Button {
-                    showsClassroomJoin = true
-                } label: {
-                    Label("加入其他班级", systemImage: "person.badge.plus")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.bordered)
-                .tint(PQColor.forest)
-                .accessibilityIdentifier("home.classroom.enterAnotherCode")
             }
         }
     }
@@ -625,131 +537,6 @@ struct HomeView: View {
                 sheetRoute = nil
             }
 
-        }
-    }
-}
-
-private struct ClassroomJoinView: View {
-    @Environment(\.dismiss) private var dismiss
-    @EnvironmentObject private var classroomStore: ClassroomStore
-    @EnvironmentObject private var profileStore: InvestigatorProfileStore
-    @AppStorage("demoModeEnabled") private var demoModeEnabled = true
-    @State private var code = ""
-    @State private var message: String?
-    @FocusState private var isCodeFieldFocused: Bool
-
-    var body: some View {
-        ZStack {
-            PaperBackground()
-            VStack(alignment: .leading, spacing: 20) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        SectionEyebrow(text: "加入班级")
-                        Text("输入班级码")
-                            .font(.largeTitle.bold())
-                            .foregroundStyle(PQColor.ink)
-                    }
-                    Spacer()
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .frame(width: 44, height: 44)
-                            .background(PQColor.parchment, in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("关闭")
-                }
-
-                TextField("六位数字", text: codeBinding)
-                    .keyboardType(.numberPad)
-                    .textContentType(.oneTimeCode)
-                    .focused($isCodeFieldFocused)
-                    .multilineTextAlignment(.center)
-                    .font(.system(size: 32, weight: .bold, design: .monospaced))
-                    .tracking(8)
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 68)
-                    .background(PQColor.parchment, in: RoundedRectangle(cornerRadius: 18))
-                    .accessibilityLabel("班级码")
-                    .accessibilityIdentifier("classroom.join.code")
-                    .onSubmit {
-                        guard code.count == 6 else { return }
-                        join(code: code)
-                    }
-
-                if demoModeEnabled {
-                    Button {
-                        join(code: "381726")
-                    } label: {
-                        Label("直接加入演示班级", systemImage: "play.rectangle.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(PQColor.forest)
-                }
-
-                if let message {
-                    Label(message, systemImage: "exclamationmark.circle.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(PQColor.terracotta)
-                }
-
-                Button("加入班级") {
-                    join(code: code)
-                }
-                .buttonStyle(PrimaryActionButtonStyle())
-                .disabled(code.count != 6)
-                .opacity(code.count == 6 ? 1 : 0.48)
-                .accessibilityIdentifier("classroom.join.confirm")
-            }
-            .padding(PQSpacing.md)
-        }
-        .task {
-            try? await Task.sleep(for: .milliseconds(250))
-            isCodeFieldFocused = true
-        }
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("完成") {
-                    isCodeFieldFocused = false
-                }
-            }
-        }
-    }
-
-    private var codeBinding: Binding<String> {
-        Binding(
-            get: { code },
-            set: { newValue in
-                code = String(newValue.filter(\.isNumber).prefix(6))
-                message = nil
-            }
-        )
-    }
-
-    private func join(code: String) {
-        guard let student = profileStore.profile else {
-            message = "请先完成学生资料。"
-            return
-        }
-        if demoModeEnabled, code == "381726", classroomStore.classroom(code: code) == nil {
-            classroomStore.seedDemoClassroom(
-                teacherName: "林老师",
-                currentStudent: student
-            )
-        }
-        switch classroomStore.joinClassroom(code: code, student: student) {
-        case .joined, .alreadyJoined:
-            isCodeFieldFocused = false
-            HapticFeedback.investigationCompleted()
-            dismiss()
-        case .invalidCode:
-            message = "没有找到这个班级，请检查数字。"
-            isCodeFieldFocused = true
-            HapticFeedback.warning()
         }
     }
 }
