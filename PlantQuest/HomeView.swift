@@ -347,8 +347,7 @@ struct HomeView: View {
             }
             .padding(20)
             .background {
-                Image("PaperTexture")
-                    .resizable(resizingMode: .tile)
+                PaperTextureSurface(baseColor: PQColor.parchment)
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -767,9 +766,7 @@ private struct QuestResumeChoiceSheet: View {
         if reduceTransparency {
             PQColor.fieldPaper
         } else {
-            Image("PaperTexture")
-                .resizable(resizingMode: .tile)
-                .overlay(PQColor.fieldPaper.opacity(0.18))
+            PaperTextureSurface(baseColor: PQColor.fieldPaper)
         }
     }
 
@@ -953,9 +950,7 @@ private struct QuestStartReminderSheet: View {
                 PQColor.fieldPaper
                     .ignoresSafeArea()
             } else {
-                Image("PaperTexture")
-                    .resizable(resizingMode: .tile)
-                    .overlay(PQColor.fieldPaper.opacity(0.18))
+                PaperTextureSurface(baseColor: PQColor.fieldPaper)
                     .ignoresSafeArea()
             }
 
@@ -1116,8 +1111,7 @@ private struct SecondaryCaseFile: View {
         .frame(maxWidth: .infinity, minHeight: 158, alignment: .topLeading)
         .padding(15)
         .background {
-            Image("PaperTexture")
-                .resizable(resizingMode: .tile)
+            PaperTextureSurface(baseColor: PQColor.parchment)
         }
         .overlay(alignment: .leading) {
             Rectangle()

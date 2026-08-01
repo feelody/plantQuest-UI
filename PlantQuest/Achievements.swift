@@ -177,8 +177,7 @@ struct AchievementBadge: View {
         .padding(14)
         .background {
             ZStack {
-                Image("PaperTexture")
-                    .resizable(resizingMode: .tile)
+                PaperTextureSurface(baseColor: PQColor.parchment)
                 (isUnlocked ? achievement.accent : PQColor.mutedInk)
                     .opacity(isUnlocked ? 0.10 : 0.035)
             }

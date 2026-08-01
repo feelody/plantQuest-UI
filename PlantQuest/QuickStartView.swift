@@ -38,7 +38,6 @@ struct QuickStartView: View {
     @EnvironmentObject private var appState: AppState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorScheme) private var colorScheme
 
     let onComplete: () -> Void
 
@@ -64,14 +63,8 @@ struct QuickStartView: View {
                 PQColor.fieldPaper
                     .ignoresSafeArea()
             } else {
-                Image("PaperTexture")
-                    .resizable(resizingMode: .tile)
+                PaperTextureSurface(baseColor: PQColor.fieldPaper)
                     .ignoresSafeArea()
-                    .overlay(
-                        colorScheme == .dark
-                            ? Color.black.opacity(0.68)
-                            : PQColor.fieldPaper.opacity(0.22)
-                    )
             }
 
             VStack(spacing: 0) {
@@ -587,8 +580,7 @@ private struct EvidenceDossierCard: View {
                 .fill(PQColor.paperBoard)
                 .offset(x: 7, y: 8)
 
-            Image("PaperTexture")
-                .resizable(resizingMode: .tile)
+            PaperTextureSurface(baseColor: PQColor.paper)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
 
             VStack(alignment: .leading, spacing: 11) {

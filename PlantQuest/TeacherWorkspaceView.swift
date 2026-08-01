@@ -320,23 +320,50 @@ private struct TeacherProfileView: View {
                         }
                         .paperCard(padding: 0)
 
-                        Text("课堂记录保存在这台设备上。删除教师资料时，会一并删除本机的任务、提交和评价。")
-                            .font(.footnote)
-                            .foregroundStyle(PQColor.mutedInk)
+                        VStack(alignment: .leading, spacing: 14) {
+                            Label("本机教师数据", systemImage: "externaldrive.fill")
+                                .font(.headline)
+                                .foregroundStyle(PQColor.ink)
 
-                        Button(role: .destructive) {
-                            showsDeleteConfirmation = true
-                        } label: {
-                            Label("删除教师资料", systemImage: "trash")
-                                .frame(maxWidth: .infinity)
-                                .frame(minHeight: 52)
+                            Text("删除后会清除这台设备上的教师资料、课堂任务、学生提交和评价；学生身份不会受到影响。")
+                                .font(.footnote)
+                                .foregroundStyle(PQColor.mutedInk)
+                                .fixedSize(horizontal: false, vertical: true)
+
+                            Divider()
+
+                            Button(role: .destructive) {
+                                showsDeleteConfirmation = true
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Image(systemName: "trash")
+                                    Text("删除教师资料与课堂记录")
+                                        .fontWeight(.semibold)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 8)
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption.bold())
+                                }
+                                .frame(maxWidth: .infinity, minHeight: 52)
+                                .padding(.horizontal, 14)
+                                .background(
+                                    Color.red.opacity(0.09),
+                                    in: RoundedRectangle(cornerRadius: 16)
+                                )
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 16)
+                                        .stroke(Color.red.opacity(0.22), lineWidth: 1)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(.red)
                         }
-                        .buttonStyle(.bordered)
-                        .tint(.red)
+                        .paperCard()
                     }
                     .frame(maxWidth: 760)
                     .frame(maxWidth: .infinity)
                     .padding(PQSpacing.md)
+                    .padding(.bottom, PQSpacing.xl)
                 }
             }
             .confirmationDialog(

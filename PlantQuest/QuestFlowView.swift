@@ -810,18 +810,31 @@ struct QuestFlowView: View {
 
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: evidence.symbol)
-                    .font(.headline)
+                    .font(.title3.bold())
                     .foregroundStyle(.white)
-                    .frame(width: 42, height: 42)
-                    .background(PQColor.forestSolid, in: RoundedRectangle(cornerRadius: 13))
+                    .frame(width: 48, height: 48)
+                    .background(
+                        LinearGradient(
+                            colors: [PQColor.mossSolid, PQColor.forestSolid],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 15)
+                    )
+                    .shadow(color: PQColor.forestSolid.opacity(0.22), radius: 8, y: 4)
 
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("观察线索 \(session.evidenceIndex + 1) / \(quest.evidence.count)")
+                        .font(.caption2.bold())
+                        .tracking(0.8)
+                        .foregroundStyle(PQColor.terracotta)
+
                     Text(
                         investigationMode == .augmentedReality && !isARAreaLocked
                             ? "建立现场坐标"
-                            : "线索 \(session.evidenceIndex + 1) · \(evidence.title)"
+                            : evidence.title
                     )
-                    .font(.headline)
+                    .font(.title3.bold())
                     .foregroundStyle(PQColor.ink)
 
                     Text(
@@ -857,21 +870,21 @@ struct QuestFlowView: View {
             .disabled(isEvidenceActionDisabled)
             .opacity(isEvidenceActionDisabled ? 0.48 : 1)
         }
-        .padding(16)
+        .padding(18)
         .background {
             if reduceTransparency {
-                RoundedRectangle(cornerRadius: 24)
+                RoundedRectangle(cornerRadius: 28)
                     .fill(PQColor.fieldPaper)
             } else {
-                RoundedRectangle(cornerRadius: 24)
-                    .fill(.regularMaterial)
+                RoundedRectangle(cornerRadius: 28)
+                    .fill(.thinMaterial)
             }
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 24)
-                .stroke(.white.opacity(0.55), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 28)
+                .stroke(PQColor.forest.opacity(0.20), lineWidth: 1)
         }
-        .shadow(color: .black.opacity(0.16), radius: 18, y: 8)
+        .shadow(color: .black.opacity(0.24), radius: 24, y: 12)
     }
 
     private var isEvidenceActionDisabled: Bool {
@@ -889,7 +902,7 @@ struct QuestFlowView: View {
             investigationMode == .demo,
             demoEvidenceAssetName(for: evidence) != nil
         {
-            return "继续观察"
+            return evidence.id == "edge" ? "对齐缺口轮廓" : "记录这条观察"
         }
         return "收集这条证据"
     }
@@ -1808,9 +1821,7 @@ private struct InvestigationExitSheet: View {
             if reduceTransparency {
                 PQColor.fieldPaper
             } else {
-                Image("PaperTexture")
-                    .resizable(resizingMode: .tile)
-                    .overlay(PQColor.fieldPaper.opacity(0.16))
+                PaperTextureSurface(baseColor: PQColor.fieldPaper)
             }
 
             ScrollView {
@@ -2675,24 +2686,11 @@ private struct InvestigationTopBar: View {
 
     var body: some View {
         ZStack {
-            VStack(spacing: 6) {
-                Text("现场调查")
-                    .font(.caption.bold())
-                    .foregroundStyle(.white)
-                ProgressPips(current: current, total: total)
-            }
-
             HStack {
                 Button(action: onBack) {
                     Image(systemName: "chevron.left")
                         .frame(width: 44, height: 44)
-                        .background {
-                            if reduceTransparency {
-                                Circle().fill(PQColor.ink.opacity(0.78))
-                            } else {
-                                Circle().fill(.ultraThinMaterial)
-                            }
-                        }
+                        .background(.white.opacity(0.10), in: Circle())
                 }
                 .foregroundStyle(.white)
                 .accessibilityLabel("返回现场选择")
@@ -2704,13 +2702,7 @@ private struct InvestigationTopBar: View {
                         Button(action: onReset) {
                             Image(systemName: "arrow.clockwise")
                                 .frame(width: 44, height: 44)
-                                .background {
-                                    if reduceTransparency {
-                                        Circle().fill(PQColor.ink.opacity(0.78))
-                                    } else {
-                                        Circle().fill(.ultraThinMaterial)
-                                    }
-                                }
+                                .background(.white.opacity(0.10), in: Circle())
                         }
                         .foregroundStyle(.white)
                         .accessibilityLabel("重新定位调查区域")
@@ -2719,19 +2711,47 @@ private struct InvestigationTopBar: View {
                     Button(action: onClose) {
                         Image(systemName: "xmark")
                             .frame(width: 44, height: 44)
-                            .background {
-                                if reduceTransparency {
-                                    Circle().fill(PQColor.ink.opacity(0.78))
-                                } else {
-                                    Circle().fill(.ultraThinMaterial)
-                                }
-                            }
+                            .background(.white.opacity(0.10), in: Circle())
                     }
                     .foregroundStyle(.white)
                     .accessibilityLabel("离开调查")
                 }
             }
+
+            VStack(spacing: 5) {
+                HStack(spacing: 5) {
+                    Text("现场调查")
+                        .font(.caption.bold())
+                    Text("\(current + 1)/\(total)")
+                        .font(.caption2.bold().monospacedDigit())
+                        .foregroundStyle(.white.opacity(0.68))
+                }
+                .foregroundStyle(.white)
+
+                HStack(spacing: 6) {
+                    ForEach(0..<total, id: \.self) { index in
+                        Capsule()
+                            .fill(
+                                index <= current
+                                    ? PQColor.sprout
+                                    : Color.white.opacity(0.20)
+                            )
+                            .frame(width: index == current ? 24 : 8, height: 6)
+                    }
+                }
+                .accessibilityHidden(true)
+            }
         }
+        .padding(8)
+        .background {
+            RoundedRectangle(cornerRadius: 24)
+                .fill(reduceTransparency ? Color.black.opacity(0.78) : Color.black.opacity(0.46))
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 24)
+                .stroke(.white.opacity(0.16), lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(0.22), radius: 18, y: 8)
         .padding(.horizontal, PQSpacing.md)
         .padding(.top, 54)
     }
