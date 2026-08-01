@@ -2,6 +2,18 @@ import SwiftUI
 import UIKit
 
 struct AppShellView: View {
+    @EnvironmentObject private var profileStore: InvestigatorProfileStore
+
+    var body: some View {
+        if profileStore.currentRole == .teacher {
+            TeacherAppShellView()
+        } else {
+            StudentAppShellView()
+        }
+    }
+}
+
+private struct StudentAppShellView: View {
     private enum AppTab: Hashable {
         case explore
         case journal

@@ -52,7 +52,7 @@ struct ContentView: View {
                         hasDismissedForcedQuickStart = true
                     }
                 case .signIn:
-                    SignInView()
+                    IdentityGatewayView()
                 case .app:
                     AppShellView()
                 }
