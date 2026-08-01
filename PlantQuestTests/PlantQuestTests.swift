@@ -463,6 +463,25 @@ struct PlantQuestTests {
         )
     }
 
+    @Test func traceOverlayOnlyAcceptsTouchesNearTheVisibleContour() {
+        let rect = CGRect(x: 0, y: 0, width: 220, height: 100)
+
+        #expect(
+            TraceContourHitPolicy.contains(
+                CGPoint(x: 5, y: 22),
+                pattern: .smoothArc,
+                in: rect
+            )
+        )
+        #expect(
+            !TraceContourHitPolicy.contains(
+                CGPoint(x: 110, y: 98),
+                pattern: .smoothArc,
+                in: rect
+            )
+        )
+    }
+
     @Test func completionPersistsOnlyOnce() {
         let suiteName = "PlantQuestTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!

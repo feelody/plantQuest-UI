@@ -600,7 +600,7 @@ struct QuestFlowView: View {
                     Text("\(quest.location)调查点")
                         .font(.system(.largeTitle, design: .serif, weight: .bold))
                         .foregroundStyle(PQColor.ink)
-                    Text("选择调查点，或直接使用预置现场开始。")
+                    Text("选择调查点，或用示例证据直接开始。")
                         .font(.subheadline)
                         .foregroundStyle(PQColor.mutedInk)
                 }
@@ -609,10 +609,10 @@ struct QuestFlowView: View {
                     .frame(height: 390)
 
                 VStack(alignment: .leading, spacing: PQSpacing.sm) {
-                    Label("演示模式已就绪", systemImage: "checkmark.shield.fill")
+                    Label("示例调查已就绪", systemImage: "checkmark.shield.fill")
                         .font(.headline)
                         .foregroundStyle(PQColor.forest)
-                    Text("地图与定位都不是硬依赖；断网或拒绝定位时，仍可在\(quest.location)预置现场完成调查。")
+                    Text("比赛演示中可跳过拍摄；观察、比较和推理步骤与真实调查一致。")
                         .font(.subheadline)
                         .foregroundStyle(PQColor.mutedInk)
                 }
@@ -639,7 +639,7 @@ struct QuestFlowView: View {
                         Button {
                             beginInvestigation(.demo)
                         } label: {
-                            Text("使用预置现场")
+                            Label("使用示例证据（免拍摄）", systemImage: "photo.on.rectangle.angled")
                                 .font(.headline)
                                 .frame(maxWidth: .infinity)
                                 .frame(minHeight: 50)
@@ -708,7 +708,7 @@ struct QuestFlowView: View {
                 )
                 .ignoresSafeArea()
             } else {
-                InvestigationCameraBackdrop(
+                InvestigationPresetBackdrop(
                     assetName: demoModeEnabled && investigationMode == .demo
                         ? demoEvidenceAssetName(for: evidence)
                         : nil
@@ -741,7 +741,9 @@ struct QuestFlowView: View {
 
                 Spacer()
 
-                if investigationMode != .augmentedReality || isARAreaLocked {
+                if investigationMode == .camera
+                    || (investigationMode == .augmentedReality && isARAreaLocked)
+                {
                     ObservationReticle(symbol: evidence.symbol)
                         .background {
                             GeometryReader { proxy in
@@ -755,7 +757,7 @@ struct QuestFlowView: View {
                                 )
                             }
                         }
-                } else {
+                } else if investigationMode == .augmentedReality {
                     VStack(spacing: PQSpacing.sm) {
                         Image(systemName: "viewfinder")
                             .font(.system(size: 54, weight: .light))
@@ -770,7 +772,7 @@ struct QuestFlowView: View {
 
                 investigationControlPanel(for: evidence)
                     .padding(.horizontal, PQSpacing.md)
-                    .padding(.bottom, 12)
+                    .padding(.bottom, 32)
             }
         }
         .coordinateSpace(name: InvestigationViewportCoordinateSpace.name)
@@ -833,15 +835,6 @@ struct QuestFlowView: View {
                 }
 
                 Spacer(minLength: 0)
-
-                if investigationMode == .demo {
-                    Text("预置")
-                        .font(.caption2.bold())
-                        .foregroundStyle(PQColor.forest)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 6)
-                        .background(PQColor.sproutSurface, in: Capsule())
-                }
             }
 
             if investigationMode == .augmentedReality, isARAreaLocked {
@@ -853,7 +846,11 @@ struct QuestFlowView: View {
             } label: {
                 Label(
                     evidenceActionTitle(for: evidence),
-                    systemImage: isCapturing ? "hourglass" : "camera.fill"
+                    systemImage: isCapturing
+                        ? "hourglass"
+                        : investigationMode == .demo
+                            ? "arrow.right.circle.fill"
+                            : "camera.fill"
                 )
             }
             .buttonStyle(PrimaryActionButtonStyle())
@@ -892,7 +889,7 @@ struct QuestFlowView: View {
             investigationMode == .demo,
             demoEvidenceAssetName(for: evidence) != nil
         {
-            return "查看并记录这张示例照片"
+            return "继续观察"
         }
         return "收集这条证据"
     }
@@ -2561,17 +2558,12 @@ private struct MapSketch: View {
     }
 }
 
-private struct InvestigationCameraBackdrop: View {
+private struct InvestigationPresetBackdrop: View {
     let assetName: String?
 
     var body: some View {
-        ZStack {
-            if let assetName {
-                Image(assetName)
-                    .resizable()
-                    .scaledToFill()
-                    .overlay(Color.black.opacity(0.12))
-            } else {
+        GeometryReader { proxy in
+            ZStack {
                 LinearGradient(
                     colors: [
                         Color(red: 0.07, green: 0.14, blue: 0.08),
@@ -2582,22 +2574,54 @@ private struct InvestigationCameraBackdrop: View {
                     endPoint: .bottomTrailing
                 )
 
-                ForEach(0..<8, id: \.self) { index in
-                    Image(systemName: "leaf.fill")
-                        .font(.system(size: 74 + CGFloat(index % 3) * 28))
-                        .foregroundStyle(.white.opacity(0.08 + Double(index % 2) * 0.05))
-                        .rotationEffect(.degrees(Double(index * 37)))
-                        .offset(
-                            x: CGFloat((index % 3) - 1) * 115,
-                            y: CGFloat(index - 4) * 72
+                if let assetName {
+                    Image(assetName)
+                        .resizable()
+                        .scaledToFill()
+                        .blur(radius: 24)
+                        .scaleEffect(1.12)
+                        .overlay(Color.black.opacity(0.42))
+
+                    let imageWidth = max(proxy.size.width - 24, 1)
+                    let availableHeight = max(proxy.size.height - 340, 180)
+                    let imageHeight = min(imageWidth * 0.75, availableHeight)
+
+                    Image(assetName)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: imageWidth, height: imageHeight)
+                        .clipShape(RoundedRectangle(cornerRadius: 24))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 24)
+                                .stroke(.white.opacity(0.72), lineWidth: 1)
+                        }
+                        .shadow(color: .black.opacity(0.28), radius: 18, y: 9)
+                        .position(
+                            x: proxy.size.width / 2,
+                            y: 116 + imageHeight / 2
                         )
+                } else {
+                    ForEach(0..<8, id: \.self) { index in
+                        Image(systemName: "leaf.fill")
+                            .font(.system(size: 74 + CGFloat(index % 3) * 28))
+                            .foregroundStyle(
+                                .white.opacity(0.08 + Double(index % 2) * 0.05)
+                            )
+                            .rotationEffect(.degrees(Double(index * 37)))
+                            .offset(
+                                x: CGFloat((index % 3) - 1) * 115,
+                                y: CGFloat(index - 4) * 72
+                            )
+                    }
+
+                    Color.black.opacity(0.08)
                 }
 
-                Color.black.opacity(0.08)
             }
         }
         .clipped()
-        .accessibilityHidden(true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("已载入的示例证据照片")
     }
 }
 

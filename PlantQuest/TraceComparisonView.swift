@@ -65,6 +65,30 @@ enum TraceOverlayTransformPolicy {
     }
 }
 
+enum TraceContourHitPolicy {
+    static let interactionLineWidth: CGFloat = 28
+
+    static func path(for pattern: TracePattern, in rect: CGRect) -> Path {
+        TraceContourShape(pattern: pattern)
+            .path(in: rect)
+            .strokedPath(
+                StrokeStyle(
+                    lineWidth: interactionLineWidth,
+                    lineCap: .round,
+                    lineJoin: .round
+                )
+            )
+    }
+
+    static func contains(
+        _ point: CGPoint,
+        pattern: TracePattern,
+        in rect: CGRect
+    ) -> Bool {
+        path(for: pattern, in: rect).contains(point)
+    }
+}
+
 struct TraceComparisonView: View {
     let photoPath: String?
     let onMatch: () -> Void
@@ -201,7 +225,9 @@ struct TraceComparisonView: View {
                     .scaleEffect(displayedScale)
                     .rotationEffect(displayedRotation)
                     .offset(displayedOffset)
-                    .contentShape(Rectangle())
+                    .contentShape(
+                        TraceContourHitShape(pattern: selectedPattern)
+                    )
                     .gesture(overlayDragGesture(in: canvasSize))
                     .simultaneousGesture(overlayMagnificationGesture)
                     .simultaneousGesture(overlayRotationGesture)
@@ -567,5 +593,15 @@ private struct TraceContourShape: Shape {
             x: rect.minX + rect.width * x,
             y: rect.minY + rect.height * y
         )
+    }
+}
+
+/// Keeps the tracing gesture forgiving enough for a finger while preventing
+/// taps and drags in the empty middle of the overlay's bounding rectangle.
+private struct TraceContourHitShape: Shape {
+    let pattern: TracePattern
+
+    func path(in rect: CGRect) -> Path {
+        TraceContourHitPolicy.path(for: pattern, in: rect)
     }
 }
