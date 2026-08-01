@@ -200,6 +200,104 @@ struct PlantQuestTests {
         #expect(AppState(defaults: defaults).hasAccepted(quest.id))
     }
 
+    @Test func studentAndTeacherProfilesCanSwitchWithoutReplacingEachOther() {
+        let suiteName = "PlantQuestRoles.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = InvestigatorProfileStore(defaults: defaults)
+        #expect(store.createProfile(nickname: "青禾", school: "一中", avatar: .leaf))
+        #expect(store.currentRole == .student)
+        #expect(
+            store.createTeacherProfile(
+                displayName: "林老师",
+                school: "一中",
+                subject: "科学"
+            )
+        )
+        #expect(store.currentRole == .teacher)
+        #expect(store.profile?.nickname == "青禾")
+        #expect(store.switchRole(to: .student))
+        #expect(store.teacherProfile?.displayName == "林老师")
+
+        let restored = InvestigatorProfileStore(defaults: defaults)
+        #expect(restored.currentRole == .student)
+        #expect(restored.profile?.nickname == "青禾")
+        #expect(restored.teacherProfile?.displayName == "林老师")
+    }
+
+    @Test func classroomJoinSubmitAndReviewPersistWithoutOverwritingVersions() {
+        let suiteName = "PlantQuestClassroom.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let classroom = ClassroomStore(defaults: defaults)
+        let student = InvestigatorProfile(nickname: "小叶")
+        let assignment = classroom.publish(
+            questID: quest.id,
+            teacherName: "林老师",
+            code: "123456"
+        )
+        #expect(classroom.join(code: "123456", student: student) == .joined(assignment))
+        #expect(classroom.join(code: "123456", student: student) == .alreadyJoined(assignment))
+
+        var incomplete = QuestSession(questID: quest.id)
+        incomplete.begin()
+        #expect(classroom.submit(assignment: assignment, student: student, session: incomplete) == nil)
+
+        var completed = QuestSession(questID: quest.id)
+        completed.stage = .completed
+        completed.completedAt = .now
+        let first = classroom.submit(
+            assignment: assignment,
+            student: student,
+            session: completed
+        )
+        #expect(first?.version == 1)
+
+        completed.awardedExperience = 80
+        let second = classroom.submit(
+            assignment: assignment,
+            student: student,
+            session: completed
+        )
+        #expect(second?.version == 2)
+        #expect(classroom.submissions(for: assignment.id).count == 2)
+
+        classroom.review(
+            submissionID: second!.id,
+            observation: .excellent,
+            evidence: .strong,
+            reasoning: .developing,
+            comment: "证据完整，再补充排除过程。"
+        )
+
+        let restored = ClassroomStore(defaults: defaults)
+        #expect(restored.submissions(for: assignment.id).count == 2)
+        #expect(
+            restored.latestSubmission(
+                assignmentID: assignment.id,
+                studentProfileID: student.id
+            )?.review?.comment == "证据完整，再补充排除过程。"
+        )
+    }
+
+    @Test func demoClassroomSeedIsExplicitAndIdempotent() {
+        let suiteName = "PlantQuestDemoClassroom.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let classroom = ClassroomStore(defaults: defaults)
+        let first = classroom.seedDemoClassroom(teacherName: "林老师")
+        let second = classroom.seedDemoClassroom(teacherName: "林老师")
+
+        #expect(first.id == second.id)
+        #expect(classroom.assignments.count == 1)
+        #expect(classroom.participantCount(for: first.id) == 3)
+        #expect(classroom.submissions(for: first.id).count == 3)
+        #expect(classroom.submissions(for: first.id).filter { $0.review != nil }.count == 2)
+    }
+
     @Test func legacyProgressSnapshotWithoutPreservedSessionsStillDecodes() throws {
         let data = Data(
             """
