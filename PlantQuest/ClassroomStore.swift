@@ -300,7 +300,8 @@ final class ClassroomStore: ObservableObject {
         code: String,
         student: InvestigatorProfile
     ) -> ClassroomJoinResult {
-        guard let classroom = classroom(code: code) else {
+        let normalized = Self.normalizedCode(code)
+        guard normalized.count == 6, let classroom = classroom(code: normalized) else {
             return .invalidCode
         }
         if memberships.contains(where: {
@@ -319,6 +320,19 @@ final class ClassroomStore: ObservableObject {
         return .joined(classroom)
     }
 
+    func leaveClassroom(
+        classroomID: UUID,
+        studentProfileID: UUID
+    ) {
+        let previousCount = memberships.count
+        memberships.removeAll {
+            $0.classroomID == classroomID
+                && $0.studentProfileID == studentProfileID
+        }
+        guard memberships.count != previousCount else { return }
+        persist()
+    }
+
     @discardableResult
     func publish(
         questID: String,
@@ -328,6 +342,12 @@ final class ClassroomStore: ObservableObject {
         let targetClassroom = classroomID.flatMap { requestedID in
             classrooms.first { $0.id == requestedID }
         } ?? ensurePrimaryClassroom(for: teacherName)
+        if let existing = activeAssignment(
+            questID: questID,
+            classroomID: targetClassroom.id
+        ) {
+            return existing
+        }
         let assignment = ClassroomAssignment(
             classroomID: targetClassroom.id,
             questID: questID,
@@ -337,6 +357,17 @@ final class ClassroomStore: ObservableObject {
         assignments.append(assignment)
         persist()
         return assignment
+    }
+
+    func activeAssignment(
+        questID: String,
+        classroomID: UUID
+    ) -> ClassroomAssignment? {
+        assignments.first {
+            $0.questID == questID
+                && $0.classroomID == classroomID
+                && $0.status == .active
+        }
     }
 
     func setStatus(

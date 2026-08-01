@@ -696,7 +696,9 @@ private struct PlantObservationGallery: View {
 
     private var relatedEvidence: [Evidence] {
         plant.relatedQuestIDs
-            .compactMap(SampleContent.quest)
+            .compactMap { questID in
+                SampleContent.quest(id: questID)
+            }
             .flatMap(\.evidence)
     }
 
@@ -788,7 +790,9 @@ private struct RelatedQuestSection: View {
     let questIDs: [String]
 
     private var quests: [Quest] {
-        questIDs.compactMap(SampleContent.quest)
+        questIDs.compactMap { questID in
+            SampleContent.quest(id: questID)
+        }
     }
 
     var body: some View {

@@ -39,10 +39,27 @@ private struct TeacherClassroomView: View {
     @AppStorage("demoModeEnabled") private var demoModeEnabled = true
     let openTasks: () -> Void
 
+    private var classroomAssignments: [ClassroomAssignment] {
+        guard let classroomID = primaryClassroom?.id else { return [] }
+        return classroomStore.assignments.filter { $0.classroomID == classroomID }
+    }
+
     private var activeAssignments: [ClassroomAssignment] {
-        classroomStore.assignments
+        classroomAssignments
             .filter { $0.status == .active }
             .sorted { $0.createdAt > $1.createdAt }
+    }
+
+    private var closedAssignments: [ClassroomAssignment] {
+        classroomAssignments
+            .filter { $0.status == .closed }
+            .sorted { $0.createdAt > $1.createdAt }
+    }
+
+    private var submissionCount: Int {
+        classroomAssignments.reduce(0) {
+            $0 + classroomStore.submissions(for: $1.id).count
+        }
     }
 
     private var teacherName: String {
@@ -77,7 +94,7 @@ private struct TeacherClassroomView: View {
                                 value: "\(primaryClassroom.map { classroomStore.participantCount(forClassroom: $0.id) } ?? 0)",
                                 label: "已加入"
                             )
-                            TeacherMetric(value: "\(classroomStore.submissions.count)", label: "已提交")
+                            TeacherMetric(value: "\(submissionCount)", label: "已提交")
                         }
 
                         PlantQuestSectionHeading(
@@ -113,9 +130,9 @@ private struct TeacherClassroomView: View {
                             }
                         }
 
-                        if !classroomStore.assignments.filter({ $0.status == .closed }).isEmpty {
+                        if !closedAssignments.isEmpty {
                             PlantQuestSectionHeading(title: "已结束", trailingText: "可重新开放")
-                            ForEach(classroomStore.assignments.filter { $0.status == .closed }) { assignment in
+                            ForEach(closedAssignments) { assignment in
                                 TeacherAssignmentCard(assignment: assignment)
                             }
                         }
@@ -138,6 +155,14 @@ private struct TeacherTasksView: View {
     @EnvironmentObject private var profileStore: InvestigatorProfileStore
     @State private var publishedAssignment: ClassroomAssignment?
 
+    private var teacherName: String {
+        profileStore.teacherProfile?.displayName ?? "科学老师"
+    }
+
+    private var primaryClassroom: Classroom? {
+        classroomStore.primaryClassroom(for: teacherName)
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -146,18 +171,27 @@ private struct TeacherTasksView: View {
                     VStack(alignment: .leading, spacing: PQSpacing.lg) {
                         PlantQuestPageIntro(
                             title: "任务库",
-                            subtitle: "选择适合课堂节奏的校园自然调查。",
+                            subtitle: "选择任务并发布到\(primaryClassroom?.name ?? "当前班级")。",
                             symbol: "square.and.pencil",
                             accent: PQColor.terracotta,
                             kicker: "发布给学生"
                         )
 
                         ForEach(SampleContent.allQuests) { quest in
-                            TeacherQuestCard(quest: quest) {
-                                let teacherName = profileStore.teacherProfile?.displayName ?? "科学老师"
+                            let existingAssignment = primaryClassroom.flatMap { classroom in
+                                classroomStore.activeAssignment(
+                                    questID: quest.id,
+                                    classroomID: classroom.id
+                                )
+                            }
+                            TeacherQuestCard(
+                                quest: quest,
+                                isPublished: existingAssignment != nil
+                            ) {
                                 publishedAssignment = classroomStore.publish(
                                     questID: quest.id,
-                                    teacherName: teacherName
+                                    teacherName: teacherName,
+                                    classroomID: primaryClassroom?.id
                                 )
                                 HapticFeedback.investigationCompleted()
                             }
@@ -173,6 +207,9 @@ private struct TeacherTasksView: View {
                 PublishedAssignmentSheet(assignment: assignment)
                     .presentationDetents([.medium])
                     .presentationDragIndicator(.visible)
+            }
+            .onAppear {
+                _ = classroomStore.ensurePrimaryClassroom(for: teacherName)
             }
         }
     }
@@ -512,6 +549,7 @@ private struct TeacherAssignmentCard: View {
 
 private struct TeacherQuestCard: View {
     let quest: Quest
+    let isPublished: Bool
     let publish: () -> Void
 
     var body: some View {
@@ -543,9 +581,14 @@ private struct TeacherQuestCard: View {
             .font(.caption.weight(.semibold))
             .foregroundStyle(PQColor.moss)
             Button(action: publish) {
-                Label("发布任务", systemImage: "paperplane.fill")
+                Label(
+                    isPublished ? "已发布到当前班级" : "发布任务",
+                    systemImage: isPublished ? "checkmark.circle.fill" : "paperplane.fill"
+                )
             }
             .buttonStyle(PrimaryActionButtonStyle())
+            .disabled(isPublished)
+            .opacity(isPublished ? 0.62 : 1)
         }
         .paperCard()
     }

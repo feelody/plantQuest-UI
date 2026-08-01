@@ -244,6 +244,7 @@ struct PlantQuestTests {
             classroomID: scienceClass.id
         )
         #expect(classroom.assignments(for: student.id).isEmpty)
+        #expect(classroom.joinClassroom(code: "12345", student: student) == .invalidCode)
         #expect(
             classroom.joinClassroom(code: "123456", student: student)
                 == .joined(scienceClass)
@@ -253,6 +254,14 @@ struct PlantQuestTests {
                 == .alreadyJoined(scienceClass)
         )
         #expect(classroom.assignments(for: student.id) == [assignment])
+
+        let duplicatePublish = classroom.publish(
+            questID: quest.id,
+            teacherName: "林老师",
+            classroomID: scienceClass.id
+        )
+        #expect(duplicatePublish.id == assignment.id)
+        #expect(classroom.assignments.count == 1)
 
         let newlyPublished = classroom.publish(
             questID: SampleContent.allQuests[1].id,
@@ -300,6 +309,18 @@ struct PlantQuestTests {
                 studentProfileID: student.id
             )?.review?.comment == "证据完整，再补充排除过程。"
         )
+
+        restored.leaveClassroom(
+            classroomID: scienceClass.id,
+            studentProfileID: student.id
+        )
+        #expect(restored.assignments(for: student.id).isEmpty)
+        #expect(restored.submissions(for: assignment.id).count == 2)
+        #expect(
+            restored.joinClassroom(code: "123456", student: student)
+                == .joined(scienceClass)
+        )
+        #expect(restored.assignments(for: student.id).count == 2)
     }
 
     @Test func demoClassroomSeedIsExplicitAndIdempotent() {

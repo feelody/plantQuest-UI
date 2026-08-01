@@ -35,6 +35,7 @@ struct HomeView: View {
     @State private var pendingQuestLaunch: QuestLaunch?
     @State private var pendingQuestStart: Quest?
     @State private var showsClassroomJoin = false
+    @State private var classroomToLeave: Classroom?
 
     private let quest = SampleContent.flagshipQuest
 
@@ -120,6 +121,20 @@ struct HomeView: View {
             .fullScreenCover(isPresented: $showsClassroomJoin) {
                 ClassroomJoinView()
             }
+            .alert(item: $classroomToLeave) { classroom in
+                Alert(
+                    title: Text("退出\(classroom.name)？"),
+                    message: Text("退出后，这个班级的任务会从首页隐藏；重新输入班级码即可再次加入。已提交的作品不会删除。"),
+                    primaryButton: .destructive(Text("退出班级")) {
+                        guard let studentID = profileStore.profile?.id else { return }
+                        classroomStore.leaveClassroom(
+                            classroomID: classroom.id,
+                            studentProfileID: studentID
+                        )
+                    },
+                    secondaryButton: .cancel(Text("取消"))
+                )
+            }
             .toolbarBackground(.hidden, for: .navigationBar)
         }
     }
@@ -181,8 +196,19 @@ struct HomeView: View {
                                 .foregroundStyle(PQColor.mutedInk)
                         }
                         Spacer()
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(PQColor.forest)
+                        Menu {
+                            Button(role: .destructive) {
+                                classroomToLeave = classroom
+                            } label: {
+                                Label("退出班级", systemImage: "rectangle.portrait.and.arrow.right")
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis")
+                                .foregroundStyle(PQColor.forest)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel("管理\(classroom.name)")
                     }
                     .paperCard(padding: 12)
                 }
@@ -208,7 +234,7 @@ struct HomeView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .paperCard(padding: 14)
                 } else {
-                    ForEach(joinedClassroomAssignments.prefix(3)) { assignment in
+                    ForEach(joinedClassroomAssignments) { assignment in
                         StudentClassroomAssignmentCard(
                             assignment: assignment,
                             startQuest: {
@@ -610,6 +636,7 @@ private struct ClassroomJoinView: View {
     @AppStorage("demoModeEnabled") private var demoModeEnabled = true
     @State private var code = ""
     @State private var message: String?
+    @FocusState private var isCodeFieldFocused: Bool
 
     var body: some View {
         ZStack {
@@ -637,12 +664,19 @@ private struct ClassroomJoinView: View {
                 TextField("六位数字", text: codeBinding)
                     .keyboardType(.numberPad)
                     .textContentType(.oneTimeCode)
+                    .focused($isCodeFieldFocused)
                     .multilineTextAlignment(.center)
                     .font(.system(size: 32, weight: .bold, design: .monospaced))
                     .tracking(8)
                     .padding(.horizontal, 16)
                     .frame(minHeight: 68)
                     .background(PQColor.parchment, in: RoundedRectangle(cornerRadius: 18))
+                    .accessibilityLabel("班级码")
+                    .accessibilityIdentifier("classroom.join.code")
+                    .onSubmit {
+                        guard code.count == 6 else { return }
+                        join(code: code)
+                    }
 
                 if demoModeEnabled {
                     Button {
@@ -672,6 +706,18 @@ private struct ClassroomJoinView: View {
             }
             .padding(PQSpacing.md)
         }
+        .task {
+            try? await Task.sleep(for: .milliseconds(250))
+            isCodeFieldFocused = true
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("完成") {
+                    isCodeFieldFocused = false
+                }
+            }
+        }
     }
 
     private var codeBinding: Binding<String> {
@@ -697,10 +743,12 @@ private struct ClassroomJoinView: View {
         }
         switch classroomStore.joinClassroom(code: code, student: student) {
         case .joined, .alreadyJoined:
+            isCodeFieldFocused = false
             HapticFeedback.investigationCompleted()
             dismiss()
         case .invalidCode:
             message = "没有找到这个班级，请检查数字。"
+            isCodeFieldFocused = true
             HapticFeedback.warning()
         }
     }
