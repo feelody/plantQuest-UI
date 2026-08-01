@@ -211,7 +211,7 @@ struct QuestFlowView: View {
         } message: {
             Text(captureError ?? "请重新拍摄，或先记录文字观察。")
         }
-        .sheet(
+        .fullScreenCover(
             isPresented: $showTraceComparison,
             onDismiss: beginDeferredTraceCollection
         ) {

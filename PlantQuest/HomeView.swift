@@ -131,28 +131,8 @@ struct HomeView: View {
     @ViewBuilder
     private var classroomTasks: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("课堂任务")
-                        .font(.title3.bold())
-                        .foregroundStyle(PQColor.ink)
-                    Text("输入老师给你的六位任务码")
-                        .font(.caption)
-                        .foregroundStyle(PQColor.mutedInk)
-                }
-                Spacer()
-                Button("加入") {
-                    sheetRoute = .joinClassroom
-                }
-                .font(.subheadline.bold())
-                .foregroundStyle(PQColor.forest)
-                .frame(minWidth: 44, minHeight: 44)
-            }
-
             if joinedClassroomAssignments.isEmpty {
-                Button {
-                    sheetRoute = .joinClassroom
-                } label: {
+                VStack(alignment: .leading, spacing: 14) {
                     HStack(spacing: 14) {
                         Image(systemName: "number.square.fill")
                             .font(.title2)
@@ -160,21 +140,30 @@ struct HomeView: View {
                             .frame(width: 50, height: 50)
                             .background(PQColor.sky, in: RoundedRectangle(cornerRadius: 15))
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("加入老师发布的任务")
+                            Text("老师布置了任务？")
                                 .font(.headline)
                                 .foregroundStyle(PQColor.ink)
-                            Text("输入任务码后，调查进度会保留在本机。")
+                            Text("输入老师给你的六位任务码即可开始。")
                                 .font(.caption)
                                 .foregroundStyle(PQColor.mutedInk)
                         }
                         Spacer()
-                        Image(systemName: "chevron.right")
-                            .foregroundStyle(PQColor.moss)
                     }
-                    .paperCard(padding: 14)
+
+                    Button {
+                        sheetRoute = .joinClassroom
+                    } label: {
+                        Label("输入任务码", systemImage: "number")
+                    }
+                    .buttonStyle(PrimaryActionButtonStyle())
+                    .accessibilityIdentifier("home.classroom.enterCode")
                 }
-                .buttonStyle(.plain)
+                .paperCard(padding: 14)
             } else {
+                PlantQuestSectionHeading(
+                    title: "老师布置的任务",
+                    trailingText: "\(joinedClassroomAssignments.count) 个"
+                )
                 ForEach(joinedClassroomAssignments.prefix(2)) { assignment in
                     StudentClassroomAssignmentCard(
                         assignment: assignment,
@@ -189,6 +178,17 @@ struct HomeView: View {
                         }
                     )
                 }
+
+                Button {
+                    sheetRoute = .joinClassroom
+                } label: {
+                    Label("输入其他任务码", systemImage: "plus.circle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .tint(PQColor.forest)
+                .accessibilityIdentifier("home.classroom.enterAnotherCode")
             }
         }
     }
@@ -613,9 +613,9 @@ private struct ClassroomJoinSheet: View {
 
                 if demoModeEnabled {
                     Button {
-                        code = "381726"
+                        join(code: "381726")
                     } label: {
-                        Label("填入演示任务码", systemImage: "play.rectangle.fill")
+                        Label("直接进入演示任务", systemImage: "play.rectangle.fill")
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
@@ -630,18 +630,19 @@ private struct ClassroomJoinSheet: View {
                 }
 
                 Button("加入任务") {
-                    join()
+                    join(code: code)
                 }
                 .buttonStyle(PrimaryActionButtonStyle())
                 .disabled(code.count != 6)
                 .opacity(code.count == 6 ? 1 : 0.48)
+                .accessibilityIdentifier("classroom.join.confirm")
             }
             .padding(PQSpacing.md)
         }
         .onAppear { codeIsFocused = true }
     }
 
-    private func join() {
+    private func join(code: String) {
         guard let student = profileStore.profile else {
             message = "请先完成学生资料。"
             return
