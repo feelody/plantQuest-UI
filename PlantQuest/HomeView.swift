@@ -556,7 +556,7 @@ struct HomeView: View {
 
         case .joinClassroom:
             ClassroomJoinSheet()
-                .presentationDetents([.medium])
+                .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(32)
                 .presentationBackground(PQColor.fieldPaper)
@@ -568,6 +568,7 @@ private struct ClassroomJoinSheet: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var classroomStore: ClassroomStore
     @EnvironmentObject private var profileStore: InvestigatorProfileStore
+    @AppStorage("demoModeEnabled") private var demoModeEnabled = true
     @State private var code = ""
     @State private var message: String?
     @FocusState private var codeIsFocused: Bool
@@ -610,6 +611,18 @@ private struct ClassroomJoinSheet: View {
                         message = nil
                     }
 
+                if demoModeEnabled {
+                    Button {
+                        code = "381726"
+                    } label: {
+                        Label("填入演示任务码", systemImage: "play.rectangle.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(PQColor.forest)
+                }
+
                 if let message {
                     Label(message, systemImage: "exclamationmark.circle.fill")
                         .font(.subheadline)
@@ -632,6 +645,12 @@ private struct ClassroomJoinSheet: View {
         guard let student = profileStore.profile else {
             message = "请先完成学生资料。"
             return
+        }
+        if demoModeEnabled, code == "381726", classroomStore.assignment(code: code) == nil {
+            classroomStore.seedDemoClassroom(
+                teacherName: "林老师",
+                currentStudent: student
+            )
         }
         switch classroomStore.join(code: code, student: student) {
         case .joined, .alreadyJoined:
