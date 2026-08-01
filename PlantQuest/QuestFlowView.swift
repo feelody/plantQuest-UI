@@ -768,134 +768,9 @@ struct QuestFlowView: View {
 
                 Spacer()
 
-                ScrollView {
-                    VStack(spacing: PQSpacing.md) {
-                        if investigationMode == .augmentedReality, let arTrackingIssue {
-                            ARRecoveryPanel(
-                                issue: arTrackingIssue,
-                                onRecover: {
-                                    self.arTrackingIssue = nil
-                                    arRecoveryToken += 1
-                                },
-                                onRelocate: {
-                                    self.arTrackingIssue = nil
-                                    arResetToken += 1
-                                },
-                                onUseDemo: {
-                                    self.arTrackingIssue = nil
-                                    beginInvestigation(.demo)
-                                    isARAreaLocked = false
-                                }
-                            )
-                            .transition(.opacity.combined(with: .move(edge: .bottom)))
-                        }
-
-                        VStack(spacing: 6) {
-                            Text(
-                                investigationMode == .augmentedReality && !isARAreaLocked
-                                    ? "建立现场坐标"
-                                    : "线索 \(session.evidenceIndex + 1) · \(evidence.title)"
-                            )
-                                .font(.headline)
-                                .foregroundStyle(PQColor.ink)
-                            Text(
-                                investigationMode == .augmentedReality && !isARAreaLocked
-                                    ? arGuidance
-                                    : evidence.instruction
-                            )
-                                .font(.subheadline)
-                                .multilineTextAlignment(.center)
-                                .foregroundStyle(PQColor.mutedInk)
-                        }
-
-                        if investigationMode == .augmentedReality, isARAreaLocked {
-                            ARClueGuidancePill(state: arClueGuidance)
-                        }
-
-                        Button {
-                            if investigationMode == .demo {
-                                if
-                                    demoModeEnabled,
-                                    let assetName = demoEvidenceAssetName(for: evidence),
-                                    let image = UIImage(named: assetName)
-                                {
-                                    persistCapturedImage(image, for: evidence)
-                                } else if evidence.id == "edge" {
-                                    presentTraceComparison(for: evidence, photoPath: nil)
-                                } else {
-                                    beginEvidenceCollection(evidence, photoPath: nil)
-                                }
-                            } else {
-                                isCapturing = true
-                                captureRequestToken += 1
-                            }
-                        } label: {
-                            Label(
-                                isCapturing
-                                    ? (
-                                        pendingEvidenceCollection == nil
-                                            ? "正在保存…"
-                                            : "正在收入证据袋…"
-                                    )
-                                    : demoModeEnabled
-                                        && investigationMode == .demo
-                                        && demoEvidenceAssetName(for: evidence) != nil
-                                            ? "使用示例照片"
-                                            : "收集这条证据",
-                                systemImage: isCapturing ? "hourglass" : "camera.fill"
-                            )
-                        }
-                        .buttonStyle(PrimaryActionButtonStyle())
-                        .disabled(
-                            isCapturing
-                                || arTrackingIssue != nil
-                                || (investigationMode == .augmentedReality && !isARAreaLocked)
-                        )
-                        .opacity(
-                            isCapturing
-                                || arTrackingIssue != nil
-                                || (investigationMode == .augmentedReality && !isARAreaLocked)
-                                ? 0.48
-                                : 1
-                        )
-                    }
-                    .padding(PQSpacing.md)
-                }
-                .scrollBounceBehavior(.basedOnSize)
-                .scrollIndicators(.hidden)
-                .frame(maxHeight: 330)
-                .background {
-                    if reduceTransparency {
-                        RoundedRectangle(cornerRadius: 28)
-                            .fill(PQColor.fieldPaper)
-                    } else {
-                        RoundedRectangle(cornerRadius: 28)
-                            .fill(.ultraThinMaterial)
-                    }
-                }
-                .padding(PQSpacing.md)
-            }
-
-            if
-                demoModeEnabled,
-                investigationMode == .demo,
-                demoEvidenceAssetName(for: evidence) != nil
-            {
-                VStack {
-                    HStack {
-                        Label("演示素材", systemImage: "play.rectangle.fill")
-                            .font(.caption.bold())
-                            .foregroundStyle(PQColor.ink)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(PQColor.sunlight, in: Capsule())
-                        Spacer()
-                    }
-                    Spacer()
-                }
-                .padding(.top, 106)
-                .padding(.horizontal, PQSpacing.md)
-                .allowsHitTesting(false)
+                investigationControlPanel(for: evidence)
+                    .padding(.horizontal, PQSpacing.md)
+                    .padding(.bottom, 12)
             }
         }
         .coordinateSpace(name: InvestigationViewportCoordinateSpace.name)
@@ -906,6 +781,138 @@ struct QuestFlowView: View {
         .ignoresSafeArea()
         .safeAreaInset(edge: .top) {
             Color.clear.frame(height: 1)
+        }
+    }
+
+    private func investigationControlPanel(for evidence: Evidence) -> some View {
+        VStack(spacing: 13) {
+            if investigationMode == .augmentedReality, let arTrackingIssue {
+                ARRecoveryPanel(
+                    issue: arTrackingIssue,
+                    onRecover: {
+                        self.arTrackingIssue = nil
+                        arRecoveryToken += 1
+                    },
+                    onRelocate: {
+                        self.arTrackingIssue = nil
+                        arResetToken += 1
+                    },
+                    onUseDemo: {
+                        self.arTrackingIssue = nil
+                        beginInvestigation(.demo)
+                        isARAreaLocked = false
+                    }
+                )
+                .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
+
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: evidence.symbol)
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .frame(width: 42, height: 42)
+                    .background(PQColor.forestSolid, in: RoundedRectangle(cornerRadius: 13))
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(
+                        investigationMode == .augmentedReality && !isARAreaLocked
+                            ? "建立现场坐标"
+                            : "线索 \(session.evidenceIndex + 1) · \(evidence.title)"
+                    )
+                    .font(.headline)
+                    .foregroundStyle(PQColor.ink)
+
+                    Text(
+                        investigationMode == .augmentedReality && !isARAreaLocked
+                            ? arGuidance
+                            : evidence.instruction
+                    )
+                    .font(.subheadline)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 0)
+
+                if investigationMode == .demo {
+                    Text("预置")
+                        .font(.caption2.bold())
+                        .foregroundStyle(PQColor.forest)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 6)
+                        .background(PQColor.sproutSurface, in: Capsule())
+                }
+            }
+
+            if investigationMode == .augmentedReality, isARAreaLocked {
+                ARClueGuidancePill(state: arClueGuidance)
+            }
+
+            Button {
+                collectCurrentEvidence(evidence)
+            } label: {
+                Label(
+                    evidenceActionTitle(for: evidence),
+                    systemImage: isCapturing ? "hourglass" : "camera.fill"
+                )
+            }
+            .buttonStyle(PrimaryActionButtonStyle())
+            .disabled(isEvidenceActionDisabled)
+            .opacity(isEvidenceActionDisabled ? 0.48 : 1)
+        }
+        .padding(16)
+        .background {
+            if reduceTransparency {
+                RoundedRectangle(cornerRadius: 24)
+                    .fill(PQColor.fieldPaper)
+            } else {
+                RoundedRectangle(cornerRadius: 24)
+                    .fill(.regularMaterial)
+            }
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 24)
+                .stroke(.white.opacity(0.55), lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(0.16), radius: 18, y: 8)
+    }
+
+    private var isEvidenceActionDisabled: Bool {
+        isCapturing
+            || arTrackingIssue != nil
+            || (investigationMode == .augmentedReality && !isARAreaLocked)
+    }
+
+    private func evidenceActionTitle(for evidence: Evidence) -> String {
+        if isCapturing {
+            return pendingEvidenceCollection == nil ? "正在保存…" : "正在收入证据袋…"
+        }
+        if
+            demoModeEnabled,
+            investigationMode == .demo,
+            demoEvidenceAssetName(for: evidence) != nil
+        {
+            return "查看并记录这张示例照片"
+        }
+        return "收集这条证据"
+    }
+
+    private func collectCurrentEvidence(_ evidence: Evidence) {
+        if investigationMode == .demo {
+            if
+                demoModeEnabled,
+                let assetName = demoEvidenceAssetName(for: evidence),
+                let image = UIImage(named: assetName)
+            {
+                persistCapturedImage(image, for: evidence)
+            } else if evidence.id == "edge" {
+                presentTraceComparison(for: evidence, photoPath: nil)
+            } else {
+                beginEvidenceCollection(evidence, photoPath: nil)
+            }
+        } else {
+            isCapturing = true
+            captureRequestToken += 1
         }
     }
 

@@ -11,8 +11,8 @@ enum TracePattern: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .smoothArc: "平滑弧形"
-        case .irregularBite: "不规则啃食"
+        case .smoothArc: "连续弧形缺口"
+        case .irregularBite: "不规则啃痕"
         case .surfaceScrape: "叶肉刮食"
         case .tornEdge: "撕裂折损"
         }
@@ -20,20 +20,48 @@ enum TracePattern: String, CaseIterable, Identifiable {
 
     var clue: String {
         switch self {
-        case .smoothArc: "连续、相对光滑的弧形缺口"
-        case .irregularBite: "大小不一、方向变化明显的锯齿缺口"
-        case .surfaceScrape: "叶肉变薄或半透明，叶脉可能保留"
-        case .tornEdge: "边缘拉长、有纤维感或明显折痕"
+        case .smoothArc: "数个圆弧状缺口，边缘较平滑"
+        case .irregularBite: "缺口大小不一，方向变化明显"
+        case .surfaceScrape: "叶肉变薄或半透明，叶脉仍保留"
+        case .tornEdge: "尖锐裂口，常伴随拉长或折痕"
         }
     }
 
     var symbol: String {
         switch self {
-        case .smoothArc: "circle.bottomhalf.filled"
+        case .smoothArc: "circle.grid.cross.down.filled"
         case .irregularBite: "waveform.path"
         case .surfaceScrape: "scribble.variable"
         case .tornEdge: "bolt.fill"
         }
+    }
+}
+
+enum TraceOverlayTransformPolicy {
+    static let minimumScale: CGFloat = 0.45
+    static let maximumScale: CGFloat = 2.4
+
+    static func clampedScale(_ scale: CGFloat) -> CGFloat {
+        min(max(scale, minimumScale), maximumScale)
+    }
+
+    static func boundedOffset(
+        _ offset: CGSize,
+        in canvasSize: CGSize
+    ) -> CGSize {
+        let horizontalLimit = max(canvasSize.width * 0.48, 1)
+        let verticalLimit = max(canvasSize.height * 0.48, 1)
+        return CGSize(
+            width: min(max(offset.width, -horizontalLimit), horizontalLimit),
+            height: min(max(offset.height, -verticalLimit), verticalLimit)
+        )
+    }
+
+    static func defaultOffset(in canvasSize: CGSize) -> CGSize {
+        CGSize(
+            width: canvasSize.width * 0.17,
+            height: -canvasSize.height * 0.23
+        )
     }
 }
 
@@ -43,158 +71,222 @@ struct TraceComparisonView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @State private var selectedPattern: TracePattern = .smoothArc
-    @State private var overlayOpacity = 0.72
-    @State private var committedOverlayOffset: CGSize = .zero
+    @State private var overlayOpacity = 0.82
+    @State private var committedOffset: CGSize = .zero
+    @State private var committedScale: CGFloat = 1
+    @State private var committedRotation = Angle.degrees(18)
     @GestureState private var dragTranslation: CGSize = .zero
+    @GestureState private var liveMagnification: CGFloat = 1
+    @GestureState private var liveRotation = Angle.zero
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                PaperBackground()
+        ZStack {
+            PaperBackground()
 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: PQSpacing.lg) {
-                        PlantQuestPageIntro(
-                            title: "比一比叶缘痕迹",
-                            subtitle: "先选一种轮廓，再把黄色线拖到叶片缺口旁比较。",
-                            symbol: "square.3.layers.3d.top.filled",
-                            accent: PQColor.sky,
-                            kicker: "证据比较"
-                        )
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    traceHeader
 
-                        comparisonCanvas
-
-                        patternPicker
-
-                        VStack(alignment: .leading, spacing: PQSpacing.sm) {
-                            HStack {
-                                Label("叠层透明度", systemImage: "circle.lefthalf.filled")
-                                    .font(.subheadline.weight(.semibold))
-                                Spacer()
-                                Text("\(Int(overlayOpacity * 100))%")
-                                    .font(.caption.monospacedDigit())
-                                    .foregroundStyle(PQColor.mutedInk)
-                            }
-                            Slider(value: $overlayOpacity, in: 0.25...1)
-                                .tint(PQColor.terracotta)
-                        }
-                        .paperCard()
-
-                        HStack(alignment: .top, spacing: PQSpacing.sm) {
-                            Image(systemName: "lightbulb.fill")
-                                .foregroundStyle(PQColor.sunlight)
-                            Text("轮廓只能帮助比较，不能单独证明答案。还要结合叶背、地面环境和对照叶。")
-                                .font(.footnote)
-                                .foregroundStyle(PQColor.mutedInk)
-                        }
-
-                        Button {
-                            onMatch()
-                            dismiss()
-                        } label: {
-                            Label("吻合并收集", systemImage: "checkmark.circle.fill")
-                        }
-                        .buttonStyle(PrimaryActionButtonStyle())
+                    VStack(alignment: .leading, spacing: 5) {
+                        SectionEyebrow(text: "证据比较")
+                        Text("沿着叶缘找缺口")
+                            .font(.system(.largeTitle, design: .serif, weight: .bold))
+                            .foregroundStyle(PQColor.ink)
+                        Text("选择一种轮廓，把黄线移到叶片边缘。能对上哪一种，再结合其他证据判断。")
+                            .font(.subheadline)
+                            .foregroundStyle(PQColor.mutedInk)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .frame(maxWidth: 760)
-                    .frame(maxWidth: .infinity)
-                    .padding(PQSpacing.md)
-                    .padding(.bottom, PQSpacing.xl)
+
+                    comparisonCanvas
+                    patternPicker
+                    opacityControl
                 }
+                .frame(maxWidth: 760)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 18)
+                .padding(.top, 8)
+                .padding(.bottom, 112)
             }
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("返回") {
-                        dismiss()
-                    }
-                }
+            .scrollIndicators(.hidden)
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button {
+                onMatch()
+                dismiss()
+            } label: {
+                Label("记录这项比较", systemImage: "checkmark.circle.fill")
             }
+            .buttonStyle(PrimaryActionButtonStyle())
+            .padding(.horizontal, 18)
+            .padding(.top, 10)
+            .padding(.bottom, 8)
+            .background(.ultraThinMaterial)
+        }
+    }
+
+    private var traceHeader: some View {
+        HStack(spacing: 12) {
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "chevron.left")
+                    .font(.headline.bold())
+                    .foregroundStyle(PQColor.forest)
+                    .frame(width: 44, height: 44)
+                    .background(PQColor.parchment, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("返回现场调查")
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("叶缘痕迹")
+                    .font(.headline)
+                    .foregroundStyle(PQColor.ink)
+                Text("单指移动 · 双指缩放与旋转")
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+            }
+
+            Spacer()
+
+            Button {
+                resetTransform()
+            } label: {
+                Image(systemName: "arrow.counterclockwise")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(PQColor.forest)
+                    .frame(width: 44, height: 44)
+                    .background(PQColor.sproutSurface, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("重置轮廓")
         }
     }
 
     private var comparisonCanvas: some View {
         GeometryReader { proxy in
-            let displayedOffset = boundedOverlayOffset(
-                committedOverlayOffset + dragTranslation,
-                in: proxy.size
-            ) + defaultOverlayOffset(in: proxy.size)
+            let canvasSize = proxy.size
+            let defaultOffset = TraceOverlayTransformPolicy.defaultOffset(in: canvasSize)
+            let displayedOffset = TraceOverlayTransformPolicy.boundedOffset(
+                defaultOffset + committedOffset + dragTranslation,
+                in: canvasSize
+            )
+            let displayedScale = TraceOverlayTransformPolicy.clampedScale(
+                committedScale * liveMagnification
+            )
+            let displayedRotation = Angle.degrees(
+                committedRotation.degrees + liveRotation.degrees
+            )
 
             ZStack {
                 tracePhoto
+                    .frame(width: canvasSize.width, height: canvasSize.height)
+                    .clipped()
 
-                TraceContourShape(pattern: selectedPattern)
-                    .stroke(
-                        Color.black.opacity(overlayOpacity * 0.42),
-                        style: StrokeStyle(
-                            lineWidth: 13,
-                            lineCap: .round,
-                            lineJoin: .round,
-                            dash: selectedPattern == .surfaceScrape ? [12, 9] : []
-                        )
-                    )
-                    .frame(width: proxy.size.width * 0.60, height: proxy.size.height * 0.70)
-                    .offset(displayedOffset)
+                LinearGradient(
+                    colors: [.black.opacity(0.18), .clear, .black.opacity(0.08)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .allowsHitTesting(false)
 
-                TraceContourShape(pattern: selectedPattern)
-                    .stroke(
-                        PQColor.sunlight.opacity(overlayOpacity),
-                        style: StrokeStyle(
-                            lineWidth: 8,
-                            lineCap: .round,
-                            lineJoin: .round,
-                            dash: selectedPattern == .surfaceScrape ? [10, 8] : []
-                        )
+                contourOverlay
+                    .frame(
+                        width: canvasSize.width * 0.56,
+                        height: canvasSize.height * 0.30
                     )
-                    .frame(width: proxy.size.width * 0.60, height: proxy.size.height * 0.70)
+                    .scaleEffect(displayedScale)
+                    .rotationEffect(displayedRotation)
                     .offset(displayedOffset)
-                    .shadow(color: .black.opacity(0.22), radius: 3)
                     .contentShape(Rectangle())
-                    .gesture(overlayDragGesture(in: proxy.size))
+                    .gesture(overlayDragGesture(in: canvasSize))
+                    .simultaneousGesture(overlayMagnificationGesture)
+                    .simultaneousGesture(overlayRotationGesture)
 
                 VStack {
                     HStack {
-                        Label("拖动轮廓对齐", systemImage: "hand.draw.fill")
+                        Label("拖动黄线到缺口处", systemImage: "hand.draw.fill")
                             .font(.caption.bold())
                             .foregroundStyle(.white)
-                            .padding(.horizontal, 12)
+                            .padding(.horizontal, 11)
                             .padding(.vertical, 8)
-                            .background(.black.opacity(0.42), in: Capsule())
+                            .background(.black.opacity(0.48), in: Capsule())
                         Spacer()
-                        Button {
-                            withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) {
-                                committedOverlayOffset = .zero
-                            }
-                        } label: {
-                            Image(systemName: "arrow.counterclockwise")
-                                .font(.caption.bold())
-                                .foregroundStyle(.white)
-                                .frame(width: 40, height: 40)
-                                .background(.black.opacity(0.42), in: Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("重置轮廓位置")
                     }
+
                     Spacer()
+
+                    HStack {
+                        Spacer()
+                        HStack(spacing: 6) {
+                            transformButton(
+                                symbol: "rotate.left",
+                                accessibilityLabel: "向左旋转轮廓"
+                            ) {
+                                rotateOverlay(by: -15)
+                            }
+                            transformButton(
+                                symbol: "scope",
+                                accessibilityLabel: "重置轮廓位置"
+                            ) {
+                                resetTransform()
+                            }
+                            transformButton(
+                                symbol: "rotate.right",
+                                accessibilityLabel: "向右旋转轮廓"
+                            ) {
+                                rotateOverlay(by: 15)
+                            }
+                        }
+                    }
                 }
-                .padding(14)
+                .padding(13)
             }
-            .onChange(of: proxy.size) { _, newSize in
-                committedOverlayOffset = boundedOverlayOffset(
-                    committedOverlayOffset,
+            .onChange(of: canvasSize) { _, newSize in
+                committedOffset = TraceOverlayTransformPolicy.boundedOffset(
+                    committedOffset,
                     in: newSize
                 )
             }
         }
-        .frame(height: 370)
-        .clipShape(RoundedRectangle(cornerRadius: 28))
+        .frame(height: 330)
+        .clipShape(RoundedRectangle(cornerRadius: 26))
         .overlay {
-            RoundedRectangle(cornerRadius: 28)
-                .stroke(Color.white.opacity(0.7), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 26)
+                .stroke(Color.white.opacity(0.74), lineWidth: 1)
         }
-        .shadow(color: .black.opacity(0.15), radius: 18, y: 9)
+        .shadow(color: .black.opacity(0.16), radius: 18, y: 9)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("叶缘照片与\(selectedPattern.title)轮廓叠层")
+        .accessibilityLabel("叶片照片与\(selectedPattern.title)轮廓")
+    }
+
+    private var contourOverlay: some View {
+        ZStack {
+            TraceContourShape(pattern: selectedPattern)
+                .stroke(
+                    Color.black.opacity(overlayOpacity * 0.48),
+                    style: contourStroke(lineWidth: 12)
+                )
+
+            TraceContourShape(pattern: selectedPattern)
+                .stroke(
+                    PQColor.sunlight.opacity(overlayOpacity),
+                    style: contourStroke(lineWidth: 7)
+                )
+                .shadow(color: .black.opacity(0.24), radius: 3)
+        }
+    }
+
+    private func contourStroke(lineWidth: CGFloat) -> StrokeStyle {
+        StrokeStyle(
+            lineWidth: lineWidth,
+            lineCap: .round,
+            lineJoin: .round,
+            dash: selectedPattern == .surfaceScrape ? [11, 8] : []
+        )
     }
 
     @ViewBuilder
@@ -217,82 +309,122 @@ struct TraceComparisonView: View {
                     endPoint: .bottomTrailing
                 )
                 Image(systemName: "leaf.fill")
-                    .font(.system(size: 230))
-                    .foregroundStyle(.white.opacity(0.56))
+                    .font(.system(size: 210))
+                    .foregroundStyle(.white.opacity(0.50))
                     .rotationEffect(.degrees(-18))
             }
         }
     }
 
     private var patternPicker: some View {
-        VStack(alignment: .leading, spacing: PQSpacing.sm) {
-            Text("选择痕迹类型")
+        VStack(alignment: .leading, spacing: 10) {
+            Text("选择要比较的轮廓")
                 .font(.headline)
                 .foregroundStyle(PQColor.ink)
 
-            LazyVGrid(
-                columns: [GridItem(.flexible()), GridItem(.flexible())],
-                spacing: PQSpacing.sm
-            ) {
-                ForEach(TracePattern.allCases) { pattern in
-                    Button {
-                        selectPattern(pattern)
-                    } label: {
-                        HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: pattern.symbol)
-                                .font(.title3)
-                                .frame(width: 28)
-                            VStack(alignment: .leading, spacing: 4) {
+            ScrollView(.horizontal) {
+                HStack(spacing: 10) {
+                    ForEach(TracePattern.allCases) { pattern in
+                        Button {
+                            selectPattern(pattern)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 7) {
+                                HStack {
+                                    Image(systemName: pattern.symbol)
+                                        .font(.headline)
+                                    Spacer()
+                                    if selectedPattern == pattern {
+                                        Image(systemName: "checkmark.circle.fill")
+                                    }
+                                }
                                 Text(pattern.title)
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(.subheadline.bold())
                                 Text(pattern.clue)
                                     .font(.caption2)
-                                    .multilineTextAlignment(.leading)
                                     .lineLimit(3)
+                                    .multilineTextAlignment(.leading)
                             }
-                            Spacer(minLength: 0)
+                            .foregroundStyle(
+                                selectedPattern == pattern ? Color.white : PQColor.ink
+                            )
+                            .frame(width: 154, height: 106, alignment: .topLeading)
+                            .padding(12)
+                            .background(
+                                selectedPattern == pattern
+                                    ? PQColor.forestSolid
+                                    : PQColor.parchment,
+                                in: RoundedRectangle(cornerRadius: 18)
+                            )
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 18)
+                                    .stroke(PQColor.forest.opacity(0.12), lineWidth: 1)
+                            }
                         }
-                        .foregroundStyle(
-                            selectedPattern == pattern ? Color.white : PQColor.ink
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(
+                            selectedPattern == pattern ? .isSelected : []
                         )
-                        .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
-                        .padding(12)
-                        .background(
-                            selectedPattern == pattern
-                                ? PQColor.forestSolid
-                                : PQColor.parchment.opacity(0.88),
-                            in: RoundedRectangle(cornerRadius: 18)
-                        )
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 18)
-                                .stroke(
-                                    selectedPattern == pattern
-                                        ? Color.white.opacity(0.32)
-                                        : PQColor.forest.opacity(0.10),
-                                    lineWidth: 1
-                                )
-                        }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selectedPattern == pattern ? .isSelected : [])
                 }
             }
+            .scrollIndicators(.hidden)
         }
+    }
+
+    private var opacityControl: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "circle.lefthalf.filled")
+                .foregroundStyle(PQColor.terracotta)
+            Text("黄线透明度")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(PQColor.ink)
+            Slider(value: $overlayOpacity, in: 0.30...1)
+                .tint(PQColor.terracotta)
+            Text("\(Int(overlayOpacity * 100))%")
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(PQColor.mutedInk)
+                .frame(width: 38, alignment: .trailing)
+        }
+        .paperCard(padding: 13)
+    }
+
+    private func transformButton(
+        symbol: String,
+        accessibilityLabel: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.caption.bold())
+                .foregroundStyle(.white)
+                .frame(width: 40, height: 40)
+                .background(.black.opacity(0.48), in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityLabel)
     }
 
     private func selectPattern(_ pattern: TracePattern) {
         guard pattern != selectedPattern else { return }
-
-        if reduceMotion {
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.24)) {
             selectedPattern = pattern
-            committedOverlayOffset = .zero
-        } else {
-            withAnimation(.easeInOut(duration: 0.2)) {
-                selectedPattern = pattern
-                committedOverlayOffset = .zero
-            }
+            resetTransform()
         }
+        HapticFeedback.selection()
+    }
 
+    private func resetTransform() {
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.26)) {
+            committedOffset = .zero
+            committedScale = 1
+            committedRotation = .degrees(18)
+        }
+    }
+
+    private func rotateOverlay(by degrees: Double) {
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.18)) {
+            committedRotation = .degrees(committedRotation.degrees + degrees)
+        }
         HapticFeedback.selection()
     }
 
@@ -303,44 +435,48 @@ struct TraceComparisonView: View {
                 translation = value.translation
             }
             .onEnded { value in
-                committedOverlayOffset = boundedOverlayOffset(
-                    committedOverlayOffset + value.translation,
+                let defaultOffset = TraceOverlayTransformPolicy.defaultOffset(in: canvasSize)
+                let absoluteOffset = TraceOverlayTransformPolicy.boundedOffset(
+                    defaultOffset + committedOffset + value.translation,
                     in: canvasSize
+                )
+                committedOffset = absoluteOffset - defaultOffset
+            }
+    }
+
+    private var overlayMagnificationGesture: some Gesture {
+        MagnificationGesture(minimumScaleDelta: 0.01)
+            .updating($liveMagnification) { value, magnification, transaction in
+                transaction.animation = nil
+                magnification = value
+            }
+            .onEnded { value in
+                committedScale = TraceOverlayTransformPolicy.clampedScale(
+                    committedScale * value
                 )
             }
     }
 
-    private func boundedOverlayOffset(_ offset: CGSize, in canvasSize: CGSize) -> CGSize {
-        let overlaySize = CGSize(
-            width: canvasSize.width * 0.60,
-            height: canvasSize.height * 0.70
-        )
-        let canvasInset: CGFloat = 12
-        let horizontalLimit = max(
-            0,
-            (canvasSize.width - overlaySize.width) / 2 - canvasInset
-        )
-        let verticalLimit = max(
-            0,
-            (canvasSize.height - overlaySize.height) / 2 - canvasInset
-        )
-
-        return CGSize(
-            width: min(max(offset.width, -horizontalLimit), horizontalLimit),
-            height: min(max(offset.height, -verticalLimit), verticalLimit)
-        )
-    }
-
-    private func defaultOverlayOffset(in canvasSize: CGSize) -> CGSize {
-        CGSize(
-            width: canvasSize.width * 0.16,
-            height: -canvasSize.height * 0.10
-        )
+    private var overlayRotationGesture: some Gesture {
+        RotationGesture(minimumAngleDelta: .degrees(0.5))
+            .updating($liveRotation) { value, rotation, transaction in
+                transaction.animation = nil
+                rotation = value
+            }
+            .onEnded { value in
+                committedRotation = .degrees(
+                    committedRotation.degrees + value.degrees
+                )
+            }
     }
 }
 
 private func + (lhs: CGSize, rhs: CGSize) -> CGSize {
     CGSize(width: lhs.width + rhs.width, height: lhs.height + rhs.height)
+}
+
+private func - (lhs: CGSize, rhs: CGSize) -> CGSize {
+    CGSize(width: lhs.width - rhs.width, height: lhs.height - rhs.height)
 }
 
 private struct TraceContourShape: Shape {
@@ -351,69 +487,76 @@ private struct TraceContourShape: Shape {
 
         switch pattern {
         case .smoothArc:
-            path.move(to: point(0.05, 0.08, in: rect))
+            path.move(to: point(0.02, 0.22, in: rect))
+            path.addLine(to: point(0.13, 0.22, in: rect))
             path.addCurve(
-                to: point(0.28, 0.20, in: rect),
-                control1: point(0.11, 0.26, in: rect),
-                control2: point(0.22, 0.02, in: rect)
+                to: point(0.36, 0.22, in: rect),
+                control1: point(0.15, 0.86, in: rect),
+                control2: point(0.34, 0.86, in: rect)
             )
+            path.addLine(to: point(0.43, 0.22, in: rect))
             path.addCurve(
-                to: point(0.50, 0.38, in: rect),
-                control1: point(0.33, 0.38, in: rect),
-                control2: point(0.43, 0.15, in: rect)
+                to: point(0.63, 0.22, in: rect),
+                control1: point(0.45, 0.72, in: rect),
+                control2: point(0.61, 0.72, in: rect)
             )
+            path.addLine(to: point(0.70, 0.22, in: rect))
             path.addCurve(
-                to: point(0.70, 0.59, in: rect),
-                control1: point(0.53, 0.57, in: rect),
-                control2: point(0.65, 0.34, in: rect)
+                to: point(0.89, 0.22, in: rect),
+                control1: point(0.72, 0.66, in: rect),
+                control2: point(0.87, 0.66, in: rect)
             )
-            path.addCurve(
-                to: point(0.95, 0.86, in: rect),
-                control1: point(0.74, 0.78, in: rect),
-                control2: point(0.88, 0.65, in: rect)
-            )
+            path.addLine(to: point(0.98, 0.22, in: rect))
+
         case .irregularBite:
-            path.move(to: point(0.04, 0.10, in: rect))
-            let points = [
-                CGPoint(x: 0.18, y: 0.10),
-                CGPoint(x: 0.22, y: 0.31),
-                CGPoint(x: 0.39, y: 0.22),
-                CGPoint(x: 0.43, y: 0.48),
-                CGPoint(x: 0.61, y: 0.43),
-                CGPoint(x: 0.64, y: 0.68),
-                CGPoint(x: 0.82, y: 0.66),
-                CGPoint(x: 0.96, y: 0.88)
-            ]
-            for point in points {
-                path.addLine(
-                    to: CGPoint(
-                        x: rect.minX + rect.width * point.x,
-                        y: rect.minY + rect.height * point.y
-                    )
-                )
-            }
-        case .surfaceScrape:
-            path.addEllipse(
-                in: CGRect(
-                    x: rect.width * 0.20,
-                    y: rect.height * 0.20,
-                    width: rect.width * 0.55,
-                    height: rect.height * 0.44
-                )
-            )
-            path.move(to: point(0.25, 0.42, in: rect))
+            path.move(to: point(0.02, 0.24, in: rect))
+            path.addLine(to: point(0.14, 0.24, in: rect))
             path.addCurve(
-                to: point(0.70, 0.45, in: rect),
-                control1: point(0.38, 0.20, in: rect),
-                control2: point(0.57, 0.68, in: rect)
+                to: point(0.29, 0.30, in: rect),
+                control1: point(0.17, 0.50, in: rect),
+                control2: point(0.22, 0.82, in: rect)
             )
+            path.addLine(to: point(0.40, 0.20, in: rect))
+            path.addCurve(
+                to: point(0.58, 0.27, in: rect),
+                control1: point(0.43, 0.92, in: rect),
+                control2: point(0.55, 0.70, in: rect)
+            )
+            path.addLine(to: point(0.68, 0.19, in: rect))
+            path.addCurve(
+                to: point(0.84, 0.27, in: rect),
+                control1: point(0.71, 0.58, in: rect),
+                control2: point(0.78, 0.78, in: rect)
+            )
+            path.addLine(to: point(0.98, 0.21, in: rect))
+
+        case .surfaceScrape:
+            path.move(to: point(0.12, 0.46, in: rect))
+            path.addCurve(
+                to: point(0.86, 0.47, in: rect),
+                control1: point(0.30, 0.05, in: rect),
+                control2: point(0.68, 0.10, in: rect)
+            )
+            path.addCurve(
+                to: point(0.12, 0.46, in: rect),
+                control1: point(0.68, 0.92, in: rect),
+                control2: point(0.30, 0.88, in: rect)
+            )
+            path.move(to: point(0.28, 0.46, in: rect))
+            path.addCurve(
+                to: point(0.72, 0.46, in: rect),
+                control1: point(0.40, 0.30, in: rect),
+                control2: point(0.60, 0.62, in: rect)
+            )
+
         case .tornEdge:
-            path.move(to: point(0.06, 0.10, in: rect))
-            path.addLine(to: point(0.30, 0.25, in: rect))
-            path.addLine(to: point(0.46, 0.21, in: rect))
-            path.addLine(to: point(0.52, 0.57, in: rect))
-            path.addLine(to: point(0.72, 0.62, in: rect))
-            path.addLine(to: point(0.94, 0.88, in: rect))
+            path.move(to: point(0.02, 0.24, in: rect))
+            path.addLine(to: point(0.28, 0.24, in: rect))
+            path.addLine(to: point(0.47, 0.88, in: rect))
+            path.addLine(to: point(0.55, 0.28, in: rect))
+            path.addLine(to: point(0.72, 0.58, in: rect))
+            path.addLine(to: point(0.78, 0.22, in: rect))
+            path.addLine(to: point(0.98, 0.22, in: rect))
         }
 
         return path

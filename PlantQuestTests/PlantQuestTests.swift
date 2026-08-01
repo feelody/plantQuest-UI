@@ -440,6 +440,29 @@ struct PlantQuestTests {
         )
     }
 
+    @Test func traceOverlayCanReachTheWholeCanvasAndScaleDefensively() {
+        let canvas = CGSize(width: 390, height: 330)
+        let farCorner = TraceOverlayTransformPolicy.boundedOffset(
+            CGSize(width: 1_000, height: -1_000),
+            in: canvas
+        )
+
+        #expect(farCorner.width == 187.2)
+        #expect(farCorner.height == -158.4)
+        #expect(
+            TraceOverlayTransformPolicy.clampedScale(0.1)
+                == TraceOverlayTransformPolicy.minimumScale
+        )
+        #expect(
+            TraceOverlayTransformPolicy.clampedScale(9)
+                == TraceOverlayTransformPolicy.maximumScale
+        )
+        #expect(
+            TraceOverlayTransformPolicy.defaultOffset(in: canvas)
+                == CGSize(width: 66.3, height: -75.9)
+        )
+    }
+
     @Test func completionPersistsOnlyOnce() {
         let suiteName = "PlantQuestTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
