@@ -316,6 +316,10 @@ struct QuestFlowView: View {
 
                 ForEach(renderedStages, id: \.self) { stage in
                     screen(for: stage)
+                        .frame(
+                            width: geometry.size.width,
+                            height: geometry.size.height
+                        )
                         .offset(
                             x: horizontalOffset(
                                 for: stage,

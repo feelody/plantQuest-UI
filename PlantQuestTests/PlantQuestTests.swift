@@ -503,6 +503,12 @@ struct PlantQuestTests {
             SpatialConclusionLayoutPolicy.contentWidth(viewportWidth: 24)
                 == 0
         )
+        for viewportWidth in [320.0, 375.0, 393.0, 430.0] {
+            let contentWidth = SpatialConclusionLayoutPolicy.contentWidth(
+                viewportWidth: viewportWidth
+            )
+            #expect(contentWidth + PQSpacing.md * 2 <= viewportWidth)
+        }
     }
 
     @Test func everyNonEdgeFlagshipEvidenceHasAnInteractiveReview() {

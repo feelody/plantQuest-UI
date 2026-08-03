@@ -27,55 +27,74 @@ struct SpatialConclusionView: View {
     @State private var isConclusionVisible = false
 
     var body: some View {
-        ZStack {
-            if usesLiveAR {
-                ARSpatialEvidenceScene(
-                    evidenceCount: min(evidence.count, 4),
-                    reduceMotion: reduceMotion
+        GeometryReader { viewport in
+            let contentWidth = SpatialConclusionLayoutPolicy.contentWidth(
+                viewportWidth: viewport.size.width
+            )
+
+            ZStack {
+                Color.black
+                    .ignoresSafeArea()
+
+                if usesLiveAR {
+                    ARSpatialEvidenceScene(
+                        evidenceCount: min(evidence.count, 4),
+                        reduceMotion: reduceMotion
+                    )
+                    .ignoresSafeArea()
+                } else {
+                    Image("CaseLeafHero")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(
+                            width: viewport.size.width,
+                            height: viewport.size.height
+                        )
+                        .clipped()
+                        .ignoresSafeArea()
+                        .overlay(Color.black.opacity(0.52))
+                        .accessibilityHidden(true)
+                }
+
+                LinearGradient(
+                    colors: [
+                        Color.black.opacity(0.62),
+                        Color.clear,
+                        Color.black.opacity(0.76)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
                 )
                 .ignoresSafeArea()
-            } else {
-                Image("CaseLeafHero")
-                    .resizable()
-                    .scaledToFill()
-                    .ignoresSafeArea()
-                    .overlay(Color.black.opacity(0.52))
-                    .accessibilityHidden(true)
-            }
+                .allowsHitTesting(false)
 
-            LinearGradient(
-                colors: [
-                    Color.black.opacity(0.62),
-                    Color.clear,
-                    Color.black.opacity(0.76)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
+                VStack(spacing: 0) {
+                    topBar
+                        .frame(width: contentWidth)
 
-            VStack(spacing: 0) {
-                topBar
+                    ScrollView {
+                        evidenceAssembly
+                            .frame(width: contentWidth)
+                            .padding(.vertical, 20)
+                    }
+                    .frame(width: viewport.size.width)
+                    .scrollBounceBehavior(.basedOnSize)
+                    .scrollIndicators(.hidden)
 
-                ScrollView {
-                    evidenceAssembly
-                        .frame(maxWidth: SpatialConclusionLayoutPolicy.maximumContentWidth)
-                        .padding(.horizontal, PQSpacing.md)
-                        .padding(.vertical, 20)
-                        .frame(maxWidth: .infinity)
+                    continuePanel
+                        .frame(width: contentWidth)
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .scrollIndicators(.hidden)
-
-                continuePanel
-                    .frame(maxWidth: SpatialConclusionLayoutPolicy.maximumContentWidth)
-                    .padding(.horizontal, PQSpacing.md)
-                    .frame(maxWidth: .infinity)
+                .frame(
+                    width: viewport.size.width,
+                    height: viewport.size.height
+                )
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(
+                width: viewport.size.width,
+                height: viewport.size.height
+            )
         }
-        .clipped()
+        .background(Color.black.ignoresSafeArea())
         .task(id: conclusion) {
             await revealEvidence()
         }
