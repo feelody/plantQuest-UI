@@ -40,9 +40,15 @@ enum TracePattern: String, CaseIterable, Identifiable {
 enum TraceOverlayTransformPolicy {
     static let minimumScale: CGFloat = 0.45
     static let maximumScale: CGFloat = 2.4
+    static let minimumStretch: CGFloat = 0.55
+    static let maximumStretch: CGFloat = 1.8
 
     static func clampedScale(_ scale: CGFloat) -> CGFloat {
         min(max(scale, minimumScale), maximumScale)
+    }
+
+    static func clampedStretch(_ stretch: CGFloat) -> CGFloat {
+        min(max(stretch, minimumStretch), maximumStretch)
     }
 
     static func boundedOffset(
@@ -97,9 +103,11 @@ struct TraceComparisonView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var selectedPattern: TracePattern = .smoothArc
-    @State private var overlayOpacity = 0.82
+    @State private var overlayOpacity: CGFloat = 0.82
     @State private var committedOffset: CGSize = .zero
     @State private var committedScale: CGFloat = 1
+    @State private var horizontalStretch: CGFloat = 1
+    @State private var verticalStretch: CGFloat = 1
     @State private var committedRotation = Angle.degrees(18)
     @GestureState private var dragTranslation: CGSize = .zero
     @GestureState private var liveMagnification: CGFloat = 1
@@ -126,7 +134,7 @@ struct TraceComparisonView: View {
 
                     comparisonCanvas
                     patternPicker
-                    opacityControl
+                    adjustmentControls
                 }
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
@@ -169,7 +177,7 @@ struct TraceComparisonView: View {
                 Text("叶缘痕迹")
                     .font(.headline)
                     .foregroundStyle(PQColor.ink)
-                Text("单指移动 · 双指缩放与旋转")
+                Text("单指移动 · 双指缩放旋转 · 滑杆拉伸")
                     .font(.caption)
                     .foregroundStyle(PQColor.mutedInk)
             }
@@ -222,15 +230,16 @@ struct TraceComparisonView: View {
                         width: canvasSize.width * 0.56,
                         height: canvasSize.height * 0.30
                     )
-                    .scaleEffect(displayedScale)
+                    .scaleEffect(
+                        x: displayedScale * horizontalStretch,
+                        y: displayedScale * verticalStretch
+                    )
                     .rotationEffect(displayedRotation)
                     .offset(displayedOffset)
                     .contentShape(
                         TraceContourHitShape(pattern: selectedPattern)
                     )
                     .gesture(overlayDragGesture(in: canvasSize))
-                    .simultaneousGesture(overlayMagnificationGesture)
-                    .simultaneousGesture(overlayRotationGesture)
 
                 VStack {
                     HStack {
@@ -271,6 +280,9 @@ struct TraceComparisonView: View {
                 }
                 .padding(13)
             }
+            .contentShape(Rectangle())
+            .simultaneousGesture(overlayMagnificationGesture)
+            .simultaneousGesture(overlayRotationGesture)
             .onChange(of: canvasSize) { _, newSize in
                 committedOffset = TraceOverlayTransformPolicy.boundedOffset(
                     committedOffset,
@@ -293,13 +305,13 @@ struct TraceComparisonView: View {
         ZStack {
             TraceContourShape(pattern: selectedPattern)
                 .stroke(
-                    Color.black.opacity(overlayOpacity * 0.48),
+                    Color.black.opacity(Double(overlayOpacity * 0.48)),
                     style: contourStroke(lineWidth: 12)
                 )
 
             TraceContourShape(pattern: selectedPattern)
                 .stroke(
-                    PQColor.sunlight.opacity(overlayOpacity),
+                    PQColor.sunlight.opacity(Double(overlayOpacity)),
                     style: contourStroke(lineWidth: 7)
                 )
                 .shadow(color: .black.opacity(0.24), radius: 3)
@@ -397,21 +409,55 @@ struct TraceComparisonView: View {
         }
     }
 
-    private var opacityControl: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "circle.lefthalf.filled")
-                .foregroundStyle(PQColor.terracotta)
-            Text("黄线透明度")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(PQColor.ink)
-            Slider(value: $overlayOpacity, in: 0.30...1)
-                .tint(PQColor.terracotta)
-            Text("\(Int(overlayOpacity * 100))%")
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(PQColor.mutedInk)
-                .frame(width: 38, alignment: .trailing)
+    private var adjustmentControls: some View {
+        VStack(spacing: 13) {
+            traceSlider(
+                title: "透明度",
+                symbol: "circle.lefthalf.filled",
+                value: $overlayOpacity,
+                range: 0.30...1,
+                displayValue: "\(Int(overlayOpacity * 100))%"
+            )
+            traceSlider(
+                title: "横向拉伸",
+                symbol: "arrow.left.and.right",
+                value: $horizontalStretch,
+                range: TraceOverlayTransformPolicy.minimumStretch...TraceOverlayTransformPolicy.maximumStretch,
+                displayValue: String(format: "%.1f×", horizontalStretch)
+            )
+            traceSlider(
+                title: "纵向拉伸",
+                symbol: "arrow.up.and.down",
+                value: $verticalStretch,
+                range: TraceOverlayTransformPolicy.minimumStretch...TraceOverlayTransformPolicy.maximumStretch,
+                displayValue: String(format: "%.1f×", verticalStretch)
+            )
         }
         .paperCard(padding: 13)
+    }
+
+    private func traceSlider(
+        title: String,
+        symbol: String,
+        value: Binding<CGFloat>,
+        range: ClosedRange<CGFloat>,
+        displayValue: String
+    ) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .foregroundStyle(PQColor.terracotta)
+                .frame(width: 20)
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(PQColor.ink)
+                .frame(width: 68, alignment: .leading)
+            Slider(value: value, in: range)
+                .tint(PQColor.terracotta)
+            Text(displayValue)
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(PQColor.mutedInk)
+                .frame(width: 42, alignment: .trailing)
+        }
     }
 
     private func transformButton(
@@ -443,6 +489,8 @@ struct TraceComparisonView: View {
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.26)) {
             committedOffset = .zero
             committedScale = 1
+            horizontalStretch = 1
+            verticalStretch = 1
             committedRotation = .degrees(18)
         }
     }

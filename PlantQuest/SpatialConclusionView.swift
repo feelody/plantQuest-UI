@@ -27,56 +27,55 @@ struct SpatialConclusionView: View {
     @State private var isConclusionVisible = false
 
     var body: some View {
-        GeometryReader { viewport in
-            let contentWidth = SpatialConclusionLayoutPolicy.contentWidth(
-                viewportWidth: viewport.size.width
-            )
-
-            ZStack {
-                if usesLiveAR {
-                    ARSpatialEvidenceScene(
-                        evidenceCount: min(evidence.count, 4),
-                        reduceMotion: reduceMotion
-                    )
-                    .ignoresSafeArea()
-                } else {
-                    Image("CaseLeafHero")
-                        .resizable()
-                        .scaledToFill()
-                        .ignoresSafeArea()
-                        .overlay(Color.black.opacity(0.52))
-                        .accessibilityHidden(true)
-                }
-
-                LinearGradient(
-                    colors: [
-                        Color.black.opacity(0.62),
-                        Color.clear,
-                        Color.black.opacity(0.76)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
+        ZStack {
+            if usesLiveAR {
+                ARSpatialEvidenceScene(
+                    evidenceCount: min(evidence.count, 4),
+                    reduceMotion: reduceMotion
                 )
                 .ignoresSafeArea()
-                .allowsHitTesting(false)
-
-                VStack(spacing: 0) {
-                    topBar
-
-                    ScrollView {
-                        evidenceAssembly
-                            .frame(width: contentWidth)
-                            .padding(.vertical, 20)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .scrollBounceBehavior(.basedOnSize)
-                    .scrollIndicators(.hidden)
-
-                    continuePanel
-                }
-                .frame(width: viewport.size.width, height: viewport.size.height)
+            } else {
+                Image("CaseLeafHero")
+                    .resizable()
+                    .scaledToFill()
+                    .ignoresSafeArea()
+                    .overlay(Color.black.opacity(0.52))
+                    .accessibilityHidden(true)
             }
+
+            LinearGradient(
+                colors: [
+                    Color.black.opacity(0.62),
+                    Color.clear,
+                    Color.black.opacity(0.76)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+
+            VStack(spacing: 0) {
+                topBar
+
+                ScrollView {
+                    evidenceAssembly
+                        .frame(maxWidth: SpatialConclusionLayoutPolicy.maximumContentWidth)
+                        .padding(.horizontal, PQSpacing.md)
+                        .padding(.vertical, 20)
+                        .frame(maxWidth: .infinity)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.hidden)
+
+                continuePanel
+                    .frame(maxWidth: SpatialConclusionLayoutPolicy.maximumContentWidth)
+                    .padding(.horizontal, PQSpacing.md)
+                    .frame(maxWidth: .infinity)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .clipped()
         .task(id: conclusion) {
             await revealEvidence()
         }
@@ -124,7 +123,7 @@ struct SpatialConclusionView: View {
             }
         }
         .padding(.horizontal, PQSpacing.md)
-        .padding(.top, 54)
+        .padding(.top, 8)
     }
 
     private var evidenceAssembly: some View {
@@ -217,6 +216,7 @@ struct SpatialConclusionView: View {
                 .foregroundStyle(.white.opacity(0.72))
         }
         .padding(PQSpacing.md)
+        .padding(.bottom, 4)
         .background {
             if reduceTransparency {
                 PQColor.forestSolid
@@ -224,6 +224,8 @@ struct SpatialConclusionView: View {
                 Rectangle().fill(.ultraThinMaterial)
             }
         }
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .padding(.bottom, 8)
     }
 
     @MainActor

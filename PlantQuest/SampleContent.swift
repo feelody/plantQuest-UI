@@ -50,6 +50,54 @@ enum SampleContent {
         inferences: [
             EvidenceInference(
                 evidenceID: "edge",
+                suspectID: "caterpillar",
+                expectedRelation: .conflicts,
+                feedback: "毛毛虫常留下方向多变的参差啃痕；这里连续、平滑的圆弧不太吻合。"
+            ),
+            EvidenceInference(
+                evidenceID: "underside",
+                suspectID: "caterpillar",
+                expectedRelation: .conflicts,
+                feedback: "叶背没有虫体、虫卵或虫粪，削弱了毛毛虫正在取食的解释。"
+            ),
+            EvidenceInference(
+                evidenceID: "ground",
+                suspectID: "caterpillar",
+                expectedRelation: .uncertain,
+                feedback: "湿润和近地位置不能单独判断是否为毛毛虫，需要结合叶缘形状。"
+            ),
+            EvidenceInference(
+                evidenceID: "control",
+                suspectID: "caterpillar",
+                expectedRelation: .uncertain,
+                feedback: "完整对照叶只能说明缺口是后来形成的，不能区分是哪种动物。"
+            ),
+            EvidenceInference(
+                evidenceID: "edge",
+                suspectID: "beetle",
+                expectedRelation: .conflicts,
+                feedback: "甲虫取食更常见孔洞或参差缺刻，这里的边缘连续而平滑。"
+            ),
+            EvidenceInference(
+                evidenceID: "underside",
+                suspectID: "beetle",
+                expectedRelation: .uncertain,
+                feedback: "没有发现甲虫只能说明当前未见目标，不能完全排除它曾经取食。"
+            ),
+            EvidenceInference(
+                evidenceID: "ground",
+                suspectID: "beetle",
+                expectedRelation: .uncertain,
+                feedback: "近地且湿润不是甲虫特有的活动条件，区分力有限。"
+            ),
+            EvidenceInference(
+                evidenceID: "control",
+                suspectID: "beetle",
+                expectedRelation: .uncertain,
+                feedback: "对照叶证明发生过损伤，但不能单独指向甲虫。"
+            ),
+            EvidenceInference(
+                evidenceID: "edge",
                 suspectID: "slug",
                 expectedRelation: .supports,
                 feedback: "平滑而连续的缺口与软体动物取食相符，但还需要环境证据共同支持。"
@@ -71,6 +119,30 @@ enum SampleContent {
                 suspectID: "slug",
                 expectedRelation: .supports,
                 feedback: "完整对照叶说明缺口不是这种植物原本的叶形，支持“后来发生取食”的判断。"
+            ),
+            EvidenceInference(
+                evidenceID: "edge",
+                suspectID: "mechanical",
+                expectedRelation: .conflicts,
+                feedback: "风折或踩踏通常形成尖锐撕裂和折痕，不像这里平滑的圆弧缺口。"
+            ),
+            EvidenceInference(
+                evidenceID: "underside",
+                suspectID: "mechanical",
+                expectedRelation: .uncertain,
+                feedback: "叶背没有虫迹既不能证明机械损伤，也不能排除短暂停留的取食者。"
+            ),
+            EvidenceInference(
+                evidenceID: "ground",
+                suspectID: "mechanical",
+                expectedRelation: .uncertain,
+                feedback: "近地叶片可能被碰撞，但湿润环境也适合软体动物活动，需要继续比较痕迹。"
+            ),
+            EvidenceInference(
+                evidenceID: "control",
+                suspectID: "mechanical",
+                expectedRelation: .uncertain,
+                feedback: "完整对照叶说明损伤是后天形成的，但没有说明是碰撞还是取食。"
             )
         ],
         reasoningPrompt: "谁最可能留下这些痕迹？",

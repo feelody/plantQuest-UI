@@ -458,6 +458,14 @@ struct PlantQuestTests {
                 == TraceOverlayTransformPolicy.maximumScale
         )
         #expect(
+            TraceOverlayTransformPolicy.clampedStretch(0.1)
+                == TraceOverlayTransformPolicy.minimumStretch
+        )
+        #expect(
+            TraceOverlayTransformPolicy.clampedStretch(9)
+                == TraceOverlayTransformPolicy.maximumStretch
+        )
+        #expect(
             TraceOverlayTransformPolicy.defaultOffset(in: canvas)
                 == CGSize(width: 66.3, height: -75.9)
         )
@@ -507,6 +515,41 @@ struct PlantQuestTests {
             )
             #expect(configuration.choices.count >= 2)
             #expect(configuration.choices.filter(\.isBestMatch).count == 1)
+        }
+    }
+
+    @Test func demoSeedAlwaysPopulatesTheCurrentTeachersVisibleClassroom() {
+        let suiteName = "PlantQuestTeacherDemoClassroom.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let classroom = ClassroomStore(defaults: defaults)
+        _ = classroom.seedDemoClassroom(teacherName: "林老师")
+        let teacherClassroom = classroom.ensurePrimaryClassroom(for: "陈老师")
+
+        let seeded = classroom.seedDemoClassroom(teacherName: "陈老师")
+        let seededAgain = classroom.seedDemoClassroom(teacherName: "陈老师")
+
+        #expect(seeded.id == teacherClassroom.id)
+        #expect(seededAgain.id == teacherClassroom.id)
+        let assignments = classroom.assignments.filter {
+            $0.classroomID == teacherClassroom.id
+        }
+        #expect(assignments.count == 1)
+        #expect(assignments[0].status == .active)
+        #expect(classroom.submissions(for: assignments[0].id).count == 3)
+        #expect(classroom.participantCount(forClassroom: teacherClassroom.id) == 3)
+    }
+
+    @Test func flagshipReasoningExplainsEveryCandidateAgainstEveryClue() {
+        for suspect in quest.suspects {
+            for evidence in quest.evidence {
+                #expect(
+                    quest.inferences.contains {
+                        $0.suspectID == suspect.id && $0.evidenceID == evidence.id
+                    }
+                )
+            }
         }
     }
 

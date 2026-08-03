@@ -513,34 +513,35 @@ final class ClassroomStore: ObservableObject {
         teacherName: String,
         currentStudent: InvestigatorProfile? = nil
     ) -> Classroom {
-        if let existing = classroom(code: "381726") {
-            return existing
+        let quest = SampleContent.flagshipQuest
+        let visibleClassroom = ensurePrimaryClassroom(for: teacherName)
+        guard let classroomIndex = classrooms.firstIndex(
+            where: { $0.id == visibleClassroom.id }
+        ) else {
+            return visibleClassroom
         }
 
-        let quest = SampleContent.flagshipQuest
-        let classroom: Classroom
-        if let reusableIndex = classrooms.firstIndex(where: { candidate in
-            candidate.teacherName == teacherName
-                && !assignments.contains { $0.classroomID == candidate.id }
-                && !memberships.contains { $0.classroomID == candidate.id }
-        }) {
-            classrooms[reusableIndex].name = "校园自然观察班"
-            classrooms[reusableIndex].code = "381726"
-            classroom = classrooms[reusableIndex]
-        } else {
-            classroom = createClassroom(
-                name: "校园自然观察班",
-                teacherName: teacherName,
-                code: "381726"
-            )
+        classrooms[classroomIndex].name = "校园自然观察班"
+        if classroom(code: "381726") == nil || visibleClassroom.code == "381726" {
+            classrooms[classroomIndex].code = "381726"
         }
-        let assignment = ClassroomAssignment(
-            classroomID: classroom.id,
-            questID: quest.id,
-            code: availableLegacyAssignmentCode(),
-            teacherName: teacherName
-        )
-        assignments.append(assignment)
+        let classroom = classrooms[classroomIndex]
+
+        let assignment: ClassroomAssignment
+        if let assignmentIndex = assignments.firstIndex(where: {
+            $0.classroomID == classroom.id && $0.questID == quest.id
+        }) {
+            assignments[assignmentIndex].status = .active
+            assignment = assignments[assignmentIndex]
+        } else {
+            assignment = ClassroomAssignment(
+                classroomID: classroom.id,
+                questID: quest.id,
+                code: availableLegacyAssignmentCode(),
+                teacherName: teacherName
+            )
+            assignments.append(assignment)
+        }
 
         let demoStudents = [
             InvestigatorProfile(nickname: "小满", avatar: .flower),
@@ -548,15 +549,25 @@ final class ClassroomStore: ObservableObject {
             InvestigatorProfile(nickname: "青禾", avatar: .bird)
         ]
         let participants = currentStudent.map { [$0] + demoStudents } ?? demoStudents
-        memberships.append(contentsOf: participants.map {
-            ClassroomMembership(
-                classroomID: classroom.id,
-                studentProfileID: $0.id,
-                studentAlias: $0.nickname
+        for student in participants where !memberships.contains(where: {
+            $0.classroomID == classroom.id
+                && (
+                    $0.studentProfileID == student.id
+                        || $0.studentAlias == student.nickname
+                )
+        }) {
+            memberships.append(
+                ClassroomMembership(
+                    classroomID: classroom.id,
+                    studentProfileID: student.id,
+                    studentAlias: student.nickname
+                )
             )
-        })
+        }
 
-        for (index, student) in demoStudents.enumerated() {
+        for (index, student) in demoStudents.enumerated() where !submissions.contains(where: {
+            $0.assignmentID == assignment.id && $0.studentAlias == student.nickname
+        }) {
             var session = QuestSession(questID: quest.id)
             session.stage = .completed
             session.collectedEvidenceIDs = Set(quest.evidence.map(\.id))
