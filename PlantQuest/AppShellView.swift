@@ -2,6 +2,18 @@ import SwiftUI
 import UIKit
 
 struct AppShellView: View {
+    @EnvironmentObject private var profileStore: InvestigatorProfileStore
+
+    var body: some View {
+        if profileStore.currentRole == .teacher {
+            TeacherAppShellView()
+        } else {
+            StudentAppShellView()
+        }
+    }
+}
+
+private struct StudentAppShellView: View {
     private enum AppTab: Hashable {
         case explore
         case journal
@@ -684,7 +696,9 @@ private struct PlantObservationGallery: View {
 
     private var relatedEvidence: [Evidence] {
         plant.relatedQuestIDs
-            .compactMap(SampleContent.quest)
+            .compactMap { questID in
+                SampleContent.quest(id: questID)
+            }
             .flatMap(\.evidence)
     }
 
@@ -776,7 +790,9 @@ private struct RelatedQuestSection: View {
     let questIDs: [String]
 
     private var quests: [Quest] {
-        questIDs.compactMap(SampleContent.quest)
+        questIDs.compactMap { questID in
+            SampleContent.quest(id: questID)
+        }
     }
 
     var body: some View {

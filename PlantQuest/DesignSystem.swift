@@ -155,6 +155,29 @@ struct PaperBackground: View {
     }
 }
 
+/// Applies the paper grain without letting the light bitmap replace the
+/// semantic surface color in dark mode.
+struct PaperTextureSurface: View {
+    let baseColor: Color
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        ZStack {
+            baseColor
+
+            if !reduceTransparency {
+                Image("PaperTexture")
+                    .resizable(resizingMode: .tile)
+                    .blendMode(.multiply)
+                    .opacity(colorScheme == .dark ? 0.34 : 0.72)
+            }
+        }
+        .compositingGroup()
+    }
+}
+
 struct PaperCardModifier: ViewModifier {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency

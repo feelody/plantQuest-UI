@@ -14,6 +14,12 @@ private struct PendingEvidenceCollection: Identifiable {
     let photoPath: String?
 }
 
+private struct PendingEvidenceReview: Identifiable {
+    let id = UUID()
+    let evidence: Evidence
+    let photoPath: String?
+}
+
 private struct PendingAcceptedPhoto {
     let image: UIImage
     let evidenceID: String
@@ -98,6 +104,8 @@ struct QuestFlowView: View {
     @State private var showTraceComparison = false
     @State private var pendingTraceEvidenceID: String?
     @State private var pendingTracePhotoPath: String?
+    @State private var pendingEvidenceReview: PendingEvidenceReview?
+    @State private var deferredReviewCollection: PendingEvidenceCollection?
     @State private var unlockedAchievementDuringCompletion = false
     @State private var persistenceTask: Task<Void, Never>?
     @State private var transitionDirection: QuestFlowTransitionDirection = .forward
@@ -211,12 +219,23 @@ struct QuestFlowView: View {
         } message: {
             Text(captureError ?? "请重新拍摄，或先记录文字观察。")
         }
-        .sheet(
+        .fullScreenCover(
             isPresented: $showTraceComparison,
             onDismiss: beginDeferredTraceCollection
         ) {
             TraceComparisonView(photoPath: pendingTracePhotoPath) {
                 finishTraceComparison()
+            }
+        }
+        .fullScreenCover(
+            item: $pendingEvidenceReview,
+            onDismiss: beginDeferredEvidenceReview
+        ) { review in
+            EvidenceReviewView(
+                evidence: review.evidence,
+                photoPath: review.photoPath
+            ) {
+                finishEvidenceReview(review)
             }
         }
         .sheet(
@@ -297,6 +316,10 @@ struct QuestFlowView: View {
 
                 ForEach(renderedStages, id: \.self) { stage in
                     screen(for: stage)
+                        .frame(
+                            width: geometry.size.width,
+                            height: geometry.size.height
+                        )
                         .offset(
                             x: horizontalOffset(
                                 for: stage,
@@ -600,7 +623,7 @@ struct QuestFlowView: View {
                     Text("\(quest.location)调查点")
                         .font(.system(.largeTitle, design: .serif, weight: .bold))
                         .foregroundStyle(PQColor.ink)
-                    Text("选择调查点，或直接使用预置现场开始。")
+                    Text("选择调查点，或用示例证据直接开始。")
                         .font(.subheadline)
                         .foregroundStyle(PQColor.mutedInk)
                 }
@@ -609,10 +632,10 @@ struct QuestFlowView: View {
                     .frame(height: 390)
 
                 VStack(alignment: .leading, spacing: PQSpacing.sm) {
-                    Label("演示模式已就绪", systemImage: "checkmark.shield.fill")
+                    Label("示例调查已就绪", systemImage: "checkmark.shield.fill")
                         .font(.headline)
                         .foregroundStyle(PQColor.forest)
-                    Text("地图与定位都不是硬依赖；断网或拒绝定位时，仍可在\(quest.location)预置现场完成调查。")
+                    Text("比赛演示中可跳过拍摄；观察、比较和推理步骤与真实调查一致。")
                         .font(.subheadline)
                         .foregroundStyle(PQColor.mutedInk)
                 }
@@ -639,7 +662,7 @@ struct QuestFlowView: View {
                         Button {
                             beginInvestigation(.demo)
                         } label: {
-                            Text("使用预置现场")
+                            Label("使用示例证据（免拍摄）", systemImage: "photo.on.rectangle.angled")
                                 .font(.headline)
                                 .frame(maxWidth: .infinity)
                                 .frame(minHeight: 50)
@@ -708,7 +731,11 @@ struct QuestFlowView: View {
                 )
                 .ignoresSafeArea()
             } else {
-                InvestigationCameraBackdrop()
+                InvestigationPresetBackdrop(
+                    assetName: demoModeEnabled && investigationMode == .demo
+                        ? demoEvidenceAssetName(for: evidence)
+                        : nil
+                )
             }
 
             if let pendingEvidenceCollection {
@@ -737,7 +764,9 @@ struct QuestFlowView: View {
 
                 Spacer()
 
-                if investigationMode != .augmentedReality || isARAreaLocked {
+                if investigationMode == .camera
+                    || (investigationMode == .augmentedReality && isARAreaLocked)
+                {
                     ObservationReticle(symbol: evidence.symbol)
                         .background {
                             GeometryReader { proxy in
@@ -751,7 +780,7 @@ struct QuestFlowView: View {
                                 )
                             }
                         }
-                } else {
+                } else if investigationMode == .augmentedReality {
                     VStack(spacing: PQSpacing.sm) {
                         Image(systemName: "viewfinder")
                             .font(.system(size: 54, weight: .light))
@@ -764,102 +793,9 @@ struct QuestFlowView: View {
 
                 Spacer()
 
-                ScrollView {
-                    VStack(spacing: PQSpacing.md) {
-                        if investigationMode == .augmentedReality, let arTrackingIssue {
-                            ARRecoveryPanel(
-                                issue: arTrackingIssue,
-                                onRecover: {
-                                    self.arTrackingIssue = nil
-                                    arRecoveryToken += 1
-                                },
-                                onRelocate: {
-                                    self.arTrackingIssue = nil
-                                    arResetToken += 1
-                                },
-                                onUseDemo: {
-                                    self.arTrackingIssue = nil
-                                    beginInvestigation(.demo)
-                                    isARAreaLocked = false
-                                }
-                            )
-                            .transition(.opacity.combined(with: .move(edge: .bottom)))
-                        }
-
-                        VStack(spacing: 6) {
-                            Text(
-                                investigationMode == .augmentedReality && !isARAreaLocked
-                                    ? "建立现场坐标"
-                                    : "线索 \(session.evidenceIndex + 1) · \(evidence.title)"
-                            )
-                                .font(.headline)
-                                .foregroundStyle(PQColor.ink)
-                            Text(
-                                investigationMode == .augmentedReality && !isARAreaLocked
-                                    ? arGuidance
-                                    : evidence.instruction
-                            )
-                                .font(.subheadline)
-                                .multilineTextAlignment(.center)
-                                .foregroundStyle(PQColor.mutedInk)
-                        }
-
-                        if investigationMode == .augmentedReality, isARAreaLocked {
-                            ARClueGuidancePill(state: arClueGuidance)
-                        }
-
-                        Button {
-                            if investigationMode == .demo {
-                                if evidence.id == "edge" {
-                                    presentTraceComparison(for: evidence, photoPath: nil)
-                                } else {
-                                    beginEvidenceCollection(evidence, photoPath: nil)
-                                }
-                            } else {
-                                isCapturing = true
-                                captureRequestToken += 1
-                            }
-                        } label: {
-                            Label(
-                                isCapturing
-                                    ? (
-                                        pendingEvidenceCollection == nil
-                                            ? "正在保存…"
-                                            : "正在收入证据袋…"
-                                    )
-                                    : "收集这条证据",
-                                systemImage: isCapturing ? "hourglass" : "camera.fill"
-                            )
-                        }
-                        .buttonStyle(PrimaryActionButtonStyle())
-                        .disabled(
-                            isCapturing
-                                || arTrackingIssue != nil
-                                || (investigationMode == .augmentedReality && !isARAreaLocked)
-                        )
-                        .opacity(
-                            isCapturing
-                                || arTrackingIssue != nil
-                                || (investigationMode == .augmentedReality && !isARAreaLocked)
-                                ? 0.48
-                                : 1
-                        )
-                    }
-                    .padding(PQSpacing.md)
-                }
-                .scrollBounceBehavior(.basedOnSize)
-                .scrollIndicators(.hidden)
-                .frame(maxHeight: 330)
-                .background {
-                    if reduceTransparency {
-                        RoundedRectangle(cornerRadius: 28)
-                            .fill(PQColor.fieldPaper)
-                    } else {
-                        RoundedRectangle(cornerRadius: 28)
-                            .fill(.ultraThinMaterial)
-                    }
-                }
-                .padding(PQSpacing.md)
+                investigationControlPanel(for: evidence)
+                    .padding(.horizontal, PQSpacing.md)
+                    .padding(.bottom, 32)
             }
         }
         .coordinateSpace(name: InvestigationViewportCoordinateSpace.name)
@@ -870,6 +806,152 @@ struct QuestFlowView: View {
         .ignoresSafeArea()
         .safeAreaInset(edge: .top) {
             Color.clear.frame(height: 1)
+        }
+    }
+
+    private func investigationControlPanel(for evidence: Evidence) -> some View {
+        VStack(spacing: 13) {
+            if investigationMode == .augmentedReality, let arTrackingIssue {
+                ARRecoveryPanel(
+                    issue: arTrackingIssue,
+                    onRecover: {
+                        self.arTrackingIssue = nil
+                        arRecoveryToken += 1
+                    },
+                    onRelocate: {
+                        self.arTrackingIssue = nil
+                        arResetToken += 1
+                    },
+                    onUseDemo: {
+                        self.arTrackingIssue = nil
+                        beginInvestigation(.demo)
+                        isARAreaLocked = false
+                    }
+                )
+                .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
+
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: evidence.symbol)
+                    .font(.title3.bold())
+                    .foregroundStyle(.white)
+                    .frame(width: 48, height: 48)
+                    .background(
+                        LinearGradient(
+                            colors: [PQColor.mossSolid, PQColor.forestSolid],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 15)
+                    )
+                    .shadow(color: PQColor.forestSolid.opacity(0.22), radius: 8, y: 4)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("观察线索 \(session.evidenceIndex + 1) / \(quest.evidence.count)")
+                        .font(.caption2.bold())
+                        .tracking(0.8)
+                        .foregroundStyle(PQColor.terracotta)
+
+                    Text(
+                        investigationMode == .augmentedReality && !isARAreaLocked
+                            ? "建立现场坐标"
+                            : evidence.title
+                    )
+                    .font(.title3.bold())
+                    .foregroundStyle(PQColor.ink)
+
+                    Text(
+                        investigationMode == .augmentedReality && !isARAreaLocked
+                            ? arGuidance
+                            : evidence.instruction
+                    )
+                    .font(.subheadline)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 0)
+            }
+
+            if investigationMode == .augmentedReality, isARAreaLocked {
+                ARClueGuidancePill(state: arClueGuidance)
+            }
+
+            Button {
+                collectCurrentEvidence(evidence)
+            } label: {
+                Label(
+                    evidenceActionTitle(for: evidence),
+                    systemImage: isCapturing
+                        ? "hourglass"
+                        : investigationMode == .demo
+                            ? "arrow.right.circle.fill"
+                            : "camera.fill"
+                )
+            }
+            .buttonStyle(PrimaryActionButtonStyle())
+            .disabled(isEvidenceActionDisabled)
+            .opacity(isEvidenceActionDisabled ? 0.48 : 1)
+        }
+        .padding(18)
+        .background {
+            if reduceTransparency {
+                RoundedRectangle(cornerRadius: 28)
+                    .fill(PQColor.fieldPaper)
+            } else {
+                RoundedRectangle(cornerRadius: 28)
+                    .fill(.thinMaterial)
+            }
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 28)
+                .stroke(PQColor.forest.opacity(0.20), lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(0.24), radius: 24, y: 12)
+    }
+
+    private var isEvidenceActionDisabled: Bool {
+        isCapturing
+            || arTrackingIssue != nil
+            || (investigationMode == .augmentedReality && !isARAreaLocked)
+    }
+
+    private func evidenceActionTitle(for evidence: Evidence) -> String {
+        if isCapturing {
+            return pendingEvidenceCollection == nil ? "正在保存…" : "正在收入证据袋…"
+        }
+        if
+            demoModeEnabled,
+            investigationMode == .demo,
+            demoEvidenceAssetName(for: evidence) != nil
+        {
+            return switch evidence.id {
+            case "edge": "对齐缺口轮廓"
+            case "underside": "核对叶片背面"
+            case "ground": "比较环境线索"
+            case "control": "对照两片叶子"
+            default: "复核这条证据"
+            }
+        }
+        return "收集这条证据"
+    }
+
+    private func collectCurrentEvidence(_ evidence: Evidence) {
+        if investigationMode == .demo {
+            if
+                demoModeEnabled,
+                let assetName = demoEvidenceAssetName(for: evidence),
+                let image = UIImage(named: assetName)
+            {
+                persistCapturedImage(image, for: evidence)
+            } else if evidence.id == "edge" {
+                presentTraceComparison(for: evidence, photoPath: nil)
+            } else {
+                beginEvidenceCollection(evidence, photoPath: nil)
+            }
+        } else {
+            isCapturing = true
+            captureRequestToken += 1
         }
     }
 
@@ -1025,10 +1107,12 @@ struct QuestFlowView: View {
                     Text(quest.reasoningPrompt)
                         .font(.system(.largeTitle, design: .serif, weight: .bold))
                         .foregroundStyle(PQColor.ink)
-                    Text("先选择一个嫌疑对象，再判断每条证据是支持、冲突，还是暂时无法判断。所有判断都可以修改。")
+                    Text("先选一个候选对象，再用现场证据检验它：证据可能让它更符合、不符合，或暂时不能确定。")
                         .font(.subheadline)
                         .foregroundStyle(PQColor.mutedInk)
                 }
+
+                ReasoningStepsStrip()
 
                 LazyVGrid(columns: reasoningColumns, spacing: PQSpacing.sm) {
                     ForEach(quest.suspects) { suspect in
@@ -1055,25 +1139,15 @@ struct QuestFlowView: View {
                             Text(selectedSuspect.name)
                                 .font(.title2.bold())
                                 .foregroundStyle(PQColor.ink)
-                            Text("先标记当前状态，再逐条连接证据。")
+                            Text("逐条回答：这项观察是否符合它通常留下的痕迹？")
                                 .font(.caption)
                                 .foregroundStyle(PQColor.mutedInk)
-                        }
-
-                        SuspectDispositionPicker(
-                            selection: session.disposition(for: selectedSuspect.id)
-                        ) { disposition in
-                            session.setDisposition(disposition, for: selectedSuspect.id)
-                            HapticFeedback.hypothesisChanged()
-                            UIAccessibility.post(
-                                notification: .announcement,
-                                argument: "\(selectedSuspect.name)：\(disposition.title)"
-                            )
                         }
 
                         ForEach(quest.evidence) { evidence in
                             EvidenceAssessmentCard(
                                 evidence: evidence,
+                                suspectName: selectedSuspect.name,
                                 selection: session.assessment(
                                     evidenceID: evidence.id,
                                     suspectID: selectedSuspect.id
@@ -1089,6 +1163,21 @@ struct QuestFlowView: View {
                                     as: relation
                                 )
                                 HapticFeedback.selection()
+                            }
+                        }
+
+                        if selectedAssessmentCount == quest.evidence.count {
+                            ReasoningDecisionPanel(
+                                suspect: selectedSuspect,
+                                relations: selectedEvidenceRelations,
+                                disposition: session.disposition(for: selectedSuspect.id)
+                            ) { disposition in
+                                session.setDisposition(disposition, for: selectedSuspect.id)
+                                HapticFeedback.hypothesisChanged()
+                                UIAccessibility.post(
+                                    notification: .announcement,
+                                    argument: "\(selectedSuspect.name)：\(disposition.title)"
+                                )
                             }
                         }
                     }
@@ -1294,6 +1383,13 @@ struct QuestFlowView: View {
         )
     }
 
+    private var selectedEvidenceRelations: [EvidenceRelation] {
+        guard let suspectID = session.selectedSuspectID else { return [] }
+        return quest.evidence.compactMap {
+            session.assessment(evidenceID: $0.id, suspectID: suspectID)
+        }
+    }
+
     private var isReasoningReady: Bool {
         guard let suspectID = session.selectedSuspectID else { return false }
         return session.disposition(for: suspectID) == .retained
@@ -1305,7 +1401,9 @@ struct QuestFlowView: View {
             return "先选择一个嫌疑对象"
         }
         if session.disposition(for: suspectID) != .retained {
-            return "将最终假设标记为“保留嫌疑”"
+            return selectedAssessmentCount == quest.evidence.count
+                ? "先决定是否保留这个候选"
+                : "继续检验证据"
         }
         let remaining = quest.evidence.count - selectedAssessmentCount
         return remaining == 0 ? "提交证据链" : "还需判断 \(remaining) 条证据"
@@ -1442,6 +1540,7 @@ struct QuestFlowView: View {
         isCapturing = false
         pendingEvidenceCollection = nil
         deferredTraceCollection = nil
+        deferredReviewCollection = nil
         captureError = nil
         arTrackingIssue = nil
         arClueGuidance = .finding
@@ -1608,6 +1707,17 @@ struct QuestFlowView: View {
         )
     }
 
+    private func demoEvidenceAssetName(for evidence: Evidence) -> String? {
+        guard quest.id == SampleContent.flagshipQuest.id else { return nil }
+        return switch evidence.id {
+        case "edge": "DemoEvidenceEdge"
+        case "underside": "DemoEvidenceUnderside"
+        case "ground": "DemoEvidenceGround"
+        case "control": "DemoEvidenceControl"
+        default: nil
+        }
+    }
+
     private func persistCapturedImage(_ image: UIImage, for evidence: Evidence) {
         do {
             let path = try EvidencePhotoStore.save(
@@ -1616,8 +1726,12 @@ struct QuestFlowView: View {
                 evidenceID: evidence.id
             )
             isCapturing = false
-            if quest.id == SampleContent.flagshipQuest.id && evidence.id == "edge" {
-                presentTraceComparison(for: evidence, photoPath: path)
+            if quest.id == SampleContent.flagshipQuest.id {
+                if evidence.id == "edge" {
+                    presentTraceComparison(for: evidence, photoPath: path)
+                } else {
+                    presentEvidenceReview(for: evidence, photoPath: path)
+                }
             } else {
                 beginEvidenceCollection(evidence, photoPath: path)
             }
@@ -1668,6 +1782,32 @@ struct QuestFlowView: View {
         beginEvidenceCollection(
             deferredTraceCollection.evidence,
             photoPath: deferredTraceCollection.photoPath
+        )
+    }
+
+    private func presentEvidenceReview(
+        for evidence: Evidence,
+        photoPath: String?
+    ) {
+        pendingEvidenceReview = PendingEvidenceReview(
+            evidence: evidence,
+            photoPath: photoPath
+        )
+    }
+
+    private func finishEvidenceReview(_ review: PendingEvidenceReview) {
+        deferredReviewCollection = PendingEvidenceCollection(
+            evidence: review.evidence,
+            photoPath: review.photoPath
+        )
+    }
+
+    private func beginDeferredEvidenceReview() {
+        guard let deferredReviewCollection else { return }
+        self.deferredReviewCollection = nil
+        beginEvidenceCollection(
+            deferredReviewCollection.evidence,
+            photoPath: deferredReviewCollection.photoPath
         )
     }
 
@@ -1757,9 +1897,7 @@ private struct InvestigationExitSheet: View {
             if reduceTransparency {
                 PQColor.fieldPaper
             } else {
-                Image("PaperTexture")
-                    .resizable(resizingMode: .tile)
-                    .overlay(PQColor.fieldPaper.opacity(0.16))
+                PaperTextureSurface(baseColor: PQColor.fieldPaper)
             }
 
             ScrollView {
@@ -2507,33 +2645,70 @@ private struct MapSketch: View {
     }
 }
 
-private struct InvestigationCameraBackdrop: View {
+private struct InvestigationPresetBackdrop: View {
+    let assetName: String?
+
     var body: some View {
-        ZStack {
-            LinearGradient(
-                colors: [
-                    Color(red: 0.07, green: 0.14, blue: 0.08),
-                    Color(red: 0.22, green: 0.38, blue: 0.17),
-                    Color(red: 0.48, green: 0.58, blue: 0.29)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+        GeometryReader { proxy in
+            ZStack {
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.07, green: 0.14, blue: 0.08),
+                        Color(red: 0.22, green: 0.38, blue: 0.17),
+                        Color(red: 0.48, green: 0.58, blue: 0.29)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
 
-            ForEach(0..<8, id: \.self) { index in
-                Image(systemName: "leaf.fill")
-                    .font(.system(size: 74 + CGFloat(index % 3) * 28))
-                    .foregroundStyle(.white.opacity(0.08 + Double(index % 2) * 0.05))
-                    .rotationEffect(.degrees(Double(index * 37)))
-                    .offset(
-                        x: CGFloat((index % 3) - 1) * 115,
-                        y: CGFloat(index - 4) * 72
-                    )
+                if let assetName {
+                    Image(assetName)
+                        .resizable()
+                        .scaledToFill()
+                        .blur(radius: 24)
+                        .scaleEffect(1.12)
+                        .overlay(Color.black.opacity(0.42))
+
+                    let imageWidth = max(proxy.size.width - 24, 1)
+                    let availableHeight = max(proxy.size.height - 340, 180)
+                    let imageHeight = min(imageWidth * 0.75, availableHeight)
+
+                    Image(assetName)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: imageWidth, height: imageHeight)
+                        .clipShape(RoundedRectangle(cornerRadius: 24))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 24)
+                                .stroke(.white.opacity(0.72), lineWidth: 1)
+                        }
+                        .shadow(color: .black.opacity(0.28), radius: 18, y: 9)
+                        .position(
+                            x: proxy.size.width / 2,
+                            y: 116 + imageHeight / 2
+                        )
+                } else {
+                    ForEach(0..<8, id: \.self) { index in
+                        Image(systemName: "leaf.fill")
+                            .font(.system(size: 74 + CGFloat(index % 3) * 28))
+                            .foregroundStyle(
+                                .white.opacity(0.08 + Double(index % 2) * 0.05)
+                            )
+                            .rotationEffect(.degrees(Double(index * 37)))
+                            .offset(
+                                x: CGFloat((index % 3) - 1) * 115,
+                                y: CGFloat(index - 4) * 72
+                            )
+                    }
+
+                    Color.black.opacity(0.08)
+                }
+
             }
-
-            Color.black.opacity(0.08)
         }
-        .accessibilityHidden(true)
+        .clipped()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("已载入的示例证据照片")
     }
 }
 
@@ -2587,24 +2762,11 @@ private struct InvestigationTopBar: View {
 
     var body: some View {
         ZStack {
-            VStack(spacing: 6) {
-                Text("现场调查")
-                    .font(.caption.bold())
-                    .foregroundStyle(.white)
-                ProgressPips(current: current, total: total)
-            }
-
             HStack {
                 Button(action: onBack) {
                     Image(systemName: "chevron.left")
                         .frame(width: 44, height: 44)
-                        .background {
-                            if reduceTransparency {
-                                Circle().fill(PQColor.ink.opacity(0.78))
-                            } else {
-                                Circle().fill(.ultraThinMaterial)
-                            }
-                        }
+                        .background(.white.opacity(0.10), in: Circle())
                 }
                 .foregroundStyle(.white)
                 .accessibilityLabel("返回现场选择")
@@ -2616,13 +2778,7 @@ private struct InvestigationTopBar: View {
                         Button(action: onReset) {
                             Image(systemName: "arrow.clockwise")
                                 .frame(width: 44, height: 44)
-                                .background {
-                                    if reduceTransparency {
-                                        Circle().fill(PQColor.ink.opacity(0.78))
-                                    } else {
-                                        Circle().fill(.ultraThinMaterial)
-                                    }
-                                }
+                                .background(.white.opacity(0.10), in: Circle())
                         }
                         .foregroundStyle(.white)
                         .accessibilityLabel("重新定位调查区域")
@@ -2631,19 +2787,47 @@ private struct InvestigationTopBar: View {
                     Button(action: onClose) {
                         Image(systemName: "xmark")
                             .frame(width: 44, height: 44)
-                            .background {
-                                if reduceTransparency {
-                                    Circle().fill(PQColor.ink.opacity(0.78))
-                                } else {
-                                    Circle().fill(.ultraThinMaterial)
-                                }
-                            }
+                            .background(.white.opacity(0.10), in: Circle())
                     }
                     .foregroundStyle(.white)
                     .accessibilityLabel("离开调查")
                 }
             }
+
+            VStack(spacing: 5) {
+                HStack(spacing: 5) {
+                    Text("现场调查")
+                        .font(.caption.bold())
+                    Text("\(current + 1)/\(total)")
+                        .font(.caption2.bold().monospacedDigit())
+                        .foregroundStyle(.white.opacity(0.68))
+                }
+                .foregroundStyle(.white)
+
+                HStack(spacing: 6) {
+                    ForEach(0..<total, id: \.self) { index in
+                        Capsule()
+                            .fill(
+                                index <= current
+                                    ? PQColor.sprout
+                                    : Color.white.opacity(0.20)
+                            )
+                            .frame(width: index == current ? 24 : 8, height: 6)
+                    }
+                }
+                .accessibilityHidden(true)
+            }
         }
+        .padding(8)
+        .background {
+            RoundedRectangle(cornerRadius: 24)
+                .fill(reduceTransparency ? Color.black.opacity(0.78) : Color.black.opacity(0.46))
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 24)
+                .stroke(.white.opacity(0.16), lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(0.22), radius: 18, y: 8)
         .padding(.horizontal, PQSpacing.md)
         .padding(.top, 54)
     }
@@ -2835,44 +3019,132 @@ private struct PencilExclusionStroke: Shape {
     }
 }
 
-private struct SuspectDispositionPicker: View {
-    let selection: SuspectDisposition
-    let onSelect: (SuspectDisposition) -> Void
+private struct ReasoningStepsStrip: View {
+    private let steps = [
+        ("1", "选候选"),
+        ("2", "逐条对证据"),
+        ("3", "保留或排除")
+    ]
 
     var body: some View {
-        HStack(spacing: 7) {
-            ForEach(SuspectDisposition.allCases, id: \.self) { disposition in
-                Button {
-                    onSelect(disposition)
-                } label: {
-                    VStack(spacing: 5) {
-                        Image(systemName: disposition.symbol)
-                            .font(.headline)
-                        Text(disposition.actionTitle)
-                            .font(.caption2.bold())
-                            .lineLimit(1)
-                    }
-                    .foregroundStyle(
-                        selection == disposition ? Color.white : disposition.color
-                    )
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 58)
-                    .background(
-                        selection == disposition
-                            ? disposition.color
-                            : disposition.color.opacity(0.09),
-                        in: RoundedRectangle(cornerRadius: 14)
-                    )
+        HStack(spacing: 6) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                HStack(spacing: 6) {
+                    Text(step.0)
+                        .font(.caption2.bold())
+                        .foregroundStyle(.white)
+                        .frame(width: 22, height: 22)
+                        .background(PQColor.forest, in: Circle())
+                    Text(step.1)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(PQColor.ink)
+                        .lineLimit(1)
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selection == disposition ? .isSelected : [])
+                .frame(maxWidth: .infinity)
+
+                if index < steps.count - 1 {
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.bold())
+                        .foregroundStyle(PQColor.mutedInk.opacity(0.52))
+                }
             }
         }
+        .paperCard(padding: 12)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("推理分三步：选择候选，逐条核对证据，保留或排除")
+    }
+}
+
+private struct ReasoningDecisionPanel: View {
+    let suspect: Suspect
+    let relations: [EvidenceRelation]
+    let disposition: SuspectDisposition
+    let onSelect: (SuspectDisposition) -> Void
+
+    private var matchingCount: Int {
+        relations.filter { $0 == .supports }.count
+    }
+
+    private var conflictingCount: Int {
+        relations.filter { $0 == .conflicts }.count
+    }
+
+    private var uncertainCount: Int {
+        relations.filter { $0 == .uncertain }.count
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                SectionEyebrow(text: "证据核对完成")
+                Text("要保留“\(suspect.name)”吗？")
+                    .font(.title3.bold())
+                    .foregroundStyle(PQColor.ink)
+                Text("不是数票决定答案：先看冲突是否关键，再判断现有证据能否解释全部现场。")
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack(spacing: 8) {
+                relationCount("更符合", count: matchingCount, color: PQColor.moss)
+                relationCount("不符合", count: conflictingCount, color: PQColor.terracotta)
+                relationCount("不能确定", count: uncertainCount, color: PQColor.mutedInk)
+            }
+
+            Button {
+                onSelect(.retained)
+            } label: {
+                Label("保留为当前结论", systemImage: "checkmark.seal.fill")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(PrimaryActionButtonStyle())
+            .accessibilityAddTraits(disposition == .retained ? .isSelected : [])
+
+            HStack(spacing: 10) {
+                Button {
+                    onSelect(.excluded)
+                } label: {
+                    Label("排除它", systemImage: "xmark.circle")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .tint(PQColor.terracotta)
+
+                Button {
+                    onSelect(.needsMoreEvidence)
+                } label: {
+                    Label("证据不足", systemImage: "questionmark.circle")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .tint(PQColor.mutedInk)
+            }
+        }
+        .paperCard()
+    }
+
+    private func relationCount(
+        _ title: String,
+        count: Int,
+        color: Color
+    ) -> some View {
+        VStack(spacing: 3) {
+            Text("\(count)")
+                .font(.title3.bold().monospacedDigit())
+            Text(title)
+                .font(.caption2.weight(.semibold))
+        }
+        .foregroundStyle(color)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 9)
+        .background(color.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
     }
 }
 
 private struct EvidenceAssessmentCard: View {
     let evidence: Evidence
+    let suspectName: String
     let selection: EvidenceRelation?
     let feedback: String?
     let onSelect: (EvidenceRelation) -> Void
@@ -2896,6 +3168,10 @@ private struct EvidenceAssessmentCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+
+            Text("对“\(suspectName)”来说，这项证据意味着：")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(PQColor.ink)
 
             HStack(spacing: 7) {
                 ForEach(EvidenceRelation.allCases, id: \.self) { relation in
@@ -2934,9 +3210,9 @@ private struct EvidenceAssessmentCard: View {
 private extension EvidenceRelation {
     var title: String {
         switch self {
-        case .supports: "支持"
-        case .conflicts: "冲突"
-        case .uncertain: "无法判断"
+        case .supports: "更符合"
+        case .conflicts: "不符合"
+        case .uncertain: "不能确定"
         }
     }
 

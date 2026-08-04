@@ -9,6 +9,7 @@ struct ContentView: View {
 
     @StateObject private var appState = AppState.live()
     @StateObject private var profileStore = InvestigatorProfileStore()
+    @StateObject private var classroomStore = ClassroomStore()
     @AppStorage("hasCompletedQuickStart") private var hasCompletedQuickStart = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasDismissedForcedQuickStart = false
@@ -52,7 +53,7 @@ struct ContentView: View {
                         hasDismissedForcedQuickStart = true
                     }
                 case .signIn:
-                    SignInView()
+                    IdentityGatewayView()
                 case .app:
                     AppShellView()
                 }
@@ -67,6 +68,7 @@ struct ContentView: View {
         .tint(PQColor.forest)
         .environmentObject(appState)
         .environmentObject(profileStore)
+        .environmentObject(classroomStore)
     }
 
     private var rootTransition: AnyTransition {

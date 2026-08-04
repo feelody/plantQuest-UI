@@ -3,6 +3,46 @@ import Foundation
 import SwiftUI
 import UIKit
 
+enum AppUserRole: String, Codable, CaseIterable, Identifiable {
+    case student
+    case teacher
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .student: "学生"
+        case .teacher: "教师"
+        }
+    }
+}
+
+struct TeacherProfile: Codable, Equatable, Identifiable {
+    let id: UUID
+    var displayName: String
+    var school: String
+    var subject: String
+    let createdAt: Date
+
+    init(
+        id: UUID = UUID(),
+        displayName: String,
+        school: String = "",
+        subject: String = "科学与自然教育",
+        createdAt: Date = .now
+    ) {
+        self.id = id
+        self.displayName = displayName
+        self.school = school
+        self.subject = subject
+        self.createdAt = createdAt
+    }
+
+    var schoolDisplayName: String {
+        school.isEmpty ? "未填写学校" : school
+    }
+}
+
 struct InvestigatorProfile: Codable, Equatable, Identifiable {
     enum Avatar: String, Codable, CaseIterable, Identifiable {
         case leaf
@@ -138,21 +178,59 @@ final class InvestigatorProfileStore: ObservableObject {
     private enum StorageKey {
         static let profile = "investigatorProfile.v1"
         static let isSignedIn = "investigatorProfile.isSignedIn"
+        static let currentRole = "appIdentity.currentRole.v1"
+        static let teacherProfile = "teacherProfile.v1"
     }
 
     private let defaults: UserDefaults
 
     @Published private(set) var profile: InvestigatorProfile?
+    @Published private(set) var teacherProfile: TeacherProfile?
+    @Published private(set) var currentRole: AppUserRole?
     @Published private(set) var isSignedIn: Bool
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         let restoredProfile = defaults.data(forKey: StorageKey.profile)
             .flatMap { try? JSONDecoder().decode(InvestigatorProfile.self, from: $0) }
-        profile = restoredProfile
-        isSignedIn = restoredProfile != nil
+        let restoredTeacherProfile = defaults.data(forKey: StorageKey.teacherProfile)
+            .flatMap { try? JSONDecoder().decode(TeacherProfile.self, from: $0) }
+        let restoredRole = defaults.string(forKey: StorageKey.currentRole)
+            .flatMap(AppUserRole.init(rawValue:))
+        let legacyWasSignedIn = restoredProfile != nil
             && defaults.bool(forKey: StorageKey.isSignedIn)
+
+        profile = restoredProfile
+        teacherProfile = restoredTeacherProfile
+
+        if
+            restoredRole == .teacher,
+            restoredTeacherProfile != nil,
+            defaults.bool(forKey: StorageKey.isSignedIn)
+        {
+            currentRole = .teacher
+            isSignedIn = true
+        } else if
+            restoredRole == .student,
+            restoredProfile != nil,
+            defaults.bool(forKey: StorageKey.isSignedIn)
+        {
+            currentRole = .student
+            isSignedIn = true
+        } else if legacyWasSignedIn {
+            // Existing installations predate roles; preserve their signed-in
+            // state and treat the existing investigator as a student.
+            currentRole = .student
+            isSignedIn = true
+            persist()
+        } else {
+            currentRole = nil
+            isSignedIn = false
+        }
     }
+
+    var hasStudentProfile: Bool { profile != nil }
+    var hasTeacherProfile: Bool { teacherProfile != nil }
 
     @discardableResult
     func createProfile(
@@ -170,6 +248,7 @@ final class InvestigatorProfileStore: ObservableObject {
             avatar: avatar,
             customAvatarData: customAvatarData
         )
+        currentRole = .student
         isSignedIn = true
         persist()
         return true
@@ -177,12 +256,14 @@ final class InvestigatorProfileStore: ObservableObject {
 
     func continueAsGuest() {
         profile = .guest
+        currentRole = .student
         isSignedIn = true
         persist()
     }
 
     func resumeExistingProfile() {
         guard profile != nil else { return }
+        currentRole = .student
         isSignedIn = true
         persist()
     }
@@ -210,15 +291,72 @@ final class InvestigatorProfileStore: ObservableObject {
     }
 
     func signOut() {
+        currentRole = nil
         isSignedIn = false
         persist()
     }
 
+    @discardableResult
+    func createTeacherProfile(
+        displayName: String,
+        school: String,
+        subject: String
+    ) -> Bool {
+        let normalizedName = Self.normalized(displayName, limit: 12)
+        guard !normalizedName.isEmpty else { return false }
+
+        teacherProfile = TeacherProfile(
+            displayName: normalizedName,
+            school: Self.normalized(school, limit: 30),
+            subject: Self.normalized(subject, limit: 24).isEmpty
+                ? "科学与自然教育"
+                : Self.normalized(subject, limit: 24)
+        )
+        currentRole = .teacher
+        isSignedIn = true
+        persist()
+        return true
+    }
+
+    func resumeTeacherProfile() {
+        guard teacherProfile != nil else { return }
+        currentRole = .teacher
+        isSignedIn = true
+        persist()
+    }
+
+    @discardableResult
+    func switchRole(to role: AppUserRole) -> Bool {
+        // Role switching belongs to an authenticated session. After signing
+        // out, the identity gateway must show the saved-account picker so the
+        // user explicitly chooses whether to resume or create a profile.
+        guard isSignedIn else { return false }
+        let canSwitch = role == .student ? profile != nil : teacherProfile != nil
+        guard canSwitch else { return false }
+        currentRole = role
+        isSignedIn = true
+        persist()
+        return true
+    }
+
     func deleteLocalProfile() {
         profile = nil
-        isSignedIn = false
+        if currentRole == .student {
+            currentRole = nil
+            isSignedIn = false
+        }
         defaults.removeObject(forKey: StorageKey.profile)
-        defaults.removeObject(forKey: StorageKey.isSignedIn)
+        persist()
+    }
+
+    func deleteTeacherProfile() {
+        teacherProfile = nil
+        if currentRole == .teacher {
+            currentRole = nil
+            isSignedIn = false
+        }
+        defaults.removeObject(forKey: StorageKey.teacherProfile)
+        persist()
     }
 
     private func persist() {
@@ -229,6 +367,19 @@ final class InvestigatorProfileStore: ObservableObject {
             defaults.set(data, forKey: StorageKey.profile)
         } else {
             defaults.removeObject(forKey: StorageKey.profile)
+        }
+        if
+            let teacherProfile,
+            let data = try? JSONEncoder().encode(teacherProfile)
+        {
+            defaults.set(data, forKey: StorageKey.teacherProfile)
+        } else {
+            defaults.removeObject(forKey: StorageKey.teacherProfile)
+        }
+        if let currentRole {
+            defaults.set(currentRole.rawValue, forKey: StorageKey.currentRole)
+        } else {
+            defaults.removeObject(forKey: StorageKey.currentRole)
         }
         defaults.set(isSignedIn, forKey: StorageKey.isSignedIn)
     }

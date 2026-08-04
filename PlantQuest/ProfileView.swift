@@ -4,6 +4,7 @@ import SwiftUI
 struct ProfileView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var profileStore: InvestigatorProfileStore
+    @EnvironmentObject private var classroomStore: ClassroomStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -38,6 +39,7 @@ struct ProfileView: View {
                     VStack(alignment: .leading, spacing: 22) {
                         profileHero
                         nextActionCard
+                        classroomSection
                         statisticsSection
                         achievementSection
                         identityStatusCard
@@ -250,6 +252,60 @@ struct ProfileView: View {
         )
     }
 
+    private var joinedClassrooms: [Classroom] {
+        classroomStore.classrooms(for: profile.id)
+    }
+
+    private var classroomSection: some View {
+        NavigationLink {
+            ClassroomManagementView()
+        } label: {
+            HStack(spacing: 15) {
+                Image(systemName: "person.3.fill")
+                    .font(.title3.bold())
+                    .foregroundStyle(.white)
+                    .frame(width: 52, height: 52)
+                    .background(PQColor.sky, in: RoundedRectangle(cornerRadius: 16))
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("我的班级")
+                        .font(.headline)
+                        .foregroundStyle(PQColor.ink)
+                    Text(
+                        joinedClassrooms.isEmpty
+                            ? "在这里输入老师提供的班级码"
+                            : joinedClassrooms.map(\.name).joined(separator: " · ")
+                    )
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                }
+
+                Spacer(minLength: 8)
+
+                if !joinedClassrooms.isEmpty {
+                    Text("\(joinedClassrooms.count)")
+                        .font(.caption.bold().monospacedDigit())
+                        .foregroundStyle(PQColor.forest)
+                        .frame(minWidth: 28, minHeight: 28)
+                        .background(PQColor.sprout.opacity(0.18), in: Circle())
+                }
+                Image(systemName: "chevron.right")
+                    .font(.caption.bold())
+                    .foregroundStyle(PQColor.mutedInk)
+            }
+            .padding(16)
+            .background(PQColor.parchment.opacity(0.92), in: RoundedRectangle(cornerRadius: 23))
+            .overlay {
+                RoundedRectangle(cornerRadius: 23)
+                    .stroke(PQColor.sky.opacity(0.18), lineWidth: 1)
+            }
+        }
+        .buttonStyle(ResponsiveCardButtonStyle())
+        .accessibilityIdentifier("profile.classroom.manage")
+    }
+
     private var statisticsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             ProfileSectionTitle(
@@ -359,16 +415,34 @@ struct ProfileView: View {
                 Spacer(minLength: 0)
             }
 
-            HStack(spacing: 10) {
-                Button("编辑资料") {
-                    isEditorPresented = true
-                }
-                .buttonStyle(ProfileSecondaryButtonStyle())
+            VStack(spacing: 10) {
+                HStack(spacing: 10) {
+                    Button("编辑资料") {
+                        isEditorPresented = true
+                    }
+                    .buttonStyle(ProfileSecondaryButtonStyle())
 
-                Button("退出登录") {
-                    isSignOutConfirmationPresented = true
+                    if profileStore.hasTeacherProfile {
+                        Button("切换到教师端") {
+                            _ = profileStore.switchRole(to: .teacher)
+                        }
+                        .buttonStyle(ProfileSecondaryButtonStyle())
+                    } else {
+                        Button("退出登录") {
+                            isSignOutConfirmationPresented = true
+                        }
+                        .buttonStyle(ProfileSecondaryButtonStyle())
+                    }
                 }
-                .buttonStyle(ProfileSecondaryButtonStyle())
+
+                if profileStore.hasTeacherProfile {
+                    Button("退出当前身份") {
+                        isSignOutConfirmationPresented = true
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(PQColor.mutedInk)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                }
             }
         }
         .paperCard()
@@ -712,4 +786,5 @@ private struct ProfileEditorField: View {
     ProfileView {}
         .environmentObject(AppState())
         .environmentObject(InvestigatorProfileStore())
+        .environmentObject(ClassroomStore())
 }

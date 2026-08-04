@@ -2,6 +2,17 @@ import ARKit
 import RealityKit
 import SwiftUI
 
+enum SpatialConclusionLayoutPolicy {
+    static let maximumContentWidth: CGFloat = 520
+
+    static func contentWidth(
+        viewportWidth: CGFloat,
+        horizontalPadding: CGFloat = PQSpacing.md
+    ) -> CGFloat {
+        min(max(viewportWidth - horizontalPadding * 2, 0), maximumContentWidth)
+    }
+}
+
 struct SpatialConclusionView: View {
     let evidence: [ConclusionEvidence]
     let conclusion: String
@@ -16,48 +27,74 @@ struct SpatialConclusionView: View {
     @State private var isConclusionVisible = false
 
     var body: some View {
-        ZStack {
-            if usesLiveAR {
-                ARSpatialEvidenceScene(
-                    evidenceCount: min(evidence.count, 4),
-                    reduceMotion: reduceMotion
+        GeometryReader { viewport in
+            let contentWidth = SpatialConclusionLayoutPolicy.contentWidth(
+                viewportWidth: viewport.size.width
+            )
+
+            ZStack {
+                Color.black
+                    .ignoresSafeArea()
+
+                if usesLiveAR {
+                    ARSpatialEvidenceScene(
+                        evidenceCount: min(evidence.count, 4),
+                        reduceMotion: reduceMotion
+                    )
+                    .ignoresSafeArea()
+                } else {
+                    Image("CaseLeafHero")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(
+                            width: viewport.size.width,
+                            height: viewport.size.height
+                        )
+                        .clipped()
+                        .ignoresSafeArea()
+                        .overlay(Color.black.opacity(0.52))
+                        .accessibilityHidden(true)
+                }
+
+                LinearGradient(
+                    colors: [
+                        Color.black.opacity(0.62),
+                        Color.clear,
+                        Color.black.opacity(0.76)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
                 )
                 .ignoresSafeArea()
-            } else {
-                Image("CaseLeafHero")
-                    .resizable()
-                    .scaledToFill()
-                    .ignoresSafeArea()
-                    .overlay(Color.black.opacity(0.52))
-                    .accessibilityHidden(true)
-            }
+                .allowsHitTesting(false)
 
-            LinearGradient(
-                colors: [
-                    Color.black.opacity(0.62),
-                    Color.clear,
-                    Color.black.opacity(0.76)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
+                VStack(spacing: 0) {
+                    topBar
+                        .frame(width: contentWidth)
 
-            VStack(spacing: 0) {
-                topBar
+                    ScrollView {
+                        evidenceAssembly
+                            .frame(width: contentWidth)
+                            .padding(.vertical, 20)
+                    }
+                    .frame(width: viewport.size.width)
+                    .scrollBounceBehavior(.basedOnSize)
+                    .scrollIndicators(.hidden)
 
-                ScrollView {
-                    evidenceAssembly
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 20)
+                    continuePanel
+                        .frame(width: contentWidth)
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .scrollIndicators(.hidden)
-
-                continuePanel
+                .frame(
+                    width: viewport.size.width,
+                    height: viewport.size.height
+                )
             }
+            .frame(
+                width: viewport.size.width,
+                height: viewport.size.height
+            )
         }
+        .background(Color.black.ignoresSafeArea())
         .task(id: conclusion) {
             await revealEvidence()
         }
@@ -105,7 +142,7 @@ struct SpatialConclusionView: View {
             }
         }
         .padding(.horizontal, PQSpacing.md)
-        .padding(.top, 54)
+        .padding(.top, 8)
     }
 
     private var evidenceAssembly: some View {
@@ -130,7 +167,7 @@ struct SpatialConclusionView: View {
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, 15)
-                    .frame(maxWidth: 520, minHeight: 54)
+                    .frame(maxWidth: .infinity, minHeight: 54)
                     .background(
                         reduceTransparency
                             ? PQColor.forestSolid
@@ -173,7 +210,7 @@ struct SpatialConclusionView: View {
             }
             .foregroundStyle(.white)
             .padding(16)
-            .frame(maxWidth: 520)
+            .frame(maxWidth: .infinity)
             .background(PQColor.forestSolid.opacity(0.94), in: RoundedRectangle(cornerRadius: 19))
             .overlay {
                 RoundedRectangle(cornerRadius: 19)
@@ -183,7 +220,6 @@ struct SpatialConclusionView: View {
             .scaleEffect(reduceMotion || isConclusionVisible ? 1 : 0.82)
             .rotationEffect(.degrees(reduceMotion || isConclusionVisible ? 0 : -3))
         }
-        .padding(.horizontal, PQSpacing.md)
         .accessibilityElement(children: .contain)
     }
 
@@ -199,6 +235,7 @@ struct SpatialConclusionView: View {
                 .foregroundStyle(.white.opacity(0.72))
         }
         .padding(PQSpacing.md)
+        .padding(.bottom, 4)
         .background {
             if reduceTransparency {
                 PQColor.forestSolid
@@ -206,6 +243,8 @@ struct SpatialConclusionView: View {
                 Rectangle().fill(.ultraThinMaterial)
             }
         }
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .padding(.bottom, 8)
     }
 
     @MainActor

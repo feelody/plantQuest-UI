@@ -25,6 +25,8 @@ private enum HomeSheetRoute: Identifiable {
 
 struct HomeView: View {
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var classroomStore: ClassroomStore
+    @EnvironmentObject private var profileStore: InvestigatorProfileStore
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("hasDismissedHomeGuide") private var hasDismissedHomeGuide = false
@@ -85,6 +87,7 @@ struct HomeView: View {
                             homeGuidance
                                 .transition(.opacity.combined(with: .move(edge: .top)))
                         }
+                        classroomTasks
                         heroCaseFile
                         explorationMapEntry
                         secondaryCases
@@ -114,6 +117,62 @@ struct HomeView: View {
                 homeSheet(for: route)
             }
             .toolbarBackground(.hidden, for: .navigationBar)
+        }
+    }
+
+    private var joinedClassroomAssignments: [ClassroomAssignment] {
+        guard let studentID = profileStore.profile?.id else { return [] }
+        return classroomStore.assignments(for: studentID)
+    }
+
+    private var joinedClassrooms: [Classroom] {
+        guard let studentID = profileStore.profile?.id else { return [] }
+        return classroomStore.classrooms(for: studentID)
+    }
+
+    @ViewBuilder
+    private var classroomTasks: some View {
+        if !joinedClassrooms.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                PlantQuestSectionHeading(
+                    title: "课堂任务",
+                    subtitle: joinedClassrooms.map(\.name).joined(separator: " · "),
+                    trailingText: "\(joinedClassroomAssignments.count) 个"
+                )
+                if joinedClassroomAssignments.isEmpty {
+                    HStack(spacing: 12) {
+                        Image(systemName: "clock.badge.questionmark")
+                            .font(.title2)
+                            .foregroundStyle(PQColor.terracotta)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("暂时没有新任务")
+                                .font(.headline)
+                                .foregroundStyle(PQColor.ink)
+                            Text("老师发布后会自动显示在这里。")
+                                .font(.caption)
+                                .foregroundStyle(PQColor.mutedInk)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .paperCard(padding: 14)
+                } else {
+                    ForEach(joinedClassroomAssignments) { assignment in
+                        StudentClassroomAssignmentCard(
+                            assignment: assignment,
+                            startQuest: {
+                                guard let joinedQuest = SampleContent.quest(id: assignment.questID) else {
+                                    return
+                                }
+                                if !appState.hasAccepted(joinedQuest.id) {
+                                    appState.accept(joinedQuest.id)
+                                }
+                                requestQuestStart(joinedQuest)
+                            }
+                        )
+                    }
+                }
+
+            }
         }
     }
 
@@ -288,8 +347,7 @@ struct HomeView: View {
             }
             .padding(20)
             .background {
-                Image("PaperTexture")
-                    .resizable(resizingMode: .tile)
+                PaperTextureSurface(baseColor: PQColor.parchment)
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -477,6 +535,133 @@ struct HomeView: View {
                 pendingQuestStart = selectedQuest
                 sheetRoute = nil
             }
+
+        }
+    }
+}
+
+private struct StudentClassroomAssignmentCard: View {
+    @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var classroomStore: ClassroomStore
+    @EnvironmentObject private var profileStore: InvestigatorProfileStore
+
+    let assignment: ClassroomAssignment
+    let startQuest: () -> Void
+
+    private var quest: Quest? { SampleContent.quest(id: assignment.questID) }
+
+    private var classroomName: String {
+        assignment.classroomID
+            .flatMap(classroomStore.classroom)
+            .map(\.name) ?? "课堂任务"
+    }
+
+    private var completedSession: QuestSession? {
+        appState.completedSession(for: assignment.questID)
+    }
+
+    private var latestSubmission: ClassroomSubmission? {
+        guard let studentID = profileStore.profile?.id else { return nil }
+        return classroomStore.latestSubmission(
+            assignmentID: assignment.id,
+            studentProfileID: studentID
+        )
+    }
+
+    private var hasUnsubmittedWork: Bool {
+        guard let completedSession else { return false }
+        return latestSubmission?.session != completedSession
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 13) {
+                Image(systemName: quest?.symbol ?? "leaf.fill")
+                    .font(.title2.bold())
+                    .foregroundStyle(.white)
+                    .frame(width: 50, height: 50)
+                    .background(PQColor.terracotta, in: RoundedRectangle(cornerRadius: 15))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(quest?.title ?? "课堂调查")
+                        .font(.headline)
+                        .foregroundStyle(PQColor.ink)
+                    Text("\(classroomName) · \(assignment.teacherName) 发布")
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+                Spacer(minLength: 0)
+                Text(assignment.status == .active ? "进行中" : "已结束")
+                    .font(.caption2.bold())
+                    .foregroundStyle(assignment.status == .active ? PQColor.forest : PQColor.mutedInk)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(PQColor.sproutSurface, in: Capsule())
+            }
+
+            if let review = latestSubmission?.review {
+                VStack(alignment: .leading, spacing: 5) {
+                    Label("老师已评价", systemImage: "checkmark.seal.fill")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(PQColor.forest)
+                    Text(review.comment.isEmpty ? "打开作品查看评价结果。" : review.comment)
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(PQColor.sproutSurface, in: RoundedRectangle(cornerRadius: 14))
+            }
+
+            if assignment.status == .active {
+                if hasUnsubmittedWork {
+                    Button {
+                        submitCompletedWork()
+                    } label: {
+                        Label("提交给老师", systemImage: "paperplane.fill")
+                    }
+                    .buttonStyle(PrimaryActionButtonStyle())
+                } else if let latestSubmission {
+                    HStack {
+                        Label("已提交第 \(latestSubmission.version) 版", systemImage: "checkmark.circle.fill")
+                            .font(.subheadline.bold())
+                            .foregroundStyle(PQColor.forest)
+                        Spacer()
+                        Button("再次调查") { startQuest() }
+                            .font(.subheadline.bold())
+                            .foregroundStyle(PQColor.forest)
+                    }
+                    .frame(minHeight: 44)
+                } else {
+                    Button(action: startQuest) {
+                        Label(
+                            appState.activeSession(for: assignment.questID) == nil
+                                ? "开始课堂调查"
+                                : "继续课堂调查",
+                            systemImage: "arrow.right.circle.fill"
+                        )
+                    }
+                    .buttonStyle(PrimaryActionButtonStyle())
+                }
+            } else if latestSubmission == nil {
+                Text("任务已结束，当前没有可提交的作品。")
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+            }
+        }
+        .paperCard()
+    }
+
+    private func submitCompletedWork() {
+        guard
+            let student = profileStore.profile,
+            let completedSession
+        else { return }
+        if classroomStore.submit(
+            assignment: assignment,
+            student: student,
+            session: completedSession
+        ) != nil {
+            HapticFeedback.investigationCompleted()
         }
     }
 }
@@ -581,9 +766,7 @@ private struct QuestResumeChoiceSheet: View {
         if reduceTransparency {
             PQColor.fieldPaper
         } else {
-            Image("PaperTexture")
-                .resizable(resizingMode: .tile)
-                .overlay(PQColor.fieldPaper.opacity(0.18))
+            PaperTextureSurface(baseColor: PQColor.fieldPaper)
         }
     }
 
@@ -767,9 +950,7 @@ private struct QuestStartReminderSheet: View {
                 PQColor.fieldPaper
                     .ignoresSafeArea()
             } else {
-                Image("PaperTexture")
-                    .resizable(resizingMode: .tile)
-                    .overlay(PQColor.fieldPaper.opacity(0.18))
+                PaperTextureSurface(baseColor: PQColor.fieldPaper)
                     .ignoresSafeArea()
             }
 
@@ -930,8 +1111,7 @@ private struct SecondaryCaseFile: View {
         .frame(maxWidth: .infinity, minHeight: 158, alignment: .topLeading)
         .padding(15)
         .background {
-            Image("PaperTexture")
-                .resizable(resizingMode: .tile)
+            PaperTextureSurface(baseColor: PQColor.parchment)
         }
         .overlay(alignment: .leading) {
             Rectangle()

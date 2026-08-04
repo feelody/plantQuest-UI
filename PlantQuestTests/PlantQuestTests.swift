@@ -200,6 +200,208 @@ struct PlantQuestTests {
         #expect(AppState(defaults: defaults).hasAccepted(quest.id))
     }
 
+    @Test func studentAndTeacherProfilesCanSwitchWithoutReplacingEachOther() {
+        let suiteName = "PlantQuestRoles.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = InvestigatorProfileStore(defaults: defaults)
+        #expect(store.createProfile(nickname: "青禾", school: "一中", avatar: .leaf))
+        #expect(store.currentRole == .student)
+        #expect(
+            store.createTeacherProfile(
+                displayName: "林老师",
+                school: "一中",
+                subject: "科学"
+            )
+        )
+        #expect(store.currentRole == .teacher)
+        #expect(store.profile?.nickname == "青禾")
+        #expect(store.switchRole(to: .student))
+        #expect(store.teacherProfile?.displayName == "林老师")
+
+        let restored = InvestigatorProfileStore(defaults: defaults)
+        #expect(restored.currentRole == .student)
+        #expect(restored.profile?.nickname == "青禾")
+        #expect(restored.teacherProfile?.displayName == "林老师")
+    }
+
+    @Test func signingOutRequiresAnExplicitSavedProfileLogin() {
+        let suiteName = "PlantQuestExplicitRelogin.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = InvestigatorProfileStore(defaults: defaults)
+        #expect(store.createProfile(nickname: "青禾", school: "一中", avatar: .leaf))
+
+        store.signOut()
+
+        #expect(!store.isSignedIn)
+        #expect(store.profile?.nickname == "青禾")
+        #expect(!store.switchRole(to: .student))
+        #expect(!store.isSignedIn)
+
+        store.resumeExistingProfile()
+        #expect(store.isSignedIn)
+        #expect(store.currentRole == .student)
+    }
+
+    @Test func classroomJoinSubmitAndReviewPersistWithoutOverwritingVersions() {
+        let suiteName = "PlantQuestClassroom.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let classroom = ClassroomStore(defaults: defaults)
+        let student = InvestigatorProfile(nickname: "小叶")
+        let scienceClass = classroom.createClassroom(
+            name: "校园自然观察班",
+            teacherName: "林老师",
+            code: "123456"
+        )
+        let assignment = classroom.publish(
+            questID: quest.id,
+            teacherName: "林老师",
+            classroomID: scienceClass.id
+        )
+        #expect(classroom.assignments(for: student.id).isEmpty)
+        #expect(classroom.joinClassroom(code: "12345", student: student) == .invalidCode)
+        #expect(
+            classroom.joinClassroom(code: "123456", student: student)
+                == .joined(scienceClass)
+        )
+        #expect(
+            classroom.joinClassroom(code: "123456", student: student)
+                == .alreadyJoined(scienceClass)
+        )
+        #expect(classroom.assignments(for: student.id) == [assignment])
+
+        let duplicatePublish = classroom.publish(
+            questID: quest.id,
+            teacherName: "林老师",
+            classroomID: scienceClass.id
+        )
+        #expect(duplicatePublish.id == assignment.id)
+        #expect(classroom.assignments.count == 1)
+
+        let newlyPublished = classroom.publish(
+            questID: SampleContent.allQuests[1].id,
+            teacherName: "林老师",
+            classroomID: scienceClass.id
+        )
+        #expect(classroom.assignments(for: student.id).contains(newlyPublished))
+
+        var incomplete = QuestSession(questID: quest.id)
+        incomplete.begin()
+        #expect(classroom.submit(assignment: assignment, student: student, session: incomplete) == nil)
+
+        var completed = QuestSession(questID: quest.id)
+        completed.stage = .completed
+        completed.completedAt = .now
+        let first = classroom.submit(
+            assignment: assignment,
+            student: student,
+            session: completed
+        )
+        #expect(first?.version == 1)
+
+        completed.awardedExperience = 80
+        let second = classroom.submit(
+            assignment: assignment,
+            student: student,
+            session: completed
+        )
+        #expect(second?.version == 2)
+        #expect(classroom.submissions(for: assignment.id).count == 2)
+
+        classroom.review(
+            submissionID: second!.id,
+            observation: .excellent,
+            evidence: .strong,
+            reasoning: .developing,
+            comment: "证据完整，再补充排除过程。"
+        )
+
+        let restored = ClassroomStore(defaults: defaults)
+        #expect(restored.submissions(for: assignment.id).count == 2)
+        #expect(
+            restored.latestSubmission(
+                assignmentID: assignment.id,
+                studentProfileID: student.id
+            )?.review?.comment == "证据完整，再补充排除过程。"
+        )
+
+        restored.leaveClassroom(
+            classroomID: scienceClass.id,
+            studentProfileID: student.id
+        )
+        #expect(restored.assignments(for: student.id).isEmpty)
+        #expect(restored.submissions(for: assignment.id).count == 2)
+        #expect(
+            restored.joinClassroom(code: "123456", student: student)
+                == .joined(scienceClass)
+        )
+        #expect(restored.assignments(for: student.id).count == 2)
+    }
+
+    @Test func demoClassroomSeedIsExplicitAndIdempotent() {
+        let suiteName = "PlantQuestDemoClassroom.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let classroom = ClassroomStore(defaults: defaults)
+        let first = classroom.seedDemoClassroom(teacherName: "林老师")
+        let second = classroom.seedDemoClassroom(teacherName: "林老师")
+
+        #expect(first.id == second.id)
+        #expect(classroom.assignments.count == 1)
+        #expect(classroom.participantCount(forClassroom: first.id) == 3)
+        let assignment = classroom.assignments[0]
+        #expect(assignment.classroomID == first.id)
+        #expect(classroom.submissions(for: assignment.id).count == 3)
+        #expect(
+            classroom.submissions(for: assignment.id)
+                .filter { $0.review != nil }.count == 2
+        )
+    }
+
+    @Test func legacyTaskEnrollmentsMigrateToOneClassroomMembership() throws {
+        struct LegacySnapshot: Encodable {
+            let assignments: [ClassroomAssignment]
+            let enrollments: [ClassroomEnrollment]
+            let submissions: [ClassroomSubmission]
+        }
+
+        let suiteName = "PlantQuestLegacyClassroom.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let student = InvestigatorProfile(nickname: "小叶")
+        let assignment = ClassroomAssignment(
+            questID: quest.id,
+            code: "654321",
+            teacherName: "林老师"
+        )
+        let enrollment = ClassroomEnrollment(
+            assignmentID: assignment.id,
+            studentProfileID: student.id,
+            studentAlias: student.nickname
+        )
+        let legacyData = try JSONEncoder().encode(
+            LegacySnapshot(
+                assignments: [assignment],
+                enrollments: [enrollment],
+                submissions: []
+            )
+        )
+        defaults.set(legacyData, forKey: "plantQuest.classroom.snapshot.v1")
+
+        let restored = ClassroomStore(defaults: defaults)
+        #expect(restored.classrooms.count == 1)
+        #expect(restored.classrooms(for: student.id).count == 1)
+        #expect(restored.assignments(for: student.id).count == 1)
+        #expect(restored.assignments[0].classroomID == restored.classrooms[0].id)
+    }
+
     @Test func legacyProgressSnapshotWithoutPreservedSessionsStillDecodes() throws {
         let data = Data(
             """
@@ -256,6 +458,125 @@ struct PlantQuestTests {
                 to: .spatialConclusion
             ) == .forward
         )
+    }
+
+    @Test func traceOverlayCanReachTheWholeCanvasAndScaleDefensively() {
+        let canvas = CGSize(width: 390, height: 330)
+        let farCorner = TraceOverlayTransformPolicy.boundedOffset(
+            CGSize(width: 1_000, height: -1_000),
+            in: canvas
+        )
+
+        #expect(farCorner.width == 187.2)
+        #expect(farCorner.height == -158.4)
+        #expect(
+            TraceOverlayTransformPolicy.clampedScale(0.1)
+                == TraceOverlayTransformPolicy.minimumScale
+        )
+        #expect(
+            TraceOverlayTransformPolicy.clampedScale(9)
+                == TraceOverlayTransformPolicy.maximumScale
+        )
+        #expect(
+            TraceOverlayTransformPolicy.clampedStretch(0.1)
+                == TraceOverlayTransformPolicy.minimumStretch
+        )
+        #expect(
+            TraceOverlayTransformPolicy.clampedStretch(9)
+                == TraceOverlayTransformPolicy.maximumStretch
+        )
+        #expect(
+            TraceOverlayTransformPolicy.defaultOffset(in: canvas)
+                == CGSize(width: 66.3, height: -75.9)
+        )
+    }
+
+    @Test func traceOverlayOnlyAcceptsTouchesNearTheVisibleContour() {
+        let rect = CGRect(x: 0, y: 0, width: 220, height: 100)
+
+        #expect(
+            TraceContourHitPolicy.contains(
+                CGPoint(x: 5, y: 22),
+                pattern: .smoothArc,
+                in: rect
+            )
+        )
+        #expect(
+            !TraceContourHitPolicy.contains(
+                CGPoint(x: 110, y: 98),
+                pattern: .smoothArc,
+                in: rect
+            )
+        )
+    }
+
+    @Test func spatialConclusionWidthAlwaysFitsTheViewport() {
+        #expect(
+            SpatialConclusionLayoutPolicy.contentWidth(viewportWidth: 393)
+                == 361
+        )
+        #expect(
+            SpatialConclusionLayoutPolicy.contentWidth(viewportWidth: 1_024)
+                == SpatialConclusionLayoutPolicy.maximumContentWidth
+        )
+        #expect(
+            SpatialConclusionLayoutPolicy.contentWidth(viewportWidth: 24)
+                == 0
+        )
+        for viewportWidth in [320.0, 375.0, 393.0, 430.0] {
+            let contentWidth = SpatialConclusionLayoutPolicy.contentWidth(
+                viewportWidth: viewportWidth
+            )
+            #expect(contentWidth + PQSpacing.md * 2 <= viewportWidth)
+        }
+    }
+
+    @Test func everyNonEdgeFlagshipEvidenceHasAnInteractiveReview() {
+        let reviewEvidence = quest.evidence.filter { $0.id != "edge" }
+
+        #expect(reviewEvidence.map(\.id) == ["underside", "ground", "control"])
+        for evidence in reviewEvidence {
+            let configuration = EvidenceReviewConfigurationPolicy.configuration(
+                for: evidence
+            )
+            #expect(configuration.choices.count >= 2)
+            #expect(configuration.choices.filter(\.isBestMatch).count == 1)
+        }
+    }
+
+    @Test func demoSeedAlwaysPopulatesTheCurrentTeachersVisibleClassroom() {
+        let suiteName = "PlantQuestTeacherDemoClassroom.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let classroom = ClassroomStore(defaults: defaults)
+        _ = classroom.seedDemoClassroom(teacherName: "林老师")
+        let teacherClassroom = classroom.ensurePrimaryClassroom(for: "陈老师")
+
+        let seeded = classroom.seedDemoClassroom(teacherName: "陈老师")
+        let seededAgain = classroom.seedDemoClassroom(teacherName: "陈老师")
+
+        #expect(seeded.id == teacherClassroom.id)
+        #expect(seededAgain.id == teacherClassroom.id)
+        let assignments = classroom.assignments.filter {
+            $0.classroomID == teacherClassroom.id
+        }
+        #expect(assignments.count == 1)
+        #expect(assignments[0].status == .active)
+        #expect(classroom.submissions(for: assignments[0].id).count == 3)
+        #expect(classroom.participantCount(forClassroom: teacherClassroom.id) == 3)
+    }
+
+    @Test func flagshipReasoningExplainsEveryCandidateAgainstEveryClue() {
+        for suspect in quest.suspects {
+            for evidence in quest.evidence {
+                #expect(
+                    quest.inferences.contains {
+                        $0.suspectID == suspect.id && $0.evidenceID == evidence.id
+                    }
+                )
+            }
+        }
     }
 
     @Test func completionPersistsOnlyOnce() {

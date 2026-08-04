@@ -33,7 +33,7 @@ final class PlantQuestUITests: XCTestCase {
         tap("继续调查", in: app)
 
         tap("收集这条证据", in: app)
-        tap("吻合并收集", in: app)
+        tap("记录这项比较", in: app)
 
         for _ in 0..<3 {
             tap("收集这条证据", in: app)
