@@ -226,6 +226,26 @@ struct PlantQuestTests {
         #expect(restored.teacherProfile?.displayName == "林老师")
     }
 
+    @Test func signingOutRequiresAnExplicitSavedProfileLogin() {
+        let suiteName = "PlantQuestExplicitRelogin.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = InvestigatorProfileStore(defaults: defaults)
+        #expect(store.createProfile(nickname: "青禾", school: "一中", avatar: .leaf))
+
+        store.signOut()
+
+        #expect(!store.isSignedIn)
+        #expect(store.profile?.nickname == "青禾")
+        #expect(!store.switchRole(to: .student))
+        #expect(!store.isSignedIn)
+
+        store.resumeExistingProfile()
+        #expect(store.isSignedIn)
+        #expect(store.currentRole == .student)
+    }
+
     @Test func classroomJoinSubmitAndReviewPersistWithoutOverwritingVersions() {
         let suiteName = "PlantQuestClassroom.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!

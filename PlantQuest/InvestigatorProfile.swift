@@ -327,6 +327,10 @@ final class InvestigatorProfileStore: ObservableObject {
 
     @discardableResult
     func switchRole(to role: AppUserRole) -> Bool {
+        // Role switching belongs to an authenticated session. After signing
+        // out, the identity gateway must show the saved-account picker so the
+        // user explicitly chooses whether to resume or create a profile.
+        guard isSignedIn else { return false }
         let canSwitch = role == .student ? profile != nil : teacherProfile != nil
         guard canSwitch else { return false }
         currentRole = role

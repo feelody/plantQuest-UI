@@ -57,13 +57,17 @@ struct IdentityGatewayView: View {
                         role: .student,
                         symbol: "backpack.fill",
                         title: "我是学生",
-                        detail: "接受任务、收集证据、完成推理"
+                        detail: profileStore.hasStudentProfile
+                            ? "选择已有资料，或创建新的调查员资料"
+                            : "创建调查员资料，开始接受任务"
                     )
                     roleCard(
                         role: .teacher,
                         symbol: "person.2.badge.gearshape.fill",
                         title: "我是教师",
-                        detail: "发布任务、组织课堂、评价报告"
+                        detail: profileStore.hasTeacherProfile
+                            ? "确认教师资料后进入工作台"
+                            : "创建教师资料，发布课堂任务"
                     )
                 }
             }
@@ -79,9 +83,6 @@ struct IdentityGatewayView: View {
         detail: String
     ) -> some View {
         Button {
-            if profileStore.switchRole(to: role) {
-                return
-            }
             withAnimation(reduceMotion ? nil : PQMotion.page) {
                 selectedRole = role
             }
