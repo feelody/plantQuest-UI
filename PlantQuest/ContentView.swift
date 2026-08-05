@@ -67,6 +67,11 @@ struct ContentView: View {
                 quest: SampleContent.flagshipQuest,
                 initialSession: plantRecognitionTestSession
             )
+        } else if launchArguments.contains("-ui-test-quest-briefing") {
+            QuestFlowView(
+                quest: SampleContent.flagshipQuest,
+                initialSession: QuestSession(questID: SampleContent.flagshipQuest.id)
+            )
         } else if launchArguments.contains("-ui-test-evidence-review") {
             EvidenceReviewView(
                 evidence: SampleContent.flagshipQuest.evidence[1],

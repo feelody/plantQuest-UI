@@ -177,6 +177,29 @@ final class PlantQuestUITests: XCTestCase {
         add(screenshot)
     }
 
+    func testQuestBriefingExplainsTheInquiryMethodBeforeDeparture() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-skip-onboarding",
+            "-skip-loading",
+            "-ui-test-quest-briefing"
+        ]
+        app.launch()
+
+        XCTAssertTrue(
+            app.staticTexts["本次调查方法 · 身份推理"]
+                .waitForExistence(timeout: 3)
+        )
+        for step in ["认宿主", "找痕迹", "做对照", "验解释"] {
+            XCTAssertTrue(app.staticTexts[step].exists)
+        }
+
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Inquiry Template Briefing"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
     func testEvidenceReviewHeaderStartsBelowTheStatusBar() throws {
         let app = XCUIApplication()
         app.launchArguments = [
@@ -192,6 +215,31 @@ final class PlantQuestUITests: XCTestCase {
 
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "Evidence Review Layout"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
+    func testCampusLibraryExposesOfflineReferenceCardsBeforeDiscovery() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-skip-onboarding", "-skip-loading"]
+        app.launch()
+
+        tap("图鉴", in: app)
+        XCTAssertTrue(app.staticTexts["校园植物图鉴"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["本地植物知识库"].exists)
+
+        let cherryCard = app.buttons.matching(
+            NSPredicate(format: "label CONTAINS %@", "樱花")
+        ).firstMatch
+        scrollUntilHittable(cherryCard, in: app, attempts: 12)
+        cherryCard.tap()
+
+        XCTAssertTrue(app.staticTexts["樱花"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Cerasus serrulata"].exists)
+        XCTAssertTrue(app.staticTexts["叶片"].exists)
+
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Offline Campus Plant Card"
         screenshot.lifetime = .keepAlways
         add(screenshot)
     }

@@ -70,6 +70,89 @@ enum QuestFlowTransitionPolicy {
     }
 }
 
+private struct TemplateMissionCard: View {
+    let playbook: QuestTemplatePlaybook
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "map.fill")
+                    .font(.headline.bold())
+                    .foregroundStyle(.white)
+                    .frame(width: 42, height: 42)
+                    .background(
+                        LinearGradient(
+                            colors: [PQColor.sky, PQColor.forestSolid],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 13)
+                    )
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("本次调查方法 · \(playbook.title)")
+                        .font(.headline)
+                        .foregroundStyle(PQColor.ink)
+                    Text(playbook.subtitle)
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+            }
+
+            HStack(spacing: 5) {
+                ForEach(Array(playbook.steps.enumerated()), id: \.element.id) { index, step in
+                    VStack(spacing: 6) {
+                        Image(systemName: step.symbol)
+                            .font(.caption.bold())
+                            .foregroundStyle(index == 0 ? .white : PQColor.forest)
+                            .frame(width: 31, height: 31)
+                            .background(
+                                index == 0 ? PQColor.forestSolid : PQColor.sprout.opacity(0.18),
+                                in: Circle()
+                            )
+                        Text(step.title)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(PQColor.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.78)
+                    }
+                    .frame(maxWidth: .infinity)
+
+                    if index < playbook.steps.count - 1 {
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.bold())
+                            .foregroundStyle(PQColor.moss.opacity(0.55))
+                    }
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 5) {
+                Label(playbook.learningGoal, systemImage: "scope")
+                Label(playbook.feedbackRule, systemImage: "lightbulb.fill")
+            }
+            .font(.caption)
+            .foregroundStyle(PQColor.mutedInk)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .background(
+            LinearGradient(
+                colors: [
+                    PQColor.skySurface.opacity(0.92),
+                    PQColor.sproutSurface.opacity(0.88)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ),
+            in: RoundedRectangle(cornerRadius: 22)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 22)
+                .stroke(PQColor.sky.opacity(0.18), lineWidth: 1)
+        }
+    }
+}
+
 private struct FieldObservationGuide {
     let focus: String
     let describe: String
@@ -261,6 +344,8 @@ struct QuestFlowView: View {
     @State private var arGuidance = "缓慢移动镜头，轻点植物附近的地面。"
     @State private var arTrackingIssue: ARTrackingIssue?
     @State private var arClueGuidance: ARClueGuidanceState = .finding
+    @State private var arPlacedEvidenceIndex: Int?
+    @State private var isVirtualMagnifierEnabled = false
     @State private var captureRequestToken = 0
     @State private var plantCaptureRequestToken = 0
     @State private var isCapturing = false
@@ -748,6 +833,8 @@ struct QuestFlowView: View {
                     .foregroundStyle(PQColor.mutedInk)
                     .lineSpacing(5)
 
+                TemplateMissionCard(playbook: quest.template.playbook)
+
                 if dynamicTypeSize.isAccessibilitySize {
                     VStack(spacing: PQSpacing.sm) {
                         briefingFacts
@@ -892,6 +979,7 @@ struct QuestFlowView: View {
                     guidance: $arGuidance,
                     trackingIssue: $arTrackingIssue,
                     clueGuidance: $arClueGuidance,
+                    placedEvidenceIndex: $arPlacedEvidenceIndex,
                     resetToken: arResetToken,
                     recoveryToken: arRecoveryToken,
                     captureRequestToken: plantCaptureRequestToken,
@@ -1019,6 +1107,7 @@ struct QuestFlowView: View {
                     guidance: $arGuidance,
                     trackingIssue: $arTrackingIssue,
                     clueGuidance: $arClueGuidance,
+                    placedEvidenceIndex: $arPlacedEvidenceIndex,
                     resetToken: arResetToken,
                     recoveryToken: arRecoveryToken,
                     captureRequestToken: captureRequestToken,
@@ -1032,6 +1121,14 @@ struct QuestFlowView: View {
                         captureError = message
                     }
                 )
+                .scaleEffect(isVirtualMagnifierEnabled ? 1.55 : 1)
+                .animation(
+                    PQMotion.respectingReduceMotion(
+                        reduceMotion,
+                        preferred: PQMotion.selection
+                    ),
+                    value: isVirtualMagnifierEnabled
+                )
                 .ignoresSafeArea()
             } else if investigationMode == .camera {
                 CameraEvidenceCaptureView(
@@ -1043,6 +1140,14 @@ struct QuestFlowView: View {
                         isCapturing = false
                         captureError = message
                     }
+                )
+                .scaleEffect(isVirtualMagnifierEnabled ? 1.55 : 1)
+                .animation(
+                    PQMotion.respectingReduceMotion(
+                        reduceMotion,
+                        preferred: PQMotion.selection
+                    ),
+                    value: isVirtualMagnifierEnabled
                 )
                 .ignoresSafeArea()
             } else {
@@ -1191,6 +1296,96 @@ struct QuestFlowView: View {
             FieldObservationGuideStrip(guide: observationGuide)
 
             if investigationMode == .augmentedReality, isARAreaLocked {
+                HStack(spacing: 10) {
+                    Image(
+                        systemName: arPlacedEvidenceIndex == session.evidenceIndex
+                            ? "mappin.and.ellipse.circle.fill"
+                            : "hand.tap.fill"
+                    )
+                    .font(.title3.bold())
+                    .foregroundStyle(
+                        arPlacedEvidenceIndex == session.evidenceIndex
+                            ? PQColor.forest
+                            : PQColor.terracotta
+                    )
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(
+                            arPlacedEvidenceIndex == session.evidenceIndex
+                                ? "观察钉已放在现场"
+                                : "点按植物，放下观察钉"
+                        )
+                        .font(.caption.bold())
+                        .foregroundStyle(PQColor.ink)
+                        Text(
+                            arPlacedEvidenceIndex == session.evidenceIndex
+                                ? "位置不准时，直接点按新的位置移动它。"
+                                : "把“在哪里看到”也记进证据；未放置前不会拍摄。"
+                        )
+                        .font(.caption2)
+                        .foregroundStyle(PQColor.mutedInk)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(11)
+                .background(
+                    (arPlacedEvidenceIndex == session.evidenceIndex
+                        ? PQColor.sproutSurface
+                        : PQColor.sunlight.opacity(0.12)),
+                    in: RoundedRectangle(cornerRadius: 15)
+                )
+            }
+
+            if investigationMode != .demo {
+                HStack(spacing: 9) {
+                    Button {
+                        withAnimation(
+                            PQMotion.respectingReduceMotion(
+                                reduceMotion,
+                                preferred: PQMotion.selection
+                            )
+                        ) {
+                            isVirtualMagnifierEnabled.toggle()
+                        }
+                        HapticFeedback.hypothesisChanged()
+                    } label: {
+                        Label(
+                            isVirtualMagnifierEnabled ? "退出 1.6× 放大" : "虚拟放大镜 1.6×",
+                            systemImage: isVirtualMagnifierEnabled
+                                ? "minus.magnifyingglass"
+                                : "plus.magnifyingglass"
+                        )
+                        .font(.caption.bold())
+                        .frame(maxWidth: .infinity, minHeight: 42)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(isVirtualMagnifierEnabled ? .white : PQColor.forest)
+                    .background(
+                        isVirtualMagnifierEnabled
+                            ? PQColor.forestSolid
+                            : PQColor.sprout.opacity(0.16),
+                        in: RoundedRectangle(cornerRadius: 13)
+                    )
+
+                    Label(
+                        investigationMode == .augmentedReality
+                            ? (ARInvestigationView.supportsSceneDepth
+                                ? "LiDAR 深度辅助"
+                                : "AR 空间标记")
+                            : "图像观察",
+                        systemImage: investigationMode == .augmentedReality
+                            ? "cube.transparent"
+                            : "camera.viewfinder"
+                    )
+                    .font(.caption2.bold())
+                    .foregroundStyle(PQColor.mutedInk)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 42)
+                    .background(PQColor.paper.opacity(0.54), in: RoundedRectangle(cornerRadius: 13))
+                }
+            }
+
+            if investigationMode == .augmentedReality, isARAreaLocked {
                 ARClueGuidancePill(state: arClueGuidance)
             }
 
@@ -1231,11 +1426,23 @@ struct QuestFlowView: View {
         isCapturing
             || arTrackingIssue != nil
             || (investigationMode == .augmentedReality && !isARAreaLocked)
+            || (
+                investigationMode == .augmentedReality
+                    && isARAreaLocked
+                    && arPlacedEvidenceIndex != session.evidenceIndex
+            )
     }
 
     private func evidenceActionTitle(for evidence: Evidence) -> String {
         if isCapturing {
             return pendingEvidenceCollection == nil ? "正在保存…" : "正在收入证据袋…"
+        }
+        if
+            investigationMode == .augmentedReality,
+            isARAreaLocked,
+            arPlacedEvidenceIndex != session.evidenceIndex
+        {
+            return "先在植物上放置观察钉"
         }
         if
             demoModeEnabled,
@@ -1930,6 +2137,8 @@ struct QuestFlowView: View {
     private func beginPlantRecognition(_ mode: InvestigationMode) {
         let modeChanged = investigationMode != mode
         investigationMode = mode
+        isVirtualMagnifierEnabled = false
+        arPlacedEvidenceIndex = nil
         arClueGuidance = .finding
         arTrackingIssue = nil
         if modeChanged || session.stage != .plantRecognition {
@@ -1942,6 +2151,8 @@ struct QuestFlowView: View {
     private func beginInvestigation(_ mode: InvestigationMode) {
         let modeChanged = investigationMode != mode
         investigationMode = mode
+        isVirtualMagnifierEnabled = false
+        arPlacedEvidenceIndex = nil
         arClueGuidance = .finding
         arTrackingIssue = nil
         if modeChanged {
@@ -2343,6 +2554,8 @@ struct QuestFlowView: View {
 
         self.pendingEvidenceCollection = nil
         isCapturing = false
+        isVirtualMagnifierEnabled = false
+        arPlacedEvidenceIndex = nil
         performStageTransition {
             $0.collect(
                 pendingEvidenceCollection.evidence,

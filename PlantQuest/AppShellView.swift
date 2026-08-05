@@ -380,10 +380,10 @@ private struct PlantLibraryView: View {
                     LazyVStack(alignment: .leading, spacing: PQSpacing.md) {
                         PlantQuestPageIntro(
                             title: "校园植物图鉴",
-                            subtitle: "亲自调查后，完整档案才会解锁。",
+                            subtitle: "首批校园常见植物可离线查阅；亲自调查会补全你的现场记录。",
                             symbol: "leaf.fill",
                             accent: PQColor.moss,
-                            kicker: "我的自然收藏"
+                            kicker: "本地植物知识库"
                         )
                         .padding(.bottom, PQSpacing.sm)
 
@@ -393,50 +393,46 @@ private struct PlantLibraryView: View {
                         )
 
                         ForEach(SampleContent.plants) { plant in
-                            let isUnlocked = appState.hasDiscoveredPlant(plant.id)
+                            let isObserved = appState.hasDiscoveredPlant(plant.id)
 
                             Button {
-                                guard isUnlocked else { return }
                                 selectedPlant = plant
                             } label: {
                                 HStack(spacing: PQSpacing.md) {
                                     PlantArchiveThumbnail(
                                         plant: plant,
-                                        isUnlocked: isUnlocked
+                                        isObserved: isObserved
                                     )
 
                                     VStack(alignment: .leading, spacing: 4) {
                                         HStack {
-                                            Text(isUnlocked ? plant.name : "待发现植物")
+                                            Text(plant.name)
                                                 .font(.title3.bold())
                                                 .foregroundStyle(PQColor.ink)
-                                            if !isUnlocked {
-                                                Image(systemName: "lock.fill")
-                                                    .font(.caption)
-                                                    .foregroundStyle(PQColor.mutedInk.opacity(0.55))
-                                            }
                                         }
-                                        Text(isUnlocked ? plant.scientificName : "完成相关调查后揭晓")
+                                        Text(plant.scientificName)
                                             .font(.caption.italic())
                                             .foregroundStyle(PQColor.moss)
-                                        Text(isUnlocked ? plant.summary : "去现场收集证据，解锁完整植物档案")
+                                        Text(plant.summary)
                                             .font(.subheadline)
                                             .foregroundStyle(PQColor.mutedInk)
                                             .multilineTextAlignment(.leading)
                                     }
 
                                     Spacer()
-                                    if isUnlocked {
-                                        Image(systemName: "chevron.right")
-                                            .font(.caption.bold())
-                                            .foregroundStyle(PQColor.moss)
-                                    }
+                                    Text(isObserved ? "已观察" : "基础卡")
+                                        .font(.caption2.bold())
+                                        .foregroundStyle(isObserved ? PQColor.forest : PQColor.sky)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 6)
+                                        .background(
+                                            (isObserved ? PQColor.sproutSurface : PQColor.skySurface),
+                                            in: Capsule()
+                                        )
                                 }
                                 .paperCard(padding: 12)
                             }
                             .buttonStyle(.plain)
-                            .disabled(!isUnlocked)
-                            .opacity(isUnlocked ? 1 : 0.72)
                         }
                     }
                     .frame(maxWidth: 760)
@@ -483,13 +479,13 @@ private struct PlantLibraryProgressCard: View {
             .frame(width: 62, height: 62)
 
             VStack(alignment: .leading, spacing: 5) {
-                Text("已解锁 \(unlocked) / \(total) 种植物")
+                Text("已现场记录 \(unlocked) / \(total) 种植物")
                     .font(.headline)
                     .foregroundStyle(PQColor.ink)
                 Text(
                     unlocked == 0
-                        ? "完成第一份现场调查，开启你的植物收藏。"
-                        : "继续观察叶形、叶缘与生境，补全校园自然档案。"
+                        ? "基础特征都能查；完成调查后会留下你自己的观察证据。"
+                        : "继续观察叶形、树皮与物候，把知识卡变成你的现场档案。"
                 )
                 .font(.caption)
                 .foregroundStyle(PQColor.mutedInk)
@@ -513,49 +509,38 @@ private struct PlantLibraryProgressCard: View {
                 .stroke(PQColor.moss.opacity(0.10), lineWidth: 1)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("已解锁 \(unlocked) / \(total) 种植物")
+        .accessibilityLabel("已现场记录 \(unlocked) / \(total) 种植物")
     }
 }
 
 private struct PlantArchiveThumbnail: View {
     let plant: PlantProfile
-    let isUnlocked: Bool
+    let isObserved: Bool
 
     var body: some View {
         ZStack {
-            Image(plant.imageName)
-                .resizable()
-                .scaledToFill()
-                .saturation(isUnlocked ? 1 : 0.12)
-                .blur(radius: isUnlocked ? 0 : 7)
-
-            if isUnlocked {
-                LinearGradient(
-                    colors: [.clear, PQColor.ink.opacity(0.36)],
-                    startPoint: .center,
-                    endPoint: .bottom
+            PlantArtwork(plant: plant)
+            LinearGradient(
+                colors: [.clear, PQColor.ink.opacity(0.36)],
+                startPoint: .center,
+                endPoint: .bottom
+            )
+            Image(systemName: isObserved ? "checkmark.seal.fill" : "book.closed.fill")
+                .font(.caption.bold())
+                .foregroundStyle(.white)
+                .padding(7)
+                .background(
+                    (isObserved ? PQColor.forestSolid : PQColor.sky).opacity(0.86),
+                    in: Circle()
                 )
-                Image(systemName: plant.symbol)
-                    .font(.caption.bold())
-                    .foregroundStyle(.white)
-                    .padding(7)
-                    .background(PQColor.forestSolid.opacity(0.78), in: Circle())
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .padding(7)
-            } else {
-                PQColor.ink.opacity(0.18)
-                Image(systemName: "lock.fill")
-                    .font(.headline)
-                    .foregroundStyle(PQColor.ink)
-                    .frame(width: 42, height: 42)
-                    .background(PQColor.parchment.opacity(0.92), in: Circle())
-            }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .padding(7)
         }
         .frame(width: 88, height: 88)
         .clipShape(RoundedRectangle(cornerRadius: 19))
         .overlay {
             RoundedRectangle(cornerRadius: 19)
-                .stroke(.white.opacity(isUnlocked ? 0.34 : 0.15), lineWidth: 1)
+                .stroke(.white.opacity(0.34), lineWidth: 1)
         }
         .accessibilityHidden(true)
     }
@@ -575,9 +560,7 @@ private struct PlantDetailView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: PQSpacing.lg) {
                         ZStack(alignment: .bottomLeading) {
-                            Image(plant.imageName)
-                                .resizable()
-                                .scaledToFill()
+                            PlantArtwork(plant: plant)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 292)
                                 .clipped()

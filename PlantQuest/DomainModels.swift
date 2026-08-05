@@ -16,6 +16,65 @@ enum QuestTemplate: String, Codable, CaseIterable, Hashable {
     case identityAndDamage
     case seasonalRevisit
     case lookalikeComparison
+
+    var playbook: QuestTemplatePlaybook {
+        switch self {
+        case .identityAndDamage:
+            QuestTemplatePlaybook(
+                title: "身份推理",
+                subtitle: "先认植物，再判断痕迹从哪里来",
+                learningGoal: "把植物原有特征与后来形成的损伤分开。",
+                steps: [
+                    .init(title: "认宿主", symbol: "leaf.fill"),
+                    .init(title: "找痕迹", symbol: "viewfinder"),
+                    .init(title: "做对照", symbol: "square.on.square"),
+                    .init(title: "验解释", symbol: "checkmark.seal.fill")
+                ],
+                feedbackRule: "每条线索只改变候选的可信度，不会直接公布答案。"
+            )
+        case .seasonalRevisit:
+            QuestTemplatePlaybook(
+                title: "季节变化",
+                subtitle: "回到同一地点，比较植物随时间发生的变化",
+                learningGoal: "用同种植物和环境方向作对照，解释物候差异。",
+                steps: [
+                    .init(title: "找同种", symbol: "tree.fill"),
+                    .init(title: "记芽叶", symbol: "camera.macro"),
+                    .init(title: "比方向", symbol: "location.north.fill"),
+                    .init(title: "说变化", symbol: "calendar.badge.clock")
+                ],
+                feedbackRule: "先描述变化，再联系光照、温度与位置，避免倒推原因。"
+            )
+        case .lookalikeComparison:
+            QuestTemplatePlaybook(
+                title: "相似种辨认",
+                subtitle: "看起来相似，不代表就是同一种植物",
+                learningGoal: "学习用叶序、叶缘与叶脉逐项排除相似植物。",
+                steps: [
+                    .init(title: "设样本", symbol: "photo.on.rectangle.angled"),
+                    .init(title: "逐项看", symbol: "list.bullet.clipboard"),
+                    .init(title: "排差异", symbol: "xmark.circle"),
+                    .init(title: "讲依据", symbol: "text.bubble.fill")
+                ],
+                feedbackRule: "颜色和大小只作提示，稳定的形态特征才进入证据链。"
+            )
+        }
+    }
+}
+
+struct QuestTemplatePlaybook: Hashable {
+    struct Step: Identifiable, Hashable {
+        let title: String
+        let symbol: String
+
+        var id: String { title }
+    }
+
+    let title: String
+    let subtitle: String
+    let learningGoal: String
+    let steps: [Step]
+    let feedbackRule: String
 }
 
 enum InvestigationMode: String, Codable, CaseIterable {

@@ -543,10 +543,9 @@ struct PlantQuestTests {
             TraceOverlayTransformPolicy.clampedStretch(9)
                 == TraceOverlayTransformPolicy.maximumStretch
         )
-        #expect(
-            TraceOverlayTransformPolicy.defaultOffset(in: canvas)
-                == CGSize(width: 66.3, height: -75.9)
-        )
+        let defaultOffset = TraceOverlayTransformPolicy.defaultOffset(in: canvas)
+        #expect(abs(defaultOffset.width - 66.3) < 0.000_001)
+        #expect(abs(defaultOffset.height + 75.9) < 0.000_001)
     }
 
     @Test func traceOverlayOnlyAcceptsTouchesNearTheVisibleContour() {
@@ -993,7 +992,7 @@ struct PlantQuestTests {
     @Test func allQuestTemplatesHaveCompleteDynamicContent() {
         #expect(SampleContent.allQuests.count == 3)
         #expect(Set(SampleContent.allQuests.map(\.template)).count == 3)
-        #expect(SampleContent.plants.count == 8)
+        #expect((20...30).contains(SampleContent.plants.count))
 
         for quest in SampleContent.allQuests {
             #expect(quest.evidence.count == 4)
@@ -1001,15 +1000,17 @@ struct PlantQuestTests {
             #expect(!quest.briefing.isEmpty)
             #expect(!quest.reasoningPrompt.isEmpty)
             #expect(!quest.conclusionEvidence.isEmpty)
-            #expect(quest.inferences.count == quest.evidence.count)
+            #expect(quest.inferences.count >= quest.evidence.count)
             #expect(
                 Set(quest.inferences.map(\.evidenceID))
                     == Set(quest.evidence.map(\.id))
             )
             #expect(
-                quest.inferences.allSatisfy {
-                    $0.suspectID == quest.recommendedSuspectID
-                }
+                Set(
+                    quest.inferences
+                        .filter { $0.suspectID == quest.recommendedSuspectID }
+                        .map(\.evidenceID)
+                ) == Set(quest.evidence.map(\.id))
             )
             #expect(
                 quest.plantIDs.allSatisfy { plantID in
@@ -1038,7 +1039,7 @@ struct PlantQuestTests {
 
         #expect(catalog.schemaVersion == 1)
         #expect(catalog.quests.count == 3)
-        #expect(catalog.plants.count == 8)
+        #expect((20...30).contains(catalog.plants.count))
         #expect(Set(catalog.quests.map(\.template)).count == 3)
         #expect(LocalContentCatalog.validationIssues(in: catalog).isEmpty)
         #expect(catalog.quests == SampleContent.allQuests)
@@ -1072,7 +1073,7 @@ struct PlantQuestTests {
         )
     }
 
-    @Test func completingAllCasesUnlocksTheFullCampusArchive() {
+    @Test func completingAllCasesRecordsEveryFeaturedCampusPlant() {
         let suiteName = "PlantQuestAllCases.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -1086,7 +1087,9 @@ struct PlantQuestTests {
         #expect(state.collectedEvidenceCount == 12)
         #expect(state.discoveredPlantCount == 8)
         #expect(state.seasonalRevisitCount == 1)
-        #expect(state.discoveredPlantIDs == Set(SampleContent.plants.map(\.id)))
+        let featuredPlantIDs = Set(SampleContent.allQuests.flatMap(\.plantIDs))
+        #expect(state.discoveredPlantIDs == featuredPlantIDs)
+        #expect(state.discoveredPlantIDs.isSubset(of: Set(SampleContent.plants.map(\.id))))
         #expect(
             ["season-keeper", "detail-finder", "campus-naturalist"].allSatisfy { id in
                 AchievementCatalog.all
@@ -1247,7 +1250,7 @@ struct PlantQuestTests {
     }
 
     @Test func plantArchiveContainsCompleteTraitsAndReciprocalQuestLinks() {
-        #expect(SampleContent.plants.count == 8)
+        #expect((20...30).contains(SampleContent.plants.count))
 
         for plant in SampleContent.plants {
             #expect(!plant.leafShape.isEmpty)
@@ -1260,14 +1263,22 @@ struct PlantQuestTests {
             #expect(!plant.comparison.isEmpty)
             #expect(!plant.observationTip.isEmpty)
             #expect(!plant.imageName.isEmpty)
-            #expect(UIImage(named: plant.imageName) != nil)
-            #expect(!plant.relatedQuestIDs.isEmpty)
 
             for questID in plant.relatedQuestIDs {
                 let relatedQuest = SampleContent.quest(id: questID)
                 #expect(relatedQuest != nil)
                 #expect(relatedQuest?.plantIDs.contains(plant.id) == true)
             }
+        }
+    }
+
+    @Test func everyQuestTemplateHasAReusableInquiryPlaybook() {
+        for template in QuestTemplate.allCases {
+            let playbook = template.playbook
+            #expect(playbook.steps.count == 4)
+            #expect(Set(playbook.steps.map(\.title)).count == 4)
+            #expect(!playbook.learningGoal.isEmpty)
+            #expect(!playbook.feedbackRule.isEmpty)
         }
     }
 

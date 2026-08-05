@@ -27,7 +27,18 @@ enum LocalContentCatalog {
                 let data = try? Data(contentsOf: url),
                 let catalog = try? decode(data)
             else { continue }
-            return catalog
+
+            let bundledIDs = Set(catalog.plants.map(\.id))
+            let supplementalPlants = CampusPlantSupplement.profiles.filter {
+                !bundledIDs.contains($0.id)
+            }
+            let enrichedCatalog = ContentCatalog(
+                schemaVersion: catalog.schemaVersion,
+                quests: catalog.quests,
+                plants: catalog.plants + supplementalPlants
+            )
+            guard validationIssues(in: enrichedCatalog).isEmpty else { continue }
+            return enrichedCatalog
         }
         return nil
     }

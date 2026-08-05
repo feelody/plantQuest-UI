@@ -69,6 +69,56 @@ enum PQColor {
     static let mossSolid = Color(red: 0.31, green: 0.48, blue: 0.26)
 }
 
+/// A plant image that never collapses into an empty asset slot. The first
+/// campus catalog only ships verified photos for featured investigations;
+/// the remaining reference cards use a clearly illustrated fallback instead
+/// of pretending that a generic photograph belongs to that species.
+struct PlantArtwork: View {
+    let plant: PlantProfile
+
+    private var fallbackColors: [Color] {
+        let palettes: [[Color]] = [
+            [Color(red: 0.22, green: 0.48, blue: 0.28), Color(red: 0.68, green: 0.79, blue: 0.39)],
+            [Color(red: 0.13, green: 0.40, blue: 0.43), Color(red: 0.57, green: 0.74, blue: 0.63)],
+            [Color(red: 0.41, green: 0.32, blue: 0.20), Color(red: 0.82, green: 0.63, blue: 0.31)],
+            [Color(red: 0.32, green: 0.27, blue: 0.48), Color(red: 0.63, green: 0.57, blue: 0.74)]
+        ]
+        let seed = plant.id.unicodeScalars.reduce(0) { $0 + Int($1.value) }
+        return palettes[seed % palettes.count]
+    }
+
+    var body: some View {
+        Group {
+            if let image = UIImage(named: plant.imageName) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                ZStack {
+                    LinearGradient(
+                        colors: fallbackColors,
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+
+                    Circle()
+                        .fill(.white.opacity(0.12))
+                        .frame(width: 150, height: 150)
+                        .offset(x: 54, y: -44)
+
+                    Image(systemName: plant.symbol)
+                        .font(.system(size: 70, weight: .light))
+                        .foregroundStyle(.white.opacity(0.88))
+                        .rotationEffect(.degrees(-12))
+                        .shadow(color: .black.opacity(0.14), radius: 12, y: 8)
+                }
+            }
+        }
+        .clipped()
+        .accessibilityHidden(true)
+    }
+}
+
 private extension Color {
     init(
         light: (red: CGFloat, green: CGFloat, blue: CGFloat),

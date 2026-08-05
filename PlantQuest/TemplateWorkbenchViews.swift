@@ -168,9 +168,7 @@ struct PlantRecognitionWorkbench: View {
             HapticFeedback.hypothesisChanged()
         } label: {
             VStack(alignment: .leading, spacing: 7) {
-                Image(plant.imageName)
-                    .resizable()
-                    .scaledToFill()
+                PlantArtwork(plant: plant)
                     .frame(maxWidth: .infinity, minHeight: 68, maxHeight: 82)
                     .clipped()
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -276,6 +274,32 @@ struct PlantRecognitionWorkbench: View {
                     HapticFeedback.selection()
                 }
             )
+
+            if let recordedValue = observations[trait.rawValue] {
+                VStack(alignment: .leading, spacing: 5) {
+                    Label("身份印记：\(recordedValue)", systemImage: "sparkles")
+                        .font(.caption.bold())
+                        .foregroundStyle(PQColor.forest)
+                    Text(trait.learningNote)
+                        .font(.caption2)
+                        .foregroundStyle(PQColor.mutedInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(11)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    LinearGradient(
+                        colors: [
+                            PQColor.sunlight.opacity(0.12),
+                            PQColor.sprout.opacity(0.10)
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    ),
+                    in: RoundedRectangle(cornerRadius: 14)
+                )
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
 
             if observations[trait.rawValue] != nil, activeTraitIndex < requiredTraits.count - 1 {
                 Button {
@@ -662,9 +686,7 @@ private struct HostPlantCandidateCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ZStack(alignment: .topTrailing) {
-                Image(plant.imageName)
-                    .resizable()
-                    .scaledToFill()
+                PlantArtwork(plant: plant)
                     .frame(width: 208, height: 132)
                     .clipped()
                     .saturation(isExcluded ? 0.12 : 1)
