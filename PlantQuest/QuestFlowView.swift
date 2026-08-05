@@ -1241,6 +1241,8 @@ struct QuestFlowView: View {
 
                 ReasoningStepsStrip()
 
+                EvidenceRelationLegend()
+
                 LazyVGrid(columns: reasoningColumns, spacing: PQSpacing.sm) {
                     ForEach(quest.suspects) { suspect in
                         SuspectCard(
@@ -3270,6 +3272,36 @@ private struct ReasoningStepsStrip: View {
     }
 }
 
+private struct EvidenceRelationLegend: View {
+    private let items: [(EvidenceRelation, String)] = [
+        (.supports, "观察与它的常见痕迹吻合"),
+        (.conflicts, "观察与它的常见痕迹相反"),
+        (.uncertain, "这条观察暂时分不出高下")
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("三个按钮怎么用")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(PQColor.ink)
+
+            ForEach(items, id: \.0) { relation, explanation in
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: relation.symbol)
+                        .font(.caption.bold())
+                        .foregroundStyle(relation.color)
+                        .frame(width: 18)
+                    Text("\(relation.title)：\(explanation)")
+                        .font(.caption2)
+                        .foregroundStyle(PQColor.mutedInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .paperCard(padding: 12)
+    }
+}
+
 private struct ReasoningDecisionPanel: View {
     let suspect: Suspect
     let relations: [EvidenceRelation]
@@ -3286,6 +3318,31 @@ private struct ReasoningDecisionPanel: View {
 
     private var uncertainCount: Int {
         relations.filter { $0 == .uncertain }.count
+    }
+
+    private var decisionReading: (title: String, message: String, symbol: String, color: Color) {
+        if conflictingCount > matchingCount {
+            return (
+                "先处理冲突证据",
+                "冲突比支持更多。先回到证据照片，确认是不是把不同位置的痕迹混在了一起。",
+                "exclamationmark.triangle.fill",
+                PQColor.terracotta
+            )
+        }
+        if matchingCount >= 2 && conflictingCount == 0 {
+            return (
+                "证据暂时一致",
+                "目前没有明显冲突，但仍要说明哪些观察还不能单独下结论。",
+                "checkmark.circle.fill",
+                PQColor.moss
+            )
+        }
+        return (
+            "证据还不够集中",
+            "支持、冲突和不确定同时存在。可以保留这个候选，也可以回到现场重新核对关键位置。",
+            "questionmark.circle.fill",
+            PQColor.mutedInk
+        )
     }
 
     var body: some View {
@@ -3306,6 +3363,26 @@ private struct ReasoningDecisionPanel: View {
                 relationCount("不符合", count: conflictingCount, color: PQColor.terracotta)
                 relationCount("不能确定", count: uncertainCount, color: PQColor.mutedInk)
             }
+
+            Label {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(decisionReading.title)
+                        .font(.caption.weight(.bold))
+                    Text(decisionReading.message)
+                        .font(.caption2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } icon: {
+                Image(systemName: decisionReading.symbol)
+                    .font(.headline)
+            }
+            .foregroundStyle(decisionReading.color)
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                decisionReading.color.opacity(0.10),
+                in: RoundedRectangle(cornerRadius: 14)
+            )
 
             Button {
                 onSelect(.retained)
@@ -3378,7 +3455,10 @@ private struct EvidenceAssessmentCard: View {
                     Text(evidence.title)
                         .font(.headline)
                         .foregroundStyle(PQColor.ink)
-                    Text(observation ?? "尚未记录观察")
+                    Text(observation == nil ? "调查提示" : "我的观察")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(PQColor.moss)
+                    Text(observation ?? evidence.instruction)
                         .font(.caption)
                         .foregroundStyle(PQColor.mutedInk)
                         .fixedSize(horizontal: false, vertical: true)
