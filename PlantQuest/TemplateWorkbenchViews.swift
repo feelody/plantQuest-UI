@@ -146,7 +146,7 @@ struct PlantRecognitionWorkbench: View {
 
                                 Text(plant.name)
                                     .font(.subheadline.bold())
-                                Text("吻合 (score(for: plant))/(requiredTraits.count)")
+                                Text("吻合 \(score(for: plant))/\(requiredTraits.count)")
                                     .font(.caption2)
                                     .foregroundStyle(PQColor.mutedInk)
                             }
@@ -169,7 +169,7 @@ struct PlantRecognitionWorkbench: View {
                             }
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("选择(plant.name)作为暂时假设")
+                        .accessibilityLabel("选择\(plant.name)作为暂时假设")
                     }
                 }
             }
@@ -183,7 +183,7 @@ struct PlantRecognitionWorkbench: View {
                     .font(.subheadline.bold())
                     .foregroundStyle(PQColor.ink)
                 Spacer()
-                Text("(observations.count)/(requiredTraits.count)")
+                Text("\(observations.count)/\(requiredTraits.count)")
                     .font(.caption.monospacedDigit().bold())
                     .foregroundStyle(PQColor.moss)
             }
@@ -214,7 +214,7 @@ struct PlantRecognitionWorkbench: View {
             if let selectedPlantID,
                let selectedPlant = plants.first(where: { $0.id == selectedPlantID })
             {
-                Text("当前假设：(selectedPlant.name)")
+                Text("当前假设：\(selectedPlant.name)")
                     .font(.subheadline.bold())
                     .foregroundStyle(PQColor.forest)
                 Text(feedback(for: selectedPlant))
@@ -261,7 +261,7 @@ struct PlantRecognitionWorkbench: View {
         if score == requiredTraits.count {
             return "四项观察都与它吻合。记住：这是基于证据形成的判断，不是照片直接给出的答案。"
         }
-        return "目前有 (score) 项观察与它吻合；如果下一项不一致，可以随时改换假设。"
+        return "目前有 \(score) 项观察与它吻合；如果下一项不一致，可以随时改换假设。"
     }
 }
 

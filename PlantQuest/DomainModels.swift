@@ -207,6 +207,114 @@ struct QuestSession: Equatable, Codable {
     var seasonalChangeFinding: SeasonalChangeFinding?
     var traitComparisonFindings: [String: TraitComparisonFinding]?
 
+    private enum CodingKeys: String, CodingKey {
+        case questID
+        case stage
+        case evidenceIndex
+        case collectedEvidenceIDs
+        case evidencePhotoPaths
+        case evidenceObservations
+        case plantRecognitionPhotoPath
+        case plantTraitObservations
+        case plantRecognitionCompleted
+        case selectedSuspectID
+        case evidenceJudgements
+        case suspectDispositions
+        case reviewedComparisonKeys
+        case comparisonOpacity
+        case isTemplateWorkbenchCompleted
+        case investigationMode
+        case selectedHostPlantID
+        case excludedHostPlantIDs
+        case startedAt
+        case completedAt
+        case awardedExperience
+        case seasonalChangeFinding
+        case traitComparisonFindings
+    }
+
+    init(questID: String) {
+        self.questID = questID
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        questID = try container.decode(String.self, forKey: .questID)
+        stage = try container.decodeIfPresent(QuestStage.self, forKey: .stage) ?? .briefing
+        evidenceIndex = try container.decodeIfPresent(Int.self, forKey: .evidenceIndex) ?? 0
+        collectedEvidenceIDs = try container.decodeIfPresent(
+            Set<String>.self,
+            forKey: .collectedEvidenceIDs
+        ) ?? []
+        evidencePhotoPaths = try container.decodeIfPresent(
+            [String: String].self,
+            forKey: .evidencePhotoPaths
+        ) ?? [:]
+        evidenceObservations = try container.decodeIfPresent(
+            [String: String].self,
+            forKey: .evidenceObservations
+        ) ?? [:]
+        plantRecognitionPhotoPath = try container.decodeIfPresent(
+            String.self,
+            forKey: .plantRecognitionPhotoPath
+        )
+        plantTraitObservations = try container.decodeIfPresent(
+            [String: String].self,
+            forKey: .plantTraitObservations
+        ) ?? [:]
+        plantRecognitionCompleted = try container.decodeIfPresent(
+            Bool.self,
+            forKey: .plantRecognitionCompleted
+        ) ?? false
+        selectedSuspectID = try container.decodeIfPresent(
+            String.self,
+            forKey: .selectedSuspectID
+        )
+        evidenceJudgements = try container.decodeIfPresent(
+            [String: EvidenceRelation].self,
+            forKey: .evidenceJudgements
+        ) ?? [:]
+        suspectDispositions = try container.decodeIfPresent(
+            [String: SuspectDisposition].self,
+            forKey: .suspectDispositions
+        ) ?? [:]
+        reviewedComparisonKeys = try container.decodeIfPresent(
+            Set<String>.self,
+            forKey: .reviewedComparisonKeys
+        ) ?? []
+        comparisonOpacity = try container.decodeIfPresent(
+            Double.self,
+            forKey: .comparisonOpacity
+        ) ?? 0.55
+        isTemplateWorkbenchCompleted = try container.decodeIfPresent(
+            Bool.self,
+            forKey: .isTemplateWorkbenchCompleted
+        ) ?? false
+        investigationMode = try container.decodeIfPresent(
+            InvestigationMode.self,
+            forKey: .investigationMode
+        )
+        selectedHostPlantID = try container.decodeIfPresent(
+            String.self,
+            forKey: .selectedHostPlantID
+        )
+        excludedHostPlantIDs = try container.decodeIfPresent(
+            Set<String>.self,
+            forKey: .excludedHostPlantIDs
+        )
+        startedAt = try container.decodeIfPresent(Date.self, forKey: .startedAt)
+        completedAt = try container.decodeIfPresent(Date.self, forKey: .completedAt)
+        awardedExperience = try container.decodeIfPresent(Int.self, forKey: .awardedExperience)
+        seasonalChangeFinding = try container.decodeIfPresent(
+            SeasonalChangeFinding.self,
+            forKey: .seasonalChangeFinding
+        )
+        traitComparisonFindings = try container.decodeIfPresent(
+            [String: TraitComparisonFinding].self,
+            forKey: .traitComparisonFindings
+        )
+    }
+
     mutating func begin() {
         startedAt = startedAt ?? .now
         stage = .locating

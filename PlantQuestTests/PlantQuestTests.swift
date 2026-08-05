@@ -69,6 +69,26 @@ struct PlantQuestTests {
         )
     }
 
+    @Test func legacyQuestSessionWithoutNewObservationFieldsStillDecodes() throws {
+        let data = Data(
+            """
+            {
+              "questID": "case-leaf-edge",
+              "stage": "investigating",
+              "evidenceIndex": 1,
+              "collectedEvidenceIDs": ["edge"]
+            }
+            """.utf8
+        )
+
+        let session = try JSONDecoder().decode(QuestSession.self, from: data)
+        #expect(session.stage == .investigating)
+        #expect(session.evidenceIndex == 1)
+        #expect(session.collectedEvidenceIDs == Set(["edge"]))
+        #expect(session.evidenceObservations.isEmpty)
+        #expect(session.plantTraitObservations.isEmpty)
+    }
+
     @Test func conclusionRequiresASelectedHypothesis() {
         var session = QuestSession(questID: quest.id)
         session.stage = .reasoning

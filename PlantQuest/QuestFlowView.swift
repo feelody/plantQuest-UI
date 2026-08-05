@@ -648,7 +648,7 @@ struct QuestFlowView: View {
                     Text("\(quest.location)调查点")
                         .font(.system(.largeTitle, design: .serif, weight: .bold))
                         .foregroundStyle(PQColor.ink)
-                    Text("选择调查点，或用示例证据直接开始。")
+                    Text("先认识这株植物，再开始后续调查。")
                         .font(.subheadline)
                         .foregroundStyle(PQColor.mutedInk)
                 }
@@ -1704,7 +1704,7 @@ struct QuestFlowView: View {
                     .joined(separator: "\n")
             }
         } catch {
-            plantCaptureError = "照片无法写入本地手账：(error.localizedDescription)"
+            plantCaptureError = "照片无法写入本地手账：\(error.localizedDescription)"
         }
     }
 
