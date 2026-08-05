@@ -762,6 +762,9 @@ struct QuestFlowView: View {
                         session.plantTraitObservations = [:]
                         session.selectedHostPlantID = nil
                         session.plantRecognitionCompleted = false
+                        pendingPlantPhotoPath = nil
+                        plantCaptureError = nil
+                        isPlantCapturing = false
                         arTrackingIssue = nil
                         arResetToken += 1
                     },
@@ -779,6 +782,24 @@ struct QuestFlowView: View {
                     }
                     .foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.34), radius: 8)
+                } else if
+                    !plantPhotoIsReady,
+                    investigationMode == .camera
+                        || (investigationMode == .augmentedReality && isARAreaLocked)
+                {
+                    ObservationReticle(symbol: "leaf.fill")
+                        .background {
+                            GeometryReader { proxy in
+                                Color.clear.preference(
+                                    key: ObservationReticleFramePreferenceKey.self,
+                                    value: proxy.frame(
+                                        in: .named(
+                                            InvestigationViewportCoordinateSpace.name
+                                        )
+                                    )
+                                )
+                            }
+                        }
                 } else if plantPhotoIsReady {
                     PlantRecognitionWorkbench(
                         plants: recognitionPlants,

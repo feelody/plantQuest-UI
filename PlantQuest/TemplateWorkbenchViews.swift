@@ -221,6 +221,18 @@ struct PlantRecognitionWorkbench: View {
                     .font(.caption)
                     .foregroundStyle(PQColor.mutedInk)
                     .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("特征卡", systemImage: "rectangle.and.pencil.and.ellipsis")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(PQColor.moss)
+                    Text("叶形：\(selectedPlant.leafShape) · 叶缘：\(selectedPlant.leafMargin)")
+                    Text("叶序：\(selectedPlant.leafArrangement) · 叶脉：\(selectedPlant.leafVein)")
+                }
+                .font(.caption2)
+                .foregroundStyle(PQColor.mutedInk)
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(PQColor.sprout.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
             } else {
                 Text("先选一个你暂时相信的候选")
                     .font(.caption)
@@ -287,6 +299,9 @@ private struct PlantTraitObservationRow: View {
                     Text(trait.prompt)
                         .font(.caption2)
                         .foregroundStyle(PQColor.mutedInk)
+                    Text(trait.shortHint)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(PQColor.moss)
                 }
                 Spacer(minLength: 0)
             }

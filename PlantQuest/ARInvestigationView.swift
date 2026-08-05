@@ -257,9 +257,7 @@ struct ARInvestigationView: UIViewRepresentable {
                 self.parent.isAreaLocked = false
                 self.parent.trackingIssue = nil
                 self.parent.clueGuidance = .finding
-                self.parent.guidance = self.parent.purpose == .plantRecognition
-                    ? "缓慢移动镜头，轻点植物附近的地面。"
-                    : "缓慢移动镜头，轻点植物附近的地面。"
+                self.parent.guidance = "缓慢移动镜头，轻点植物附近的地面。"
             }
         }
 
