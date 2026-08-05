@@ -177,7 +177,7 @@ struct QuestFlowView: View {
                 },
                 onUseDemo: {
                     pendingCameraMode = nil
-                    beginInvestigation(.demo)
+                    beginPlantRecognition(.demo)
                 }
             )
             .presentationDetents([.medium, .large])
@@ -198,7 +198,7 @@ struct QuestFlowView: View {
             }
             Button("使用预置现场") {
                 cameraAccessIssue = nil
-                beginInvestigation(.demo)
+                beginPlantRecognition(.demo)
             }
             Button("暂不开始", role: .cancel) {}
         } message: {
