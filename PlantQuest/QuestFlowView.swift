@@ -70,6 +70,177 @@ enum QuestFlowTransitionPolicy {
     }
 }
 
+private struct FieldObservationGuide {
+    let focus: String
+    let describe: String
+    let boundary: String
+
+    static func guide(for evidence: Evidence) -> FieldObservationGuide {
+        switch evidence.id {
+        case "edge":
+            FieldObservationGuide(
+                focus: "沿完整叶缘找到损伤起点",
+                describe: "说清弧线是否连续、边缘是否平滑",
+                boundary: "缺口轮廓只能缩小范围，不能单独定案"
+            )
+        case "underside":
+            FieldObservationGuide(
+                focus: "看叶脉交界、叶柄和卷曲处",
+                describe: "记录看见了什么，也记录没有看见什么",
+                boundary: "“没发现”不等于“绝对没有”"
+            )
+        case "ground":
+            FieldObservationGuide(
+                focus: "把受损高度与地面环境放在一起看",
+                describe: "记录干湿、遮阴和损伤集中位置",
+                boundary: "环境只说明活动条件，不直接等于动物身份"
+            )
+        case "control", "spring-control":
+            FieldObservationGuide(
+                focus: "在同一株或同种植物上找对照",
+                describe: "只比较一个变量：叶缘、芽鳞或位置",
+                boundary: "对照用于排除天然差异，不替代其他证据"
+            )
+        case "bud-position":
+            FieldObservationGuide(
+                focus: "沿枝条看顶芽、侧芽和朝向",
+                describe: "记录新芽集中在哪一侧、哪个位置",
+                boundary: "分布能提示环境影响，仍需光照对照"
+            )
+        case "bud-scale":
+            FieldObservationGuide(
+                focus: "放大芽鳞边缘，不触碰嫩芽",
+                describe: "记录紧闭、松开还是已露出嫩叶",
+                boundary: "芽鳞说明萌动阶段，不单独说明原因"
+            )
+        case "sun-direction":
+            FieldObservationGuide(
+                focus: "比较朝向、遮挡与光照时段",
+                describe: "记录哪一侧先晒到太阳、持续多久",
+                boundary: "方向是线索，需要同种植物对照"
+            )
+        case "leaf-arrangement":
+            FieldObservationGuide(
+                focus: "沿一段枝条看多个叶柄连接点",
+                describe: "判断互生、对生还是轮生",
+                boundary: "一片落叶无法判断叶序"
+            )
+        case "leaf-margin":
+            FieldObservationGuide(
+                focus: "逆光看整圈叶缘是否重复同一纹样",
+                describe: "记录全缘、锯齿或局部破损",
+                boundary: "局部伤口不能当作植物天生叶缘"
+            )
+        case "leaf-vein":
+            FieldObservationGuide(
+                focus: "从叶柄向叶尖追踪主脉与侧脉",
+                describe: "记录三出脉、羽状脉等分叉方式",
+                boundary: "颜色会受光线影响，叶脉通常更稳定"
+            )
+        case "leaf-texture":
+            FieldObservationGuide(
+                focus: "只用目测比较厚薄、光泽和卷曲",
+                describe: "用相同光线和角度比较两片叶",
+                boundary: "不采摘、不揉搓，质感需与叶序叶脉合用"
+            )
+        default:
+            FieldObservationGuide(
+                focus: evidence.instruction,
+                describe: "把看到的现象写成可复述的描述",
+                boundary: "先记录观察，解释留到证据比较阶段"
+            )
+        }
+    }
+}
+
+private enum ReasoningKnowledgePolicy {
+    static func comparisonQuestion(for suspect: Suspect) -> String {
+        switch suspect.id {
+        case "caterpillar": "找不规则啃痕、虫粪或幼虫；若这些都缺席，只能降低可能，不能直接排除。"
+        case "beetle": "找贯穿叶片的孔洞或参差缺刻，并核对是否在不同高度重复出现。"
+        case "slug": "找较平滑的弧形缺口，再核对近地、潮湿等活动条件；两类证据要同时出现。"
+        case "mechanical": "找撕裂、折痕和受力方向；风折或踩踏通常不像连续啃食。"
+        case "sunlight": "比较朝向、遮挡和同种植物，判断萌芽差异是否随光照一起变化。"
+        case "different-species": "先核对两株是否同种；若同种在不同光照下仍不同步，这个解释会减弱。"
+        case "watering": "寻找土壤湿度、浇灌范围等直接痕迹，不能只凭“长得快”反推浇水。"
+        case "damage": "检查枝条折损、芽体受伤和局部异常；受损通常造成延迟，而不是整侧提前。"
+        case "camphor-osmanthus": "用互生/对生、三出脉和叶缘锯齿交叉区分，不用颜色猜名称。"
+        case "same-camphor", "same-osmanthus": "如果是同种，两份样本的叶序、叶脉与叶缘应大体一致。"
+        case "privet-loquat": "质感相似不能定名，还要检查叶序和叶脉是否同时吻合。"
+        default: "先读它的常见特征，再把每条现场观察分别标为更符合、不符合或不能确定。"
+        }
+    }
+
+    static func inference(for evidence: Evidence, suspect: Suspect) -> EvidenceInference? {
+        guard ["caterpillar", "beetle", "slug", "mechanical"].contains(suspect.id) else {
+            return nil
+        }
+
+        let relation: EvidenceRelation
+        let feedback: String
+
+        switch (suspect.id, evidence.id) {
+        case ("caterpillar", "edge"):
+            relation = .conflicts
+            feedback = "毛毛虫常留下方向多变的不规则啃痕；连续、较平滑的弧形缺口不典型。"
+        case ("caterpillar", "underside"):
+            relation = .conflicts
+            feedback = "没有看到幼虫、虫卵或虫粪会削弱这项假设，但一次没发现仍不能绝对排除。"
+        case ("caterpillar", "ground"):
+            relation = .uncertain
+            feedback = "毛毛虫可出现在不同高度，潮湿近地并不是它独有的活动证据。"
+        case ("caterpillar", "control"):
+            relation = .uncertain
+            feedback = "对照叶能证明缺口是后来形成的，却不能区分毛毛虫与其他取食者。"
+        case ("beetle", "edge"):
+            relation = .conflicts
+            feedback = "甲虫更常形成贯穿叶面的孔洞或参差缺刻，与连续平滑弧线不完全吻合。"
+        case ("beetle", "underside"):
+            relation = .uncertain
+            feedback = "未发现虫体只能说明当前画面没有直接活动证据，不能单凭这一点排除甲虫。"
+        case ("beetle", "ground"):
+            relation = .uncertain
+            feedback = "近地和湿润不是甲虫损伤的稳定识别特征，这条证据区分力较弱。"
+        case ("beetle", "control"):
+            relation = .uncertain
+            feedback = "完整叶说明这是后天损伤，但不同动物都可能造成后天损伤。"
+        case ("slug", "edge"):
+            relation = .supports
+            feedback = "较平滑的连续弧形缺口符合软体动物取食，但还要寻找环境证据。"
+        case ("slug", "underside"):
+            relation = .uncertain
+            feedback = "没有虫卵或幼虫有助于排查部分昆虫，却不能直接证明软体动物出现过。"
+        case ("slug", "ground"):
+            relation = .supports
+            feedback = "损伤靠近地面且环境湿润，与蜗牛或蛞蝓偏好的活动条件相符。"
+        case ("slug", "control"):
+            relation = .uncertain
+            feedback = "对照叶支持“后来发生取食”，但不能单独确认是哪一种动物。"
+        case ("mechanical", "edge"):
+            relation = .conflicts
+            feedback = "机械损伤常见尖锐撕裂、折痕或统一受力方向，不像连续圆弧缺口。"
+        case ("mechanical", "underside"):
+            relation = .uncertain
+            feedback = "没有虫体与机械损伤并不矛盾，但缺少受力痕迹时也不足以支持它。"
+        case ("mechanical", "ground"):
+            relation = .uncertain
+            feedback = "近地叶可能被踩碰，湿润环境却不能解释撕裂方式，需要继续看缺口形态。"
+        case ("mechanical", "control"):
+            relation = .uncertain
+            feedback = "对照叶证明损伤是后来的，但虫咬和机械作用都属于后天损伤。"
+        default:
+            return nil
+        }
+
+        return EvidenceInference(
+            evidenceID: evidence.id,
+            suspectID: suspect.id,
+            expectedRelation: relation,
+            feedback: feedback
+        )
+    }
+}
+
 struct QuestFlowView: View {
     let quest: Quest
     let onQuestCompleted: (QuestSession) -> Void
@@ -246,8 +417,8 @@ struct QuestFlowView: View {
             isPresented: $showTraceComparison,
             onDismiss: beginDeferredTraceCollection
         ) {
-            TraceComparisonView(photoPath: pendingTracePhotoPath) {
-                finishTraceComparison()
+            TraceComparisonView(photoPath: pendingTracePhotoPath) { pattern in
+                finishTraceComparison(pattern: pattern)
             }
         }
         .fullScreenCover(
@@ -956,7 +1127,9 @@ struct QuestFlowView: View {
     }
 
     private func investigationControlPanel(for evidence: Evidence) -> some View {
-        VStack(spacing: 13) {
+        let observationGuide = FieldObservationGuide.guide(for: evidence)
+
+        return VStack(spacing: 13) {
             if investigationMode == .augmentedReality, let arTrackingIssue {
                 ARRecoveryPanel(
                     issue: arTrackingIssue,
@@ -1018,6 +1191,8 @@ struct QuestFlowView: View {
 
                 Spacer(minLength: 0)
             }
+
+            FieldObservationGuideStrip(guide: observationGuide)
 
             if investigationMode == .augmentedReality, isARAreaLocked {
                 ARClueGuidancePill(state: arClueGuidance)
@@ -1295,6 +1470,13 @@ struct QuestFlowView: View {
                                 .foregroundStyle(PQColor.mutedInk)
                         }
 
+                        CandidateReferenceCard(
+                            suspect: selectedSuspect,
+                            comparisonQuestion: ReasoningKnowledgePolicy.comparisonQuestion(
+                                for: selectedSuspect
+                            )
+                        )
+
                         ForEach(quest.evidence) { evidence in
                             EvidenceAssessmentCard(
                                 evidence: evidence,
@@ -1441,6 +1623,54 @@ struct QuestFlowView: View {
                 }
                 .paperCard()
 
+                VStack(alignment: .leading, spacing: 13) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        SectionEyebrow(text: "过程收获")
+                        Text("这次学会了什么")
+                            .font(.title3.bold())
+                            .foregroundStyle(PQColor.ink)
+                        Text("手账保存的不只有结论，也保存你以后还能再次使用的观察方法。")
+                            .font(.caption)
+                            .foregroundStyle(PQColor.mutedInk)
+                    }
+
+                    if let selectedHostPlant {
+                        Label {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("认识了\(selectedHostPlant.name)")
+                                    .font(.subheadline.bold())
+                                Text(plantLearningSummary(for: selectedHostPlant))
+                                    .font(.caption)
+                                    .foregroundStyle(PQColor.mutedInk)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        } icon: {
+                            Image(systemName: "leaf.fill")
+                                .foregroundStyle(PQColor.moss)
+                        }
+                    }
+
+                    Label {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("完成了一次完整推理")
+                                .font(.subheadline.bold())
+                            Text(inquiryMethodSummary)
+                                .font(.caption)
+                                .foregroundStyle(PQColor.mutedInk)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    } icon: {
+                        Image(systemName: "arrow.triangle.branch")
+                            .foregroundStyle(PQColor.terracotta)
+                    }
+
+                    InquiryProcessStrip(
+                        currentStep: 3,
+                        labels: ["观察", "描述", "比较", "解释"]
+                    )
+                }
+                .paperCard()
+
                 Text("科学调查允许保留不确定性。一次观察得出的是“当前最合理的解释”，而不是永远不变的答案。")
                     .font(.footnote)
                     .foregroundStyle(PQColor.mutedInk)
@@ -1513,6 +1743,34 @@ struct QuestFlowView: View {
 
     private var conclusionTitle: String {
         quest.suspects.first(where: { $0.id == session.selectedSuspectID })?.name ?? "仍需调查"
+    }
+
+    private func plantLearningSummary(for plant: PlantProfile) -> String {
+        let recorded = [
+            PlantRecognitionTrait.leafShape,
+            .leafMargin,
+            .leafArrangement,
+            .leafVein
+        ].compactMap { trait -> String? in
+            guard let value = session.plantObservation(for: trait) else { return nil }
+            return "\(trait.title)是\(value)"
+        }
+
+        if recorded.isEmpty {
+            return "\(plant.summary) 下次观察时记得：\(plant.observationTip)"
+        }
+        return recorded.joined(separator: "，") + "。下次再认：\(plant.observationTip)"
+    }
+
+    private var inquiryMethodSummary: String {
+        switch quest.template {
+        case .identityAndDamage:
+            "先区分植物天生叶缘与后来损伤，再把痕迹、活动位置和环境条件交叉验证。"
+        case .seasonalRevisit:
+            "先描述芽鳞和芽的位置，再用同种、不同朝向的植物做控制变量比较。"
+        case .lookalikeComparison:
+            "不靠颜色猜名称，而是逐项比较叶序、叶缘、叶脉和质感，再排除不吻合的候选。"
+        }
     }
 
     @ViewBuilder
@@ -1589,30 +1847,21 @@ struct QuestFlowView: View {
             return nil
         }
 
-        guard
-            let inference = quest.inferences.first(where: {
+        guard let inference = quest.inferences.first(where: {
                 $0.evidenceID == evidence.id && $0.suspectID == suspect.id
             })
+            ?? ReasoningKnowledgePolicy.inference(for: evidence, suspect: suspect)
         else {
             return observationSummary(for: evidence)
-                + "这项联系已记录。单条证据通常不足以结案，请继续与其他观察交叉核对。"
+                + "你的标记已保存。参考“\(suspect.subtitle)”继续比较；如果这条观察区分力不够，选择“不能确定”同样合理。"
         }
 
         if selection == inference.expectedRelation {
-            return observationSummary(for: evidence) + "这个联系合理。\(inference.feedback)"
+            return observationSummary(for: evidence) + "参考知识：\(inference.feedback)"
         }
 
-        switch inference.expectedRelation {
-        case .supports:
-            return observationSummary(for: evidence)
-                + "再看一遍这条观察：它更可能支持这项假设。\(inference.feedback)"
-        case .conflicts:
-            return observationSummary(for: evidence)
-                + "这条观察与当前假设存在冲突，但你可以继续保留并寻找更多证据。\(inference.feedback)"
-        case .uncertain:
-            return observationSummary(for: evidence)
-                + "单凭这条证据还无法确定支持或冲突。\(inference.feedback)"
-        }
+        return observationSummary(for: evidence)
+            + "你的标记已保留。再读这条参考知识后，可以修改，也可以带着理由继续保留：\(inference.feedback)"
     }
 
     private func observationSummary(for evidence: Evidence) -> String {
@@ -2007,11 +2256,16 @@ struct QuestFlowView: View {
         showTraceComparison = true
     }
 
-    private func finishTraceComparison() {
+    private func finishTraceComparison(pattern: TracePattern) {
         guard
             let pendingTraceEvidenceID,
             let evidence = quest.evidence.first(where: { $0.id == pendingTraceEvidenceID })
         else { return }
+
+        session.recordEvidenceObservation(
+            evidenceID: evidence.id,
+            observation: pattern.observationText
+        )
 
         deferredTraceCollection = PendingEvidenceCollection(
             evidence: evidence,
@@ -2099,6 +2353,40 @@ struct QuestFlowView: View {
                 photoPath: pendingEvidenceCollection.photoPath,
                 totalEvidence: quest.evidence.count
             )
+        }
+    }
+}
+
+private struct FieldObservationGuideStrip: View {
+    let guide: FieldObservationGuide
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            guideRow(number: "1", title: "找位置", text: guide.focus)
+            guideRow(number: "2", title: "说特征", text: guide.describe)
+            guideRow(number: "3", title: "先别下结论", text: guide.boundary)
+        }
+        .padding(11)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(PQColor.sprout.opacity(0.09), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func guideRow(number: String, title: String, text: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text(number)
+                .font(.caption2.bold())
+                .foregroundStyle(.white)
+                .frame(width: 20, height: 20)
+                .background(PQColor.forest, in: Circle())
+            Text(title)
+                .font(.caption2.bold())
+                .foregroundStyle(PQColor.ink)
+                .frame(width: 68, alignment: .leading)
+            Text(text)
+                .font(.caption2)
+                .foregroundStyle(PQColor.mutedInk)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
         }
     }
 }
@@ -3247,6 +3535,55 @@ private struct SuspectCard: View {
             "\(disposition.title)，已检验 \(assessedCount) 项，共 \(evidenceCount) 项"
         )
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+private struct CandidateReferenceCard: View {
+    let suspect: Suspect
+    let comparisonQuestion: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 11) {
+                Image(systemName: suspect.symbol)
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .frame(width: 38, height: 38)
+                    .background(PQColor.mossSolid, in: RoundedRectangle(cornerRadius: 12))
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("候选知识 · 先读再检验")
+                        .font(.caption2.bold())
+                        .foregroundStyle(PQColor.moss)
+                    Text(suspect.subtitle)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(PQColor.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            Label(comparisonQuestion, systemImage: "scope")
+                .font(.caption)
+                .foregroundStyle(PQColor.mutedInk)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text("下面每次只比较一条证据；系统在你先做判断后，才给出参考知识。")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(PQColor.forest)
+        }
+        .padding(14)
+        .background(
+            LinearGradient(
+                colors: [PQColor.sprout.opacity(0.15), PQColor.paper.opacity(0.72)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ),
+            in: RoundedRectangle(cornerRadius: 18)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(PQColor.forest.opacity(0.12), lineWidth: 1)
+        }
     }
 }
 

@@ -71,10 +71,18 @@ struct PlantRecognitionWorkbench: View {
             && requiredTraits.allSatisfy { observations[$0.rawValue] != nil }
     }
 
+    private var completedTraitCount: Int {
+        requiredTraits.filter { observations[$0.rawValue] != nil }.count
+    }
+
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 14) {
                 header
+                InquiryProcessStrip(
+                    currentStep: isReady ? 2 : (completedTraitCount == 0 ? 0 : 1),
+                    labels: ["先看", "记特征", "比候选", "说明依据"]
+                )
                 candidateStrip
                 observationRows
                 confirmation
@@ -165,7 +173,7 @@ struct PlantRecognitionWorkbench: View {
                             .font(.caption)
                     }
                 }
-                Text("吻合 \(score(for: plant))/\(requiredTraits.count)")
+                Text(candidateStatus(for: plant))
                     .font(.caption2)
                     .foregroundStyle(isSelected ? .white.opacity(0.78) : PQColor.mutedInk)
             }
@@ -222,6 +230,13 @@ struct PlantRecognitionWorkbench: View {
         }
     }
 
+    private func candidateStatus(for plant: PlantProfile) -> String {
+        guard completedTraitCount == requiredTraits.count else {
+            return selectedPlantID == plant.id ? "当前假设 · 等待核对" : "先观察再比较"
+        }
+        return "观察吻合 \(score(for: plant))/\(requiredTraits.count)"
+    }
+
     private var confirmation: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let selectedPlantID,
@@ -234,12 +249,20 @@ struct PlantRecognitionWorkbench: View {
                     .font(.caption)
                     .foregroundStyle(PQColor.mutedInk)
                     .fixedSize(horizontal: false, vertical: true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Label("特征卡", systemImage: "rectangle.and.pencil.and.ellipsis")
+                VStack(alignment: .leading, spacing: 5) {
+                    Label(isReady ? "植物知识卡" : "核对尚未完成", systemImage: "book.pages.fill")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(PQColor.moss)
-                    Text("叶形：\(selectedPlant.leafShape) · 叶缘：\(selectedPlant.leafMargin)")
-                    Text("叶序：\(selectedPlant.leafArrangement) · 叶脉：\(selectedPlant.leafVein)")
+                    if isReady {
+                        Text("叶片：\(selectedPlant.leaf)")
+                        Text("树皮：\(selectedPlant.bark)")
+                        Text("花果与季节：\(selectedPlant.flowerFruit)；\(selectedPlant.season)")
+                        Text("下次再认：\(selectedPlant.observationTip)")
+                            .fontWeight(.semibold)
+                            .foregroundStyle(PQColor.forest)
+                    } else {
+                        Text("完成四项现场观察后，再打开知识卡与自己的记录核对。")
+                    }
                 }
                 .font(.caption2)
                 .foregroundStyle(PQColor.mutedInk)
@@ -253,7 +276,7 @@ struct PlantRecognitionWorkbench: View {
             }
 
             Button(action: onContinue) {
-                Label("确认植物身份，继续调查", systemImage: "arrow.right.circle.fill")
+                Label("用观察依据确认，继续调查", systemImage: "arrow.right.circle.fill")
             }
             .buttonStyle(PrimaryActionButtonStyle())
             .disabled(!isReady)
@@ -283,8 +306,11 @@ struct PlantRecognitionWorkbench: View {
 
     private func feedback(for plant: PlantProfile) -> String {
         let score = score(for: plant)
+        if completedTraitCount < requiredTraits.count {
+            return "先把看到的特征记完整。照片只负责留住现场，植物身份要由你的观察来确认。"
+        }
         if score == requiredTraits.count {
-            return "四项观察都与它吻合。记住：这是基于证据形成的判断，不是照片直接给出的答案。"
+            return "四项观察都与它吻合。现在试着复述依据：它的叶形、叶缘、叶序和叶脉分别是什么？"
         }
         return "目前有 \(score) 项观察与它吻合；如果下一项不一致，可以随时改换假设。"
     }
@@ -347,6 +373,15 @@ private struct PlantTraitObservationRow: View {
                         .buttonStyle(.plain)
                     }
                 }
+            }
+
+
+            if selection != nil {
+                Label(trait.learningNote, systemImage: "lightbulb.fill")
+                    .font(.caption2)
+                    .foregroundStyle(PQColor.forest)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
         .padding(10)

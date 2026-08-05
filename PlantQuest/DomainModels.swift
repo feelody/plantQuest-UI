@@ -76,6 +76,21 @@ enum PlantRecognitionTrait: String, Codable, CaseIterable, Hashable, Identifiabl
         }
     }
 
+    var learningNote: String {
+        switch self {
+        case .leafShape:
+            "叶形是整片叶子的基本轮廓。先忽略虫咬和撕裂，才能把植物本来的形状与后来损伤分开。"
+        case .leafMargin:
+            "叶缘是植物稳定的识别特征之一。规则锯齿通常会沿整圈重复，偶发缺口则只出现在局部。"
+        case .leafArrangement:
+            "叶序要沿一段枝条判断。互生是一节一片交错出现，对生是一节两片相对生长。"
+        case .leafVein:
+            "叶脉像叶片的路网。主脉、侧脉从哪里分出，往往比颜色更能区分相似植物。"
+        case .bark:
+            "树皮会随树龄变化，应同时记录颜色、裂纹和脱落方式，不用单一颜色下结论。"
+        }
+    }
+
     func value(for plant: PlantProfile) -> String {
         switch self {
         case .leafShape: plant.leafShape

@@ -35,6 +35,10 @@ enum TracePattern: String, CaseIterable, Identifiable {
         case .tornEdge: "bolt.fill"
         }
     }
+
+    var observationText: String {
+        "叶缘呈\(title)，\(clue)。"
+    }
 }
 
 enum TraceOverlayTransformPolicy {
@@ -97,7 +101,7 @@ enum TraceContourHitPolicy {
 
 struct TraceComparisonView: View {
     let photoPath: String?
-    let onMatch: () -> Void
+    let onMatch: (TracePattern) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -132,6 +136,12 @@ struct TraceComparisonView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
+
+                    InquiryProcessStrip(
+                        currentStep: 2,
+                        labels: ["找缺口", "说特征", "叠线比较", "留下记录"]
+                    )
+
                     comparisonCanvas
                     patternPicker
                     adjustmentControls
@@ -150,10 +160,10 @@ struct TraceComparisonView: View {
                     .overlay(PQColor.forest.opacity(0.10))
 
                 Button {
-                    onMatch()
+                    onMatch(selectedPattern)
                     dismiss()
                 } label: {
-                    Label("记录这项比较", systemImage: "checkmark.circle.fill")
+                    Label("记录我的观察", systemImage: "checkmark.circle.fill")
                 }
                 .buttonStyle(PrimaryActionButtonStyle())
                 .padding(.horizontal, PQLayout.screenPadding)
@@ -366,7 +376,7 @@ struct TraceComparisonView: View {
                     .font(.headline)
                     .foregroundStyle(PQColor.ink)
                 Spacer()
-                Text("(TracePattern.allCases.count) 种")
+                Text("\(TracePattern.allCases.count) 种")
                     .font(.caption.bold().monospacedDigit())
                     .foregroundStyle(PQColor.moss)
             }
@@ -379,6 +389,15 @@ struct TraceComparisonView: View {
                     patternButton(pattern)
                 }
             }
+
+
+            Label(selectedPattern.observationText, systemImage: "pencil.and.list.clipboard")
+                .font(.caption)
+                .foregroundStyle(PQColor.forest)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(PQColor.sprout.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
         }
     }
 

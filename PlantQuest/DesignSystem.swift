@@ -514,3 +514,63 @@ struct ProgressPips: View {
         .accessibilityLabel("调查进度 \(current + 1) / \(total)")
     }
 }
+
+struct InquiryProcessStrip: View {
+    let currentStep: Int
+    var labels: [String] = ["观察", "描述", "比较", "解释"]
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 5) {
+                ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
+                    step(index: index, label: label)
+                        .frame(maxWidth: .infinity)
+
+                    if index < labels.count - 1 {
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.bold())
+                            .foregroundStyle(PQColor.mutedInk.opacity(0.38))
+                    }
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 7) {
+                ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
+                    step(index: index, label: label)
+                }
+            }
+        }
+        .padding(11)
+        .background(PQColor.sprout.opacity(0.08), in: RoundedRectangle(cornerRadius: 15))
+        .overlay {
+            RoundedRectangle(cornerRadius: 15)
+                .stroke(PQColor.forest.opacity(0.09), lineWidth: 1)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "探究过程：" + labels.enumerated().map { index, label in
+                index == currentStep ? "当前是\(label)" : label
+            }.joined(separator: "，")
+        )
+    }
+
+    private func step(index: Int, label: String) -> some View {
+        let isCurrent = index == currentStep
+        let isCompleted = index < currentStep
+
+        return HStack(spacing: 5) {
+            Image(systemName: isCompleted ? "checkmark.circle.fill" : "\(index + 1).circle.fill")
+                .font(.caption.bold())
+            Text(label)
+                .font(.caption2.weight(isCurrent ? .bold : .semibold))
+                .lineLimit(1)
+        }
+        .foregroundStyle(isCurrent || isCompleted ? PQColor.forest : PQColor.mutedInk)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 5)
+        .background(
+            isCurrent ? PQColor.sunlight.opacity(0.18) : Color.clear,
+            in: Capsule()
+        )
+    }
+}

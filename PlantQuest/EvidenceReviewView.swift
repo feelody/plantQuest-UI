@@ -108,6 +108,30 @@ enum EvidenceReviewConfigurationPolicy {
             )
         }
     }
+
+    static func learningFeedback(
+        for evidence: Evidence,
+        choice: EvidenceReviewChoice
+    ) -> String {
+        switch evidence.id {
+        case "underside":
+            return choice.id == "clear"
+                ? "没有看到虫卵或幼虫，只能降低部分昆虫正在此处活动的可能，不能单独证明是谁造成了缺口。"
+                : "虫卵或幼虫是活动线索，但仍要确认它们与缺口是否在同一片叶、同一时间出现。"
+        case "ground":
+            return choice.id == "damp-low"
+                ? "湿润、近地的环境适合软体动物活动；这是环境证据，需要与缺口轮廓一起使用。"
+                : "干燥和高处损伤与软体动物的常见活动环境不太吻合，应继续比较昆虫或机械损伤。"
+        case "control":
+            return choice.id == "same-shape"
+                ? "同株完整叶保留了植物原本的叶缘。差异只集中在缺口，说明损伤是后来发生的。"
+                : "如果完整叶也重复出现同样缺刻，它可能是植物本来的叶缘，不能急着当作啃食。"
+        default:
+            return choice.isBestMatch
+                ? "这条描述与照片较吻合。先把它作为观察保存，等到推理时再判断它支持哪种解释。"
+                : "细节不足也是有效结果：科学观察允许说“不确定”，再决定是否补拍或保留疑问。"
+        }
+    }
 }
 
 struct EvidenceReviewView: View {
@@ -142,6 +166,11 @@ struct EvidenceReviewView: View {
                         kicker: "证据复核"
                     )
 
+                    InquiryProcessStrip(
+                        currentStep: selectedChoice == nil ? 1 : 2,
+                        labels: ["定位细节", "用话描述", "联系知识", "留待推理"]
+                    )
+
                     evidencePhoto
 
                     VStack(alignment: .leading, spacing: 11) {
@@ -154,19 +183,27 @@ struct EvidenceReviewView: View {
                         }
                     }
 
-                    if selectedChoice != nil {
-                        Label(
-                            "这项观察会加入证据链，推理阶段再与候选假设比较。",
-                            systemImage: "checkmark.circle.fill"
-                        )
-                        .font(.subheadline.weight(.semibold))
+                    if let selectedChoice {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label("这条观察能说明什么？", systemImage: "lightbulb.fill")
+                                .font(.subheadline.weight(.semibold))
+                            Text(
+                                EvidenceReviewConfigurationPolicy.learningFeedback(
+                                    for: evidence,
+                                    choice: selectedChoice
+                                )
+                            )
+                            .font(.caption)
+                            .foregroundStyle(PQColor.mutedInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                            Text("先保存描述，不在这里公布答案；下一步再与每个候选逐条比较。")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(PQColor.moss)
+                        }
                         .foregroundStyle(PQColor.forest)
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(
-                            PQColor.sprout.opacity(0.12),
-                            in: RoundedRectangle(cornerRadius: 16)
-                        )
+                        .background(PQColor.sprout.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
                     }
                 }
                 .frame(maxWidth: 760)

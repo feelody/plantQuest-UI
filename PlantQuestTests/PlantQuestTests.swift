@@ -602,6 +602,29 @@ struct PlantQuestTests {
         }
     }
 
+    @Test func evidenceReviewTeachesTheLimitOfEveryObservation() {
+        for evidence in quest.evidence.filter({ $0.id != "edge" }) {
+            let configuration = EvidenceReviewConfigurationPolicy.configuration(
+                for: evidence
+            )
+            for choice in configuration.choices {
+                let feedback = EvidenceReviewConfigurationPolicy.learningFeedback(
+                    for: evidence,
+                    choice: choice
+                )
+                #expect(!feedback.isEmpty)
+                #expect(feedback != evidence.finding)
+            }
+        }
+    }
+
+    @Test func traceComparisonProducesAReusableWrittenObservation() {
+        for pattern in TracePattern.allCases {
+            #expect(pattern.observationText.contains(pattern.title))
+            #expect(pattern.observationText.contains(pattern.clue))
+        }
+    }
+
     @Test func demoSeedAlwaysPopulatesTheCurrentTeachersVisibleClassroom() {
         let suiteName = "PlantQuestTeacherDemoClassroom.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
