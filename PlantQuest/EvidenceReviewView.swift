@@ -214,6 +214,7 @@ struct EvidenceReviewView: View {
             }
             .scrollIndicators(.hidden)
         }
+        .safeAreaPadding(.top, 8)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
                 Divider()

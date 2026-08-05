@@ -520,27 +520,22 @@ struct InquiryProcessStrip: View {
     var labels: [String] = ["观察", "描述", "比较", "解释"]
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 5) {
+        ZStack(alignment: .top) {
+            Capsule()
+                .fill(PQColor.forest.opacity(0.11))
+                .frame(height: 3)
+                .padding(.horizontal, 34)
+                .padding(.top, 12)
+
+            HStack(alignment: .top, spacing: 4) {
                 ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
                     step(index: index, label: label)
                         .frame(maxWidth: .infinity)
-
-                    if index < labels.count - 1 {
-                        Image(systemName: "chevron.right")
-                            .font(.caption2.bold())
-                            .foregroundStyle(PQColor.mutedInk.opacity(0.38))
-                    }
-                }
-            }
-
-            VStack(alignment: .leading, spacing: 7) {
-                ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
-                    step(index: index, label: label)
                 }
             }
         }
-        .padding(11)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 10)
         .background(PQColor.sprout.opacity(0.08), in: RoundedRectangle(cornerRadius: 15))
         .overlay {
             RoundedRectangle(cornerRadius: 15)
@@ -558,19 +553,39 @@ struct InquiryProcessStrip: View {
         let isCurrent = index == currentStep
         let isCompleted = index < currentStep
 
-        return HStack(spacing: 5) {
-            Image(systemName: isCompleted ? "checkmark.circle.fill" : "\(index + 1).circle.fill")
-                .font(.caption.bold())
+        return VStack(spacing: 6) {
+            ZStack {
+                Circle()
+                    .fill(
+                        isCurrent
+                            ? PQColor.sunlight
+                            : isCompleted
+                                ? PQColor.forest
+                                : PQColor.parchment
+                    )
+                    .frame(width: 27, height: 27)
+                    .overlay {
+                        Circle()
+                            .stroke(PQColor.forest.opacity(isCurrent || isCompleted ? 0 : 0.18))
+                    }
+
+                if isCompleted {
+                    Image(systemName: "checkmark")
+                        .font(.caption2.bold())
+                        .foregroundStyle(.white)
+                } else {
+                    Text("\(index + 1)")
+                        .font(.caption2.bold())
+                        .foregroundStyle(isCurrent ? PQColor.forest : PQColor.mutedInk)
+                }
+            }
+
             Text(label)
                 .font(.caption2.weight(isCurrent ? .bold : .semibold))
-                .lineLimit(1)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.82)
         }
         .foregroundStyle(isCurrent || isCompleted ? PQColor.forest : PQColor.mutedInk)
-        .padding(.horizontal, 6)
-        .padding(.vertical, 5)
-        .background(
-            isCurrent ? PQColor.sunlight.opacity(0.18) : Color.clear,
-            in: Capsule()
-        )
     }
 }

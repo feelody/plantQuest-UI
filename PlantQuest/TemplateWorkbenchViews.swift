@@ -58,6 +58,7 @@ struct PlantRecognitionWorkbench: View {
     let onContinue: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var activeTraitIndex = 0
 
     private let requiredTraits: [PlantRecognitionTrait] = [
         .leafShape,
@@ -96,6 +97,15 @@ struct PlantRecognitionWorkbench: View {
                 .stroke(PQColor.forest.opacity(0.18), lineWidth: 1)
         }
         .shadow(color: .black.opacity(0.24), radius: 22, y: 10)
+        .onAppear {
+            if let firstUnfinished = requiredTraits.firstIndex(where: {
+                observations[$0.rawValue] == nil
+            }) {
+                activeTraitIndex = firstUnfinished
+            } else {
+                activeTraitIndex = requiredTraits.count - 1
+            }
+        }
     }
 
     private var header: some View {
@@ -130,14 +140,16 @@ struct PlantRecognitionWorkbench: View {
                 .font(.subheadline.bold())
                 .foregroundStyle(PQColor.ink)
 
-            LazyVGrid(
-                columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)],
-                spacing: 8
-            ) {
-                ForEach(plants) { plant in
-                    candidateButton(for: plant)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 9) {
+                    ForEach(plants) { plant in
+                        candidateButton(for: plant)
+                            .frame(width: 166)
+                    }
                 }
+                .scrollTargetLayout()
             }
+            .scrollTargetBehavior(.viewAligned)
         }
     }
 
@@ -198,34 +210,86 @@ struct PlantRecognitionWorkbench: View {
     }
 
     private var observationRows: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        let trait = requiredTraits[activeTraitIndex]
+
+        return VStack(alignment: .leading, spacing: 11) {
             HStack {
-                Text("现场核对")
-                    .font(.subheadline.bold())
-                    .foregroundStyle(PQColor.ink)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("收集身份印记")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(PQColor.ink)
+                    Text("每找到一个特征，就缩小一次候选范围")
+                        .font(.caption2)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
                 Spacer()
-                Text("\(observations.count)/\(requiredTraits.count)")
+                Text("\(completedTraitCount)/\(requiredTraits.count)")
                     .font(.caption.monospacedDigit().bold())
                     .foregroundStyle(PQColor.moss)
             }
 
-            ForEach(requiredTraits) { trait in
-                PlantTraitObservationRow(
-                    trait: trait,
-                    options: options(for: trait),
-                    selection: observations[trait.rawValue],
-                    onSelect: { option in
-                        withAnimation(
-                            PQMotion.respectingReduceMotion(
-                                reduceMotion,
-                                preferred: PQMotion.selection
-                            )
-                        ) {
-                            onRecordTrait(trait, option)
+            HStack(spacing: 8) {
+                ForEach(Array(requiredTraits.enumerated()), id: \.element.id) { index, item in
+                    let isRecorded = observations[item.rawValue] != nil
+                    Button {
+                        withAnimation(PQMotion.selection) {
+                            activeTraitIndex = index
                         }
-                        HapticFeedback.selection()
+                    } label: {
+                        VStack(spacing: 4) {
+                            Image(systemName: isRecorded ? "checkmark.seal.fill" : item.symbol)
+                                .font(.caption.bold())
+                            Text(item.title)
+                                .font(.caption2.bold())
+                        }
+                        .foregroundStyle(
+                            activeTraitIndex == index
+                                ? PQColor.forest
+                                : isRecorded ? PQColor.moss : PQColor.mutedInk
+                        )
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(
+                            activeTraitIndex == index
+                                ? PQColor.sunlight.opacity(0.18)
+                                : PQColor.sprout.opacity(0.08),
+                            in: RoundedRectangle(cornerRadius: 12)
+                        )
                     }
-                )
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("查看\(item.title)观察")
+                }
+            }
+
+            PlantTraitObservationRow(
+                trait: trait,
+                options: options(for: trait),
+                selection: observations[trait.rawValue],
+                onSelect: { option in
+                    withAnimation(
+                        PQMotion.respectingReduceMotion(
+                            reduceMotion,
+                            preferred: PQMotion.selection
+                        )
+                    ) {
+                        onRecordTrait(trait, option)
+                    }
+                    HapticFeedback.selection()
+                }
+            )
+
+            if observations[trait.rawValue] != nil, activeTraitIndex < requiredTraits.count - 1 {
+                Button {
+                    withAnimation(PQMotion.page) {
+                        activeTraitIndex += 1
+                    }
+                    HapticFeedback.selection()
+                } label: {
+                    Label("收下印记，观察下一项", systemImage: "arrow.right.circle.fill")
+                        .font(.caption.bold())
+                        .frame(maxWidth: .infinity, minHeight: 42)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(PQColor.moss)
             }
         }
     }
@@ -323,17 +387,24 @@ private struct PlantTraitObservationRow: View {
     let onSelect: (String) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 9) {
                 Image(systemName: trait.symbol)
-                    .font(.headline)
-                    .foregroundStyle(PQColor.forest)
-                    .frame(width: 32, height: 32)
-                    .background(PQColor.sprout.opacity(0.16), in: Circle())
+                    .font(.title2.bold())
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(
+                        LinearGradient(
+                            colors: [PQColor.mossSolid, PQColor.forestSolid],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 14)
+                    )
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(trait.title)
-                        .font(.subheadline.bold())
+                    Text("观察挑战 · \(trait.title)")
+                        .font(.headline.bold())
                         .foregroundStyle(PQColor.ink)
                     Text(trait.prompt)
                         .font(.caption2)
@@ -345,47 +416,61 @@ private struct PlantTraitObservationRow: View {
                 Spacer(minLength: 0)
             }
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 7) {
-                    ForEach(options, id: \.self) { option in
-                        Button {
-                            onSelect(option)
-                        } label: {
-                            HStack(spacing: 5) {
-                                if selection == option {
-                                    Image(systemName: "checkmark")
-                                        .font(.caption2.bold())
-                                }
-                                Text(option)
-                                    .font(.caption2.weight(.semibold))
-                                    .lineLimit(2)
-                            }
-                            .foregroundStyle(selection == option ? .white : PQColor.forest)
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 8)
-                            .background(
-                                selection == option
-                                    ? PQColor.forestSolid
-                                    : PQColor.sprout.opacity(0.12),
-                                in: Capsule()
-                            )
+            VStack(spacing: 7) {
+                ForEach(options, id: \.self) { option in
+                    Button {
+                        onSelect(option)
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: selection == option ? "checkmark.circle.fill" : "circle")
+                                .font(.subheadline.bold())
+                            Text(option)
+                                .font(.caption.weight(.semibold))
+                                .multilineTextAlignment(.leading)
+                            Spacer(minLength: 0)
                         }
-                        .buttonStyle(.plain)
+                        .foregroundStyle(selection == option ? .white : PQColor.forest)
+                        .padding(.horizontal, 11)
+                        .frame(maxWidth: .infinity, minHeight: 42, alignment: .leading)
+                        .background(
+                            selection == option
+                                ? PQColor.forestSolid
+                                : PQColor.parchment.opacity(0.74),
+                            in: RoundedRectangle(cornerRadius: 12)
+                        )
                     }
+                    .buttonStyle(.plain)
                 }
             }
 
-
             if selection != nil {
-                Label(trait.learningNote, systemImage: "lightbulb.fill")
-                    .font(.caption2)
-                    .foregroundStyle(PQColor.forest)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("解锁一条植物观察法", systemImage: "sparkles")
+                        .font(.caption2.bold())
+                    Text(trait.learningNote)
+                        .font(.caption2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .foregroundStyle(PQColor.forest)
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(PQColor.sunlight.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .padding(10)
-        .background(PQColor.paper.opacity(0.50), in: RoundedRectangle(cornerRadius: 16))
+        .padding(13)
+        .background(
+            LinearGradient(
+                colors: [PQColor.paper.opacity(0.90), PQColor.sprout.opacity(0.10)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ),
+            in: RoundedRectangle(cornerRadius: 18)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(PQColor.forest.opacity(0.10), lineWidth: 1)
+        }
     }
 }
 

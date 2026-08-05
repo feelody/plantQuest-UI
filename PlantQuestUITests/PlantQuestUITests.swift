@@ -147,6 +147,55 @@ final class PlantQuestUITests: XCTestCase {
         XCTAssertTrue(app.buttons["开始调查"].waitForExistence(timeout: 2))
     }
 
+    func testPlantRecognitionKeepsNavigationAndProcessInsideThePhoneLayout() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-skip-onboarding",
+            "-skip-loading",
+            "-ui-test-plant-recognition"
+        ]
+        app.launch()
+
+        let title = app.staticTexts["认识植物"]
+        XCTAssertTrue(title.waitForExistence(timeout: 3))
+        XCTAssertGreaterThan(title.frame.minY, 48)
+
+        let processLabels = ["先看", "记特征", "比候选", "说明依据"].map {
+            app.staticTexts[$0]
+        }
+        for label in processLabels {
+            XCTAssertTrue(label.waitForExistence(timeout: 2))
+        }
+        let firstMidY = processLabels[0].frame.midY
+        for label in processLabels.dropFirst() {
+            XCTAssertLessThan(abs(label.frame.midY - firstMidY), 16)
+        }
+
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Plant Recognition Layout"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
+    func testEvidenceReviewHeaderStartsBelowTheStatusBar() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-skip-onboarding",
+            "-skip-loading",
+            "-ui-test-evidence-review"
+        ]
+        app.launch()
+
+        let title = app.staticTexts["证据比较"]
+        XCTAssertTrue(title.waitForExistence(timeout: 3))
+        XCTAssertGreaterThan(title.frame.minY, 48)
+
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Evidence Review Layout"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
     private func tap(_ label: String, in app: XCUIApplication) {
         let element = app.buttons[label]
         scrollUntilHittable(element, in: app)

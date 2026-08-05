@@ -45,19 +45,7 @@ struct ContentView: View {
         ZStack {
             PaperBackground()
 
-            Group {
-                switch route {
-                case .quickStart:
-                    QuickStartView {
-                        hasCompletedQuickStart = true
-                        hasDismissedForcedQuickStart = true
-                    }
-                case .signIn:
-                    IdentityGatewayView()
-                case .app:
-                    AppShellView()
-                }
-            }
+            routedContent
             .id(route)
             .transition(rootTransition)
         }
@@ -70,6 +58,53 @@ struct ContentView: View {
         .environmentObject(profileStore)
         .environmentObject(classroomStore)
     }
+
+    @ViewBuilder
+    private var routedContent: some View {
+#if DEBUG
+        if launchArguments.contains("-ui-test-plant-recognition") {
+            QuestFlowView(
+                quest: SampleContent.flagshipQuest,
+                initialSession: plantRecognitionTestSession
+            )
+        } else if launchArguments.contains("-ui-test-evidence-review") {
+            EvidenceReviewView(
+                evidence: SampleContent.flagshipQuest.evidence[1],
+                photoPath: nil,
+                onComplete: { _ in }
+            )
+        } else {
+            standardRoutedContent
+        }
+#else
+        standardRoutedContent
+#endif
+    }
+
+    @ViewBuilder
+    private var standardRoutedContent: some View {
+        switch route {
+        case .quickStart:
+            QuickStartView {
+                hasCompletedQuickStart = true
+                hasDismissedForcedQuickStart = true
+            }
+        case .signIn:
+            IdentityGatewayView()
+        case .app:
+            AppShellView()
+        }
+    }
+
+#if DEBUG
+    private var plantRecognitionTestSession: QuestSession {
+        var session = QuestSession(questID: SampleContent.flagshipQuest.id)
+        session.stage = .plantRecognition
+        session.investigationMode = .demo
+        session.selectHostPlant("chinese-elm")
+        return session
+    }
+#endif
 
     private var rootTransition: AnyTransition {
         if reduceMotion {

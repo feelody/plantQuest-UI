@@ -986,9 +986,9 @@ struct QuestFlowView: View {
                         },
                         onContinue: finishPlantRecognition
                     )
-                    .frame(maxHeight: 500)
+                    .frame(maxHeight: 580)
                     .padding(.horizontal, PQSpacing.md)
-                    .padding(.bottom, 24)
+                    .padding(.bottom, 12)
                 } else {
                     PlantRecognitionPrompt(
                         isLiveAR: investigationMode == .augmentedReality,
@@ -1006,7 +1006,6 @@ struct QuestFlowView: View {
             guard frame.width > 0, frame.height > 0 else { return }
             captureGuideFrame = frame
         }
-        .ignoresSafeArea()
     }
 
     private var investigation: some View {
@@ -1052,6 +1051,7 @@ struct QuestFlowView: View {
                         ? demoEvidenceAssetName(for: evidence)
                         : nil
                 )
+                .ignoresSafeArea()
             }
 
             if let pendingEvidenceCollection {
@@ -1119,10 +1119,6 @@ struct QuestFlowView: View {
         .onPreferenceChange(ObservationReticleFramePreferenceKey.self) { frame in
             guard frame.width > 0, frame.height > 0 else { return }
             captureGuideFrame = frame
-        }
-        .ignoresSafeArea()
-        .safeAreaInset(edge: .top) {
-            Color.clear.frame(height: 1)
         }
     }
 
