@@ -177,21 +177,26 @@ struct EvidenceReviewView: View {
             }
             .scrollIndicators(.hidden)
         }
-        .safeAreaInset(edge: .bottom) {
-            Button {
-                guard let selectedChoice else { return }
-                onComplete(selectedChoice)
-                dismiss()
-            } label: {
-                Label("记录这项观察", systemImage: "checkmark.circle.fill")
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                Divider()
+                    .overlay(PQColor.forest.opacity(0.10))
+
+                Button {
+                    guard let selectedChoice else { return }
+                    onComplete(selectedChoice)
+                    dismiss()
+                } label: {
+                    Label("记录这项观察", systemImage: "checkmark.circle.fill")
+                }
+                .buttonStyle(PrimaryActionButtonStyle())
+                .disabled(selectedChoice == nil)
+                .opacity(selectedChoice == nil ? 0.48 : 1)
+                .padding(.horizontal, PQLayout.screenPadding)
+                .padding(.top, PQSpacing.sm)
+                .padding(.bottom, 8)
             }
-            .buttonStyle(PrimaryActionButtonStyle())
-            .disabled(selectedChoice == nil)
-            .opacity(selectedChoice == nil ? 0.48 : 1)
-            .padding(.horizontal, 18)
-            .padding(.top, 10)
-            .padding(.bottom, 8)
-            .background(.ultraThinMaterial)
+            .background(.regularMaterial)
         }
     }
 
@@ -231,8 +236,9 @@ struct EvidenceReviewView: View {
             {
                 Image(uiImage: image)
                     .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: 300)
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
             } else {
                 VStack(spacing: 10) {
                     Image(systemName: evidence.symbol)

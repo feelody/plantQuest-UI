@@ -399,7 +399,7 @@ struct PlantRecognitionTopBar: View {
             .accessibilityLabel("离开案件")
         }
         .padding(.horizontal, PQSpacing.md)
-        .padding(.top, 12)
+        .safeAreaPadding(.top, 8)
     }
 }
 

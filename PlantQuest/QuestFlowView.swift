@@ -940,7 +940,8 @@ struct QuestFlowView: View {
 
                 investigationControlPanel(for: evidence)
                     .padding(.horizontal, PQSpacing.md)
-                    .padding(.bottom, 32)
+                    .safeAreaPadding(.bottom, 8)
+                    .padding(.bottom, 8)
             }
         }
         .coordinateSpace(name: InvestigationViewportCoordinateSpace.name)
@@ -2696,7 +2697,6 @@ private struct QuestPageContainer<Content: View>: View {
                 .scrollIndicators(.hidden)
             }
             .toolbarBackground(.hidden, for: .navigationBar)
-            .toolbarColorScheme(.light, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     if let onBack {
@@ -3087,7 +3087,7 @@ private struct InvestigationTopBar: View {
         }
         .shadow(color: .black.opacity(0.22), radius: 18, y: 8)
         .padding(.horizontal, PQSpacing.md)
-        .padding(.top, 54)
+        .safeAreaPadding(.top, 8)
     }
 }
 
@@ -3285,20 +3285,25 @@ private struct ReasoningStepsStrip: View {
     ]
 
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            horizontalSteps
+
+            VStack(alignment: .leading, spacing: 9) {
+                ForEach(steps, id: \.0) { step in
+                    stepLabel(step)
+                }
+            }
+        }
+        .paperCard(padding: 12)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("推理分三步：选择候选，逐条核对证据，保留或排除")
+    }
+
+    private var horizontalSteps: some View {
         HStack(spacing: 6) {
             ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                HStack(spacing: 6) {
-                    Text(step.0)
-                        .font(.caption2.bold())
-                        .foregroundStyle(.white)
-                        .frame(width: 22, height: 22)
-                        .background(PQColor.forest, in: Circle())
-                    Text(step.1)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(PQColor.ink)
-                        .lineLimit(1)
-                }
-                .frame(maxWidth: .infinity)
+                stepLabel(step)
+                    .frame(maxWidth: .infinity)
 
                 if index < steps.count - 1 {
                     Image(systemName: "chevron.right")
@@ -3307,9 +3312,20 @@ private struct ReasoningStepsStrip: View {
                 }
             }
         }
-        .paperCard(padding: 12)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("推理分三步：选择候选，逐条核对证据，保留或排除")
+    }
+
+    private func stepLabel(_ step: (String, String)) -> some View {
+        HStack(spacing: 6) {
+            Text(step.0)
+                .font(.caption2.bold())
+                .foregroundStyle(.white)
+                .frame(width: 22, height: 22)
+                .background(PQColor.forest, in: Circle())
+            Text(step.1)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(PQColor.ink)
+                .lineLimit(1)
+        }
     }
 }
 
@@ -3322,21 +3338,38 @@ private struct EvidenceRelationLegend: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Text("三个按钮怎么用")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(PQColor.ink)
+            HStack(alignment: .firstTextBaseline) {
+                Text("判断每条证据")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(PQColor.ink)
+                Spacer()
+                Text("三种标记")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(PQColor.mutedInk)
+            }
 
             ForEach(items, id: \.0) { relation, explanation in
-                HStack(alignment: .top, spacing: 8) {
+                HStack(alignment: .top, spacing: 9) {
                     Image(systemName: relation.symbol)
                         .font(.caption.bold())
                         .foregroundStyle(relation.color)
-                        .frame(width: 18)
-                    Text("\(relation.title)：\(explanation)")
-                        .font(.caption2)
-                        .foregroundStyle(PQColor.mutedInk)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(width: 26, height: 26)
+                        .background(relation.color.opacity(0.12), in: Circle())
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(relation.title)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(PQColor.ink)
+                        Text(explanation)
+                            .font(.caption2)
+                            .foregroundStyle(PQColor.mutedInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
                 }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 7)
+                .background(relation.color.opacity(0.055), in: RoundedRectangle(cornerRadius: 12))
             }
         }
         .paperCard(padding: 12)

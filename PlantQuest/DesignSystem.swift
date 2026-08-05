@@ -197,10 +197,10 @@ struct PaperCardModifier: ViewModifier {
             .padding(padding)
             .background(
                 PQColor.parchment.opacity(reduceTransparency ? 1 : 0.94),
-                in: RoundedRectangle(cornerRadius: 22)
+                in: RoundedRectangle(cornerRadius: PQLayout.cardRadius, style: .continuous)
             )
             .overlay {
-                RoundedRectangle(cornerRadius: 22)
+                RoundedRectangle(cornerRadius: PQLayout.cardRadius, style: .continuous)
                     .stroke(
                         PQColor.forest.opacity(contrast == .increased ? 0.34 : 0.08),
                         lineWidth: contrast == .increased ? 1.6 : 1
@@ -229,14 +229,14 @@ struct PrimaryActionButtonStyle: ButtonStyle {
             .font(.headline)
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
-            .frame(minHeight: 54)
+            .frame(minHeight: PQLayout.controlHeight)
             .background(
                 configuration.isPressed ? PQColor.mossSolid : PQColor.forestSolid,
-                in: RoundedRectangle(cornerRadius: 18)
+                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
             )
             .overlay {
                 if contrast == .increased {
-                    RoundedRectangle(cornerRadius: 18)
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
                         .stroke(.white.opacity(0.72), lineWidth: 1.5)
                         .padding(3)
                 }

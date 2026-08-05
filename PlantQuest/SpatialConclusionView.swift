@@ -154,7 +154,7 @@ struct SpatialConclusionView: View {
             }
         }
         .padding(.horizontal, PQSpacing.md)
-        .padding(.top, 8)
+        .safeAreaPadding(.top, 8)
     }
 
     private var evidenceAssembly: some View {
