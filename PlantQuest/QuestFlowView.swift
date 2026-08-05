@@ -2686,12 +2686,17 @@ private struct QuestPageContainer<Content: View>: View {
                 PaperBackground()
                 ScrollView {
                     content()
-                        .frame(maxWidth: 760)
+                        .frame(maxWidth: PQLayout.contentMaxWidth)
                         .frame(maxWidth: .infinity)
-                        .padding(PQSpacing.md)
-                        .padding(.bottom, PQSpacing.xl)
+                        .padding(.horizontal, PQLayout.screenPadding)
+                        .padding(.top, PQSpacing.sm)
+                        .padding(.bottom, PQSpacing.xl + PQSpacing.md)
                 }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.hidden)
             }
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbarColorScheme(.light, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     if let onBack {

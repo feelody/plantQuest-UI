@@ -96,6 +96,14 @@ enum PQSpacing {
     static let xl: CGFloat = 32
 }
 
+enum PQLayout {
+    /// The width used by the main content column on iPhone and iPad.
+    static let contentMaxWidth: CGFloat = 720
+    static let screenPadding: CGFloat = 18
+    static let cardRadius: CGFloat = 22
+    static let controlHeight: CGFloat = 52
+}
+
 enum PQMotion {
     static let press = Animation.smooth(duration: 0.15)
     static let selection = Animation.smooth(duration: 0.24)
@@ -400,6 +408,9 @@ struct PlantQuestPageIntro: View {
             Text(title)
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .foregroundStyle(PQColor.ink)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
                 .accessibilityAddTraits(.isHeader)
             Text(subtitle)
                 .font(.subheadline)
@@ -438,10 +449,15 @@ struct PlantQuestSectionHeading: View {
             Text(title)
                 .font(.title3.bold())
                 .foregroundStyle(PQColor.ink)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
             if let subtitle {
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(PQColor.mutedInk)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -455,6 +471,7 @@ struct PlantQuestSectionHeading: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .background(PQColor.sprout.opacity(0.14), in: Capsule())
+                .fixedSize()
         }
     }
 }

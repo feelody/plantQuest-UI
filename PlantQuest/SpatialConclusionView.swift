@@ -32,7 +32,7 @@ struct SpatialConclusionView: View {
                 viewportWidth: viewport.size.width
             )
 
-            ZStack {
+            ZStack(alignment: .bottom) {
                 Color.black
                     .ignoresSafeArea()
 
@@ -75,24 +75,36 @@ struct SpatialConclusionView: View {
                     ScrollView {
                         evidenceAssembly
                             .frame(width: contentWidth)
-                            .padding(.vertical, 20)
+                            .padding(.top, 20)
+                            // Keep the last evidence card above the floating action panel.
+                            .padding(.bottom, 148)
                     }
-                    .frame(width: viewport.size.width)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .scrollBounceBehavior(.basedOnSize)
                     .scrollIndicators(.hidden)
-
-                    continuePanel
-                        .frame(width: contentWidth)
                 }
                 .frame(
                     width: viewport.size.width,
                     height: viewport.size.height
                 )
+
+                LinearGradient(
+                    colors: [.clear, Color.black.opacity(0.66)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 170)
+                .allowsHitTesting(false)
+
+                continuePanel
+                    .frame(width: contentWidth)
+                    .padding(.bottom, max(viewport.safeAreaInsets.bottom, 12))
             }
             .frame(
                 width: viewport.size.width,
                 height: viewport.size.height
             )
+            .ignoresSafeArea()
         }
         .background(Color.black.ignoresSafeArea())
         .task(id: conclusion) {
@@ -235,7 +247,6 @@ struct SpatialConclusionView: View {
                 .foregroundStyle(.white.opacity(0.72))
         }
         .padding(PQSpacing.md)
-        .padding(.bottom, 4)
         .background {
             if reduceTransparency {
                 PQColor.forestSolid
@@ -244,7 +255,7 @@ struct SpatialConclusionView: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .padding(.bottom, 8)
+        .shadow(color: .black.opacity(0.22), radius: 18, y: 7)
     }
 
     @MainActor

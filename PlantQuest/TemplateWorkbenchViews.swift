@@ -122,58 +122,71 @@ struct PlantRecognitionWorkbench: View {
                 .font(.subheadline.bold())
                 .foregroundStyle(PQColor.ink)
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 9) {
-                    ForEach(plants) { plant in
-                        Button {
-                            withAnimation(
-                                PQMotion.respectingReduceMotion(
-                                    reduceMotion,
-                                    preferred: PQMotion.selection
-                                )
-                            ) {
-                                onSelectPlant(plant.id)
-                            }
-                            HapticFeedback.hypothesisChanged()
-                        } label: {
-                            VStack(alignment: .leading, spacing: 7) {
-                                Image(plant.imageName)
-                                    .resizable()
-                                    .scaledToFill()
-                                    .frame(width: 114, height: 68)
-                                    .clipped()
-                                    .clipShape(RoundedRectangle(cornerRadius: 12))
-
-                                Text(plant.name)
-                                    .font(.subheadline.bold())
-                                Text("吻合 \(score(for: plant))/\(requiredTraits.count)")
-                                    .font(.caption2)
-                                    .foregroundStyle(PQColor.mutedInk)
-                            }
-                            .foregroundStyle(PQColor.ink)
-                            .padding(8)
-                            .background(
-                                selectedPlantID == plant.id
-                                    ? PQColor.sprout.opacity(0.24)
-                                    : PQColor.paper.opacity(0.64),
-                                in: RoundedRectangle(cornerRadius: 16)
-                            )
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 16)
-                                    .stroke(
-                                        selectedPlantID == plant.id
-                                            ? PQColor.forest
-                                            : PQColor.forest.opacity(0.10),
-                                        lineWidth: selectedPlantID == plant.id ? 1.6 : 1
-                                    )
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("选择\(plant.name)作为暂时假设")
-                    }
+            LazyVGrid(
+                columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)],
+                spacing: 8
+            ) {
+                ForEach(plants) { plant in
+                    candidateButton(for: plant)
                 }
             }
         }
+    }
+
+    private func candidateButton(for plant: PlantProfile) -> some View {
+        let isSelected = selectedPlantID == plant.id
+
+        return Button {
+            withAnimation(
+                PQMotion.respectingReduceMotion(
+                    reduceMotion,
+                    preferred: PQMotion.selection
+                )
+            ) {
+                onSelectPlant(plant.id)
+            }
+            HapticFeedback.hypothesisChanged()
+        } label: {
+            VStack(alignment: .leading, spacing: 7) {
+                Image(plant.imageName)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity, minHeight: 68, maxHeight: 82)
+                    .clipped()
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(plant.name)
+                        .font(.subheadline.bold())
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    if isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.caption)
+                    }
+                }
+                Text("吻合 \(score(for: plant))/\(requiredTraits.count)")
+                    .font(.caption2)
+                    .foregroundStyle(isSelected ? .white.opacity(0.78) : PQColor.mutedInk)
+            }
+            .foregroundStyle(isSelected ? Color.white : PQColor.ink)
+            .padding(8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                isSelected ? PQColor.forestSolid : PQColor.paper.opacity(0.64),
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(
+                        isSelected ? PQColor.sunlight.opacity(0.64) : PQColor.forest.opacity(0.10),
+                        lineWidth: isSelected ? 1.5 : 1
+                    )
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("选择\(plant.name)作为暂时假设")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var observationRows: some View {
