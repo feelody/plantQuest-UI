@@ -1347,7 +1347,7 @@ struct QuestFlowView: View {
 
     private var spatialConclusion: some View {
         SpatialConclusionView(
-            evidence: quest.conclusionEvidence,
+            evidence: conclusionEvidenceForPresentation,
             conclusion: conclusionTitle,
             usesLiveAR: investigationMode == .augmentedReality
                 && ARInvestigationView.isSupported,
@@ -1357,6 +1357,21 @@ struct QuestFlowView: View {
                 performStageTransition { $0.finishSpatialConclusion() }
             }
         )
+    }
+
+    private var conclusionEvidenceForPresentation: [ConclusionEvidence] {
+        let observations = quest.evidence.compactMap {
+            session.evidenceObservation(for: $0.id)
+        }
+        guard observations.count == quest.conclusionEvidence.count else {
+            return quest.conclusionEvidence
+        }
+        return zip(observations, quest.conclusionEvidence).map { observation, authoredEvidence in
+            ConclusionEvidence(
+                text: observation,
+                isSupporting: authoredEvidence.isSupporting
+            )
+        }
     }
 
     private var conclusionDossier: some View {
