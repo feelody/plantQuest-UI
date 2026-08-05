@@ -428,7 +428,7 @@ struct HostPlantIdentificationWorkbench: View {
     var body: some View {
         VStack(alignment: .leading, spacing: PQSpacing.md) {
             VStack(alignment: .leading, spacing: 4) {
-                SectionEyebrow(text: "STEP 1 · HOST IDENTITY")
+                SectionEyebrow(text: "第一步 · 认识宿主植物")
                 Text("先确认受害植物")
                     .font(.title2.bold())
                     .foregroundStyle(PQColor.ink)
@@ -679,7 +679,7 @@ struct SeasonalRevisitWorkbench: View {
     var body: some View {
         VStack(alignment: .leading, spacing: PQSpacing.md) {
             VStack(alignment: .leading, spacing: 4) {
-                SectionEyebrow(text: "SEASON REVISIT")
+                SectionEyebrow(text: "季节重访")
                 Text("季节重访叠层")
                     .font(.title2.bold())
                     .foregroundStyle(PQColor.ink)
@@ -864,7 +864,7 @@ struct LookalikeComparisonWorkbench: View {
     var body: some View {
         VStack(alignment: .leading, spacing: PQSpacing.md) {
             VStack(alignment: .leading, spacing: 4) {
-                SectionEyebrow(text: "COMPARE BOARD")
+                SectionEyebrow(text: "相似叶对照")
                 Text("相似叶对照板")
                     .font(.title2.bold())
                     .foregroundStyle(PQColor.ink)

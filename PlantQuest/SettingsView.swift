@@ -361,7 +361,7 @@ private struct InvestigationHelpView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: PQSpacing.lg) {
                     VStack(alignment: .leading, spacing: 6) {
-                        SectionEyebrow(text: "FIELD GUIDE")
+                        SectionEyebrow(text: "调查体验")
                         Text("自然调查指南")
                             .font(.system(.largeTitle, design: .serif, weight: .bold))
                             .foregroundStyle(PQColor.ink)
