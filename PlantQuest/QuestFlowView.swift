@@ -257,8 +257,8 @@ struct QuestFlowView: View {
             EvidenceReviewView(
                 evidence: review.evidence,
                 photoPath: review.photoPath
-            ) {
-                finishEvidenceReview(review)
+            ) { choice in
+                finishEvidenceReview(review, choice: choice)
             }
         }
         .sheet(
@@ -1109,7 +1109,10 @@ struct QuestFlowView: View {
                                 Text("\(index + 1). \(evidence.title)")
                                     .font(.headline)
                                     .foregroundStyle(PQColor.ink)
-                                Text(evidence.finding)
+                                Text(
+                                    session.evidenceObservation(for: evidence.id)
+                                        ?? "尚未写下观察"
+                                )
                                     .font(.subheadline)
                                     .foregroundStyle(PQColor.mutedInk)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -1272,6 +1275,7 @@ struct QuestFlowView: View {
                             EvidenceAssessmentCard(
                                 evidence: evidence,
                                 suspectName: selectedSuspect.name,
+                                observation: session.evidenceObservation(for: evidence.id),
                                 selection: session.assessment(
                                     evidenceID: evidence.id,
                                     suspectID: selectedSuspect.id
@@ -1551,21 +1555,32 @@ struct QuestFlowView: View {
                 $0.evidenceID == evidence.id && $0.suspectID == suspect.id
             })
         else {
-            return "这项联系已记录。单条证据通常不足以结案，请继续与其他观察交叉核对。"
+            return observationSummary(for: evidence)
+                + "这项联系已记录。单条证据通常不足以结案，请继续与其他观察交叉核对。"
         }
 
         if selection == inference.expectedRelation {
-            return "这个联系合理。\(inference.feedback)"
+            return observationSummary(for: evidence) + "这个联系合理。\(inference.feedback)"
         }
 
         switch inference.expectedRelation {
         case .supports:
-            return "再看一遍这条观察：它更可能支持这项假设。\(inference.feedback)"
+            return observationSummary(for: evidence)
+                + "再看一遍这条观察：它更可能支持这项假设。\(inference.feedback)"
         case .conflicts:
-            return "这条观察与当前假设存在冲突，但你可以继续保留并寻找更多证据。\(inference.feedback)"
+            return observationSummary(for: evidence)
+                + "这条观察与当前假设存在冲突，但你可以继续保留并寻找更多证据。\(inference.feedback)"
         case .uncertain:
-            return "单凭这条证据还无法确定支持或冲突。\(inference.feedback)"
+            return observationSummary(for: evidence)
+                + "单凭这条证据还无法确定支持或冲突。\(inference.feedback)"
         }
+    }
+
+    private func observationSummary(for evidence: Evidence) -> String {
+        guard let observation = session.evidenceObservation(for: evidence.id) else {
+            return "你还没有为这条证据写下观察。"
+        }
+        return "你记录为“\(observation)”。"
     }
 
     private var completionAchievement: Achievement {
@@ -1986,7 +2001,14 @@ struct QuestFlowView: View {
         )
     }
 
-    private func finishEvidenceReview(_ review: PendingEvidenceReview) {
+    private func finishEvidenceReview(
+        _ review: PendingEvidenceReview,
+        choice: EvidenceReviewChoice
+    ) {
+        session.recordEvidenceObservation(
+            evidenceID: review.evidence.id,
+            observation: choice.title
+        )
         deferredReviewCollection = PendingEvidenceCollection(
             evidence: review.evidence,
             photoPath: review.photoPath
@@ -3338,6 +3360,7 @@ private struct ReasoningDecisionPanel: View {
 private struct EvidenceAssessmentCard: View {
     let evidence: Evidence
     let suspectName: String
+    let observation: String?
     let selection: EvidenceRelation?
     let feedback: String?
     let onSelect: (EvidenceRelation) -> Void
@@ -3355,7 +3378,7 @@ private struct EvidenceAssessmentCard: View {
                     Text(evidence.title)
                         .font(.headline)
                         .foregroundStyle(PQColor.ink)
-                    Text(evidence.finding)
+                    Text(observation ?? "尚未记录观察")
                         .font(.caption)
                         .foregroundStyle(PQColor.mutedInk)
                         .fixedSize(horizontal: false, vertical: true)

@@ -113,7 +113,7 @@ enum EvidenceReviewConfigurationPolicy {
 struct EvidenceReviewView: View {
     let evidence: Evidence
     let photoPath: String?
-    let onComplete: () -> Void
+    let onComplete: (EvidenceReviewChoice) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var selectedChoiceID: String?
@@ -154,24 +154,17 @@ struct EvidenceReviewView: View {
                         }
                     }
 
-                    if let selectedChoice {
+                    if selectedChoice != nil {
                         Label(
-                            selectedChoice.isBestMatch
-                                ? "与照片细节一致，可以记录。"
-                                : "再看一眼照片中的位置、边缘和重复特征。",
-                            systemImage: selectedChoice.isBestMatch
-                                ? "checkmark.circle.fill"
-                                : "arrow.counterclockwise.circle.fill"
+                            "这项观察会加入证据链，推理阶段再与候选假设比较。",
+                            systemImage: "checkmark.circle.fill"
                         )
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(
-                            selectedChoice.isBestMatch ? PQColor.forest : PQColor.terracotta
-                        )
+                        .foregroundStyle(PQColor.forest)
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(
-                            (selectedChoice.isBestMatch ? PQColor.sprout : PQColor.terracotta)
-                                .opacity(0.12),
+                            PQColor.sprout.opacity(0.12),
                             in: RoundedRectangle(cornerRadius: 16)
                         )
                     }
@@ -186,14 +179,15 @@ struct EvidenceReviewView: View {
         }
         .safeAreaInset(edge: .bottom) {
             Button {
-                onComplete()
+                guard let selectedChoice else { return }
+                onComplete(selectedChoice)
                 dismiss()
             } label: {
-                Label("确认这项比较", systemImage: "checkmark.circle.fill")
+                Label("记录这项观察", systemImage: "checkmark.circle.fill")
             }
             .buttonStyle(PrimaryActionButtonStyle())
-            .disabled(selectedChoice?.isBestMatch != true)
-            .opacity(selectedChoice?.isBestMatch == true ? 1 : 0.48)
+            .disabled(selectedChoice == nil)
+            .opacity(selectedChoice == nil ? 0.48 : 1)
             .padding(.horizontal, 18)
             .padding(.top, 10)
             .padding(.bottom, 8)
@@ -298,7 +292,7 @@ struct EvidenceReviewView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 isSelected
-                    ? (choice.isBestMatch ? PQColor.forestSolid : PQColor.terracotta)
+                    ? PQColor.forestSolid
                     : PQColor.parchment,
                 in: RoundedRectangle(cornerRadius: 18)
             )

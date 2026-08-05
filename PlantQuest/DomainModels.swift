@@ -188,6 +188,7 @@ struct QuestSession: Equatable, Codable {
     var evidenceIndex = 0
     var collectedEvidenceIDs: Set<String> = []
     var evidencePhotoPaths: [String: String] = [:]
+    var evidenceObservations: [String: String] = [:]
     var plantRecognitionPhotoPath: String?
     var plantTraitObservations: [String: String] = [:]
     var plantRecognitionCompleted = false
@@ -269,6 +270,17 @@ struct QuestSession: Equatable, Codable {
         } else {
             stage = .reviewingEvidence
         }
+    }
+
+    mutating func recordEvidenceObservation(
+        evidenceID: String,
+        observation: String
+    ) {
+        evidenceObservations[evidenceID] = observation
+    }
+
+    func evidenceObservation(for evidenceID: String) -> String? {
+        evidenceObservations[evidenceID]
     }
 
     mutating func beginReasoning() {

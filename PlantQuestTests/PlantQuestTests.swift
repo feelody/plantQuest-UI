@@ -53,6 +53,22 @@ struct PlantQuestTests {
         #expect(session.plantRecognitionCompleted)
     }
 
+    @Test func evidenceReviewPersistsTheStudentObservationForReasoning() {
+        var session = QuestSession(questID: quest.id)
+        let evidence = quest.evidence[0]
+
+        #expect(session.evidenceObservation(for: evidence.id) == nil)
+        session.recordEvidenceObservation(
+            evidenceID: evidence.id,
+            observation: "缺口边缘呈平滑弧形"
+        )
+
+        #expect(
+            session.evidenceObservation(for: evidence.id)
+                == "缺口边缘呈平滑弧形"
+        )
+    }
+
     @Test func conclusionRequiresASelectedHypothesis() {
         var session = QuestSession(questID: quest.id)
         session.stage = .reasoning
