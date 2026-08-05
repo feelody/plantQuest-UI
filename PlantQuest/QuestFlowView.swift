@@ -91,11 +91,15 @@ struct QuestFlowView: View {
     @State private var arTrackingIssue: ARTrackingIssue?
     @State private var arClueGuidance: ARClueGuidanceState = .finding
     @State private var captureRequestToken = 0
+    @State private var plantCaptureRequestToken = 0
     @State private var isCapturing = false
+    @State private var isPlantCapturing = false
     @State private var wasCaptureInterrupted = false
     @State private var pendingCameraMode: InvestigationMode?
     @State private var cameraAccessIssue: CameraAccessStatus?
     @State private var captureError: String?
+    @State private var plantCaptureError: String?
+    @State private var pendingPlantPhotoPath: String?
     @State private var showDemoFallback = false
     @State private var pendingPhotoReview: PendingPhotoReview?
     @State private var pendingAcceptedPhoto: PendingAcceptedPhoto?
@@ -218,6 +222,25 @@ struct QuestFlowView: View {
             }
         } message: {
             Text(captureError ?? "请重新拍摄，或先记录文字观察。")
+        }
+        .alert(
+            "植物照片需要更清楚",
+            isPresented: Binding(
+                get: { plantCaptureError != nil },
+                set: { if !$0 { plantCaptureError = nil } }
+            )
+        ) {
+            Button("继续使用这张照片") {
+                plantCaptureError = nil
+                plantPhotoWasAccepted()
+            }
+            .disabled(pendingPlantPhotoPath == nil)
+            Button("重新拍摄", role: .cancel) {
+                isPlantCapturing = false
+                plantCaptureError = nil
+            }
+        } message: {
+            Text(plantCaptureError ?? "请让整株植物和叶片细节都保持清楚。")
         }
         .fullScreenCover(
             isPresented: $showTraceComparison,
@@ -457,7 +480,7 @@ struct QuestFlowView: View {
 
     private func stageHostsLiveSurface(_ stage: QuestStage) -> Bool {
         switch stage {
-        case .locating, .investigating, .spatialConclusion:
+        case .locating, .plantRecognition, .investigating, .spatialConclusion:
             return true
         case .briefing, .reviewingEvidence, .reasoning, .conclusion, .completed:
             return false
@@ -517,6 +540,8 @@ struct QuestFlowView: View {
             briefing
         case .locating:
             locating
+        case .plantRecognition:
+            plantRecognition
         case .investigating:
             investigation
         case .reviewingEvidence:
@@ -642,27 +667,20 @@ struct QuestFlowView: View {
                 .paperCard()
 
                 VStack(spacing: PQSpacing.sm) {
-                    if ARInvestigationView.isSupported {
-                        Button {
-                            prepareCameraEntry(.augmentedReality)
-                        } label: {
-                            Label("进入现场 AR", systemImage: "arkit")
-                        }
-                        .buttonStyle(PrimaryActionButtonStyle())
-                    } else if CameraPermission.hasCamera {
+                    if CameraPermission.hasCamera {
                         Button {
                             prepareCameraEntry(.camera)
                         } label: {
-                            Label("进入镜头观察模式", systemImage: "camera.fill")
+                            Label("开始认识这株植物", systemImage: "leaf.fill")
                         }
                         .buttonStyle(PrimaryActionButtonStyle())
                     }
 
                     if demoModeEnabled || showDemoFallback {
                         Button {
-                            beginInvestigation(.demo)
+                            beginPlantRecognition(.demo)
                         } label: {
-                            Label("使用示例证据（免拍摄）", systemImage: "photo.on.rectangle.angled")
+                            Label("使用示例现场认识植物", systemImage: "photo.on.rectangle.angled")
                                 .font(.headline)
                                 .frame(maxWidth: .infinity)
                                 .frame(minHeight: 50)
@@ -680,7 +698,7 @@ struct QuestFlowView: View {
                             }
                         } label: {
                             Label(
-                                "查看离线备用方案",
+                                "查看离线认识方案",
                                 systemImage: "play.rectangle"
                             )
                             .font(.subheadline.weight(.semibold))
@@ -694,12 +712,118 @@ struct QuestFlowView: View {
         }
     }
 
+    private var plantRecognition: some View {
+        ZStack {
+            if investigationMode == .augmentedReality {
+                ARInvestigationView(
+                    purpose: .plantRecognition,
+                    isAreaLocked: $isARAreaLocked,
+                    guidance: $arGuidance,
+                    trackingIssue: $arTrackingIssue,
+                    clueGuidance: $arClueGuidance,
+                    resetToken: arResetToken,
+                    recoveryToken: arRecoveryToken,
+                    captureRequestToken: plantCaptureRequestToken,
+                    activeEvidenceIndex: 0,
+                    captureGuideFrame: captureGuideFrame,
+                    onCapture: { image in
+                        reviewPlantPhoto(image)
+                    },
+                    onCaptureFailure: { message in
+                        isPlantCapturing = false
+                        plantCaptureError = message
+                    }
+                )
+                .ignoresSafeArea()
+            } else if investigationMode == .camera {
+                CameraEvidenceCaptureView(
+                    captureRequestToken: plantCaptureRequestToken,
+                    onCapture: { image in
+                        reviewPlantPhoto(image)
+                    },
+                    onFailure: { message in
+                        isPlantCapturing = false
+                        plantCaptureError = message
+                    }
+                )
+                .ignoresSafeArea()
+            } else {
+                InvestigationPresetBackdrop(assetName: "PlantChineseElm")
+                    .ignoresSafeArea()
+            }
+
+            VStack(spacing: 0) {
+                PlantRecognitionTopBar(
+                    isLiveAR: investigationMode == .augmentedReality,
+                    hasPhoto: plantPhotoIsReady,
+                    onBack: returnToPreviousStage,
+                    onReset: {
+                        session.plantRecognitionPhotoPath = nil
+                        session.plantTraitObservations = [:]
+                        session.selectedHostPlantID = nil
+                        session.plantRecognitionCompleted = false
+                        arTrackingIssue = nil
+                        arResetToken += 1
+                    },
+                    onClose: { showExitConfirmation = true }
+                )
+
+                Spacer()
+
+                if investigationMode == .augmentedReality && !isARAreaLocked {
+                    VStack(spacing: PQSpacing.sm) {
+                        Image(systemName: "viewfinder")
+                            .font(.system(size: 52, weight: .light))
+                        Text("对准整株植物，轻点地面锁定观察位置")
+                            .font(.headline)
+                    }
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.34), radius: 8)
+                } else if plantPhotoIsReady {
+                    PlantRecognitionWorkbench(
+                        plants: recognitionPlants,
+                        selectedPlantID: session.selectedHostPlantID,
+                        observations: session.plantTraitObservations,
+                        photoPath: session.plantRecognitionPhotoPath,
+                        showsDemoPhoto: investigationMode == .demo,
+                        onSelectPlant: { plantID in
+                            session.selectHostPlant(plantID)
+                        },
+                        onRecordTrait: { trait, observation in
+                            session.recordPlantTrait(trait, observation: observation)
+                        },
+                        onContinue: finishPlantRecognition
+                    )
+                    .frame(maxHeight: 500)
+                    .padding(.horizontal, PQSpacing.md)
+                    .padding(.bottom, 24)
+                } else {
+                    PlantRecognitionPrompt(
+                        isLiveAR: investigationMode == .augmentedReality,
+                        onCapture: capturePlantPhoto
+                    )
+                    .padding(.horizontal, PQSpacing.md)
+                    .padding(.bottom, 28)
+                }
+
+                Spacer(minLength: 0)
+            }
+        }
+        .coordinateSpace(name: InvestigationViewportCoordinateSpace.name)
+        .onPreferenceChange(ObservationReticleFramePreferenceKey.self) { frame in
+            guard frame.width > 0, frame.height > 0 else { return }
+            captureGuideFrame = frame
+        }
+        .ignoresSafeArea()
+    }
+
     private var investigation: some View {
         let evidence = quest.evidence[session.evidenceIndex]
 
         return ZStack {
             if investigationMode == .augmentedReality {
                 ARInvestigationView(
+                    purpose: .evidenceCollection,
                     isAreaLocked: $isARAreaLocked,
                     guidance: $arGuidance,
                     trackingIssue: $arTrackingIssue,
@@ -1477,7 +1601,7 @@ struct QuestFlowView: View {
         let status = CameraPermission.status
         switch CameraEntryPolicy.decision(for: status) {
         case .begin:
-            beginInvestigation(mode)
+            beginPlantRecognition(mode)
         case .explainBeforeRequest:
             pendingCameraMode = mode
         case .offerFallback:
@@ -1500,8 +1624,20 @@ struct QuestFlowView: View {
                 return
             }
             arTrackingIssue = nil
-            beginInvestigation(mode)
+            beginPlantRecognition(mode)
         }
+    }
+
+    private func beginPlantRecognition(_ mode: InvestigationMode) {
+        let modeChanged = investigationMode != mode
+        investigationMode = mode
+        arClueGuidance = .finding
+        arTrackingIssue = nil
+        if modeChanged || session.stage != .plantRecognition {
+            isARAreaLocked = false
+            arResetToken += 1
+        }
+        performStageTransition { $0.enterPlantRecognition(mode: mode) }
     }
 
     private func beginInvestigation(_ mode: InvestigationMode) {
@@ -1514,6 +1650,61 @@ struct QuestFlowView: View {
             arResetToken += 1
         }
         performStageTransition { $0.enterInvestigation(mode: mode) }
+    }
+
+    private var recognitionPlants: [PlantProfile] {
+        let ids = quest.hostCandidateIDs.isEmpty
+            ? quest.plantIDs
+            : quest.hostCandidateIDs
+        return ids.compactMap { id in
+            SampleContent.plants.first { $0.id == id }
+        }
+    }
+
+    private var plantPhotoIsReady: Bool {
+        investigationMode == .demo || session.plantRecognitionPhotoPath != nil
+    }
+
+    private func capturePlantPhoto() {
+        guard !isPlantCapturing else { return }
+        isPlantCapturing = true
+        plantCaptureRequestToken += 1
+    }
+
+    private func reviewPlantPhoto(_ image: UIImage) {
+        isPlantCapturing = false
+        do {
+            let path = try EvidencePhotoStore.save(
+                image,
+                questID: quest.id,
+                evidenceID: "plant-recognition"
+            )
+            pendingPlantPhotoPath = path
+            let quality = EvidencePhotoQualityAnalyzer.analyze(image)
+            if quality.isGoodEnough {
+                plantPhotoWasAccepted()
+            } else {
+                plantCaptureError = quality.issues
+                    .map { $0.guidance }
+                    .joined(separator: "\n")
+            }
+        } catch {
+            plantCaptureError = "照片无法写入本地手账：(error.localizedDescription)"
+        }
+    }
+
+    private func plantPhotoWasAccepted() {
+        guard let pendingPlantPhotoPath else { return }
+        session.plantRecognitionPhotoPath = pendingPlantPhotoPath
+        self.pendingPlantPhotoPath = nil
+        isPlantCapturing = false
+    }
+
+    private func finishPlantRecognition() {
+        guard session.isPlantRecognitionReady() else { return }
+        isARAreaLocked = false
+        arResetToken += 1
+        performStageTransition { $0.finishPlantRecognition() }
     }
 
     private func returnToPreviousStage() {
@@ -1874,6 +2065,8 @@ private struct InvestigationExitSheet: View {
             return "返回后继续查看案件档案。"
         case .locating:
             return "返回后继续选择现场和调查方式。"
+        case .plantRecognition:
+            return "返回后继续认识目标植物，已经记录的观察不会丢失。"
         case .investigating:
             guard session.evidenceIndex < quest.evidence.count else {
                 return "返回后继续整理现场证据。"

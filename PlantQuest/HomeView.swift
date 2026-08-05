@@ -1044,6 +1044,7 @@ extension QuestStage {
         switch self {
         case .briefing: "案件档案尚未阅读完成"
         case .locating: "正在前往调查现场"
+        case .plantRecognition: "正在认识目标植物"
         case .investigating: "现场证据尚未收集完成"
         case .reviewingEvidence: "证据正在等待复核"
         case .reasoning: "推理工作台尚未完成"

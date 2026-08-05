@@ -3,6 +3,7 @@ import Foundation
 enum QuestStage: String, Codable, CaseIterable {
     case briefing
     case locating
+    case plantRecognition
     case investigating
     case reviewingEvidence
     case reasoning
@@ -21,6 +22,69 @@ enum InvestigationMode: String, Codable, CaseIterable {
     case demo
     case camera
     case augmentedReality
+}
+
+/// The observable traits used to identify the host plant before investigating
+/// damage or seasonal change. These are deliberately limited to traits a
+/// student can inspect without picking or touching the plant.
+enum PlantRecognitionTrait: String, Codable, CaseIterable, Hashable, Identifiable {
+    case leafShape
+    case leafMargin
+    case leafArrangement
+    case leafVein
+    case bark
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .leafShape: "叶形"
+        case .leafMargin: "叶缘"
+        case .leafArrangement: "叶序"
+        case .leafVein: "叶脉"
+        case .bark: "树皮"
+        }
+    }
+
+    var prompt: String {
+        switch self {
+        case .leafShape: "从轮廓看，哪一项最接近眼前的叶片？"
+        case .leafMargin: "叶片边缘是怎样的？"
+        case .leafArrangement: "沿着枝条观察，叶片怎样排列？"
+        case .leafVein: "主脉和侧脉大致呈什么走向？"
+        case .bark: "树皮表面有什么明显特征？"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .leafShape: "leaf.fill"
+        case .leafMargin: "scribble"
+        case .leafArrangement: "point.3.connected.trianglepath.dotted"
+        case .leafVein: "line.3.horizontal"
+        case .bark: "square.3.layers.3d"
+        }
+    }
+
+    var shortHint: String {
+        switch self {
+        case .leafShape: "先看外轮廓，不要被缺口带偏"
+        case .leafMargin: "区分正常叶缘与后来形成的损伤"
+        case .leafArrangement: "观察一整段枝条，不只看一片叶"
+        case .leafVein: "从叶柄向叶尖追踪主脉"
+        case .bark: "保持距离，用目测记录纹理"
+        }
+    }
+
+    func value(for plant: PlantProfile) -> String {
+        switch self {
+        case .leafShape: plant.leafShape
+        case .leafMargin: plant.leafMargin
+        case .leafArrangement: plant.leafArrangement
+        case .leafVein: plant.leafVein
+        case .bark: plant.bark
+        }
+    }
 }
 
 struct Evidence: Identifiable, Hashable, Codable {
@@ -124,6 +188,9 @@ struct QuestSession: Equatable, Codable {
     var evidenceIndex = 0
     var collectedEvidenceIDs: Set<String> = []
     var evidencePhotoPaths: [String: String] = [:]
+    var plantRecognitionPhotoPath: String?
+    var plantTraitObservations: [String: String] = [:]
+    var plantRecognitionCompleted = false
     var selectedSuspectID: String?
     var evidenceJudgements: [String: EvidenceRelation] = [:]
     var suspectDispositions: [String: SuspectDisposition] = [:]
@@ -142,6 +209,43 @@ struct QuestSession: Equatable, Codable {
     mutating func begin() {
         startedAt = startedAt ?? .now
         stage = .locating
+    }
+
+    mutating func enterPlantRecognition(mode: InvestigationMode? = nil) {
+        if let mode {
+            investigationMode = mode
+        }
+        stage = .plantRecognition
+    }
+
+    mutating func recordPlantTrait(
+        _ trait: PlantRecognitionTrait,
+        observation: String
+    ) {
+        plantTraitObservations[trait.rawValue] = observation
+        plantRecognitionCompleted = false
+    }
+
+    func plantObservation(for trait: PlantRecognitionTrait) -> String? {
+        plantTraitObservations[trait.rawValue]
+    }
+
+    func isPlantRecognitionReady(
+        requiredTraits: [PlantRecognitionTrait] = [
+            .leafShape,
+            .leafMargin,
+            .leafArrangement,
+            .leafVein
+        ]
+    ) -> Bool {
+        requiredTraits.allSatisfy { plantTraitObservations[$0.rawValue] != nil }
+            && selectedHostPlantID != nil
+    }
+
+    mutating func finishPlantRecognition() {
+        guard isPlantRecognitionReady() else { return }
+        plantRecognitionCompleted = true
+        stage = .investigating
     }
 
     mutating func enterInvestigation(mode: InvestigationMode? = nil) {
@@ -294,8 +398,10 @@ struct QuestSession: Equatable, Codable {
             previousStage = nil
         case .locating:
             previousStage = .briefing
-        case .investigating:
+        case .plantRecognition:
             previousStage = .locating
+        case .investigating:
+            previousStage = .plantRecognition
         case .reviewingEvidence:
             previousStage = .investigating
         case .reasoning:

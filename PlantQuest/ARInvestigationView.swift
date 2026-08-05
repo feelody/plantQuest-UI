@@ -104,7 +104,13 @@ enum ARTrackingIssue: String, CaseIterable, Equatable {
     }
 }
 
+enum ARInvestigationPurpose: Equatable {
+    case plantRecognition
+    case evidenceCollection
+}
+
 struct ARInvestigationView: UIViewRepresentable {
+    let purpose: ARInvestigationPurpose
     @Binding var isAreaLocked: Bool
     @Binding var guidance: String
     @Binding var trackingIssue: ARTrackingIssue?
@@ -220,7 +226,9 @@ struct ARInvestigationView: UIViewRepresentable {
 
             DispatchQueue.main.async {
                 self.parent.isAreaLocked = true
-                self.parent.guidance = "调查区域已锁定。现在按提示寻找证据。"
+                self.parent.guidance = self.parent.purpose == .plantRecognition
+                    ? "植物位置已锁定。现在拍下整株植物。"
+                    : "调查区域已锁定。现在按提示寻找证据。"
                 self.parent.trackingIssue = nil
                 self.parent.clueGuidance = .finding
             }
@@ -249,7 +257,9 @@ struct ARInvestigationView: UIViewRepresentable {
                 self.parent.isAreaLocked = false
                 self.parent.trackingIssue = nil
                 self.parent.clueGuidance = .finding
-                self.parent.guidance = "缓慢移动镜头，轻点植物附近的地面。"
+                self.parent.guidance = self.parent.purpose == .plantRecognition
+                    ? "缓慢移动镜头，轻点植物附近的地面。"
+                    : "缓慢移动镜头，轻点植物附近的地面。"
             }
         }
 
@@ -353,6 +363,11 @@ struct ARInvestigationView: UIViewRepresentable {
         }
 
         private func addInvestigationMarker(to anchor: AnchorEntity) {
+            if parent.purpose == .plantRecognition {
+                addPlantRecognitionMarker(to: anchor)
+                return
+            }
+
             let material = SimpleMaterial(
                 color: UIColor(red: 0.72, green: 0.82, blue: 0.39, alpha: 0.92),
                 isMetallic: false
@@ -382,6 +397,27 @@ struct ARInvestigationView: UIViewRepresentable {
 
             addClueBeacons(to: anchor)
             updateActiveClue(index: parent.activeEvidenceIndex)
+        }
+
+        private func addPlantRecognitionMarker(to anchor: AnchorEntity) {
+            let material = SimpleMaterial(
+                color: UIColor(red: 0.74, green: 0.88, blue: 0.42, alpha: 0.82),
+                isMetallic: false
+            )
+            let marker = ModelEntity(
+                mesh: .generateCylinder(height: 0.012, radius: 0.14),
+                materials: [material]
+            )
+            marker.name = "plantquest-plant-recognition-marker"
+            marker.position = SIMD3(0, 0.008, 0)
+            anchor.addChild(marker)
+
+            let center = ModelEntity(
+                mesh: .generateSphere(radius: 0.025),
+                materials: [material]
+            )
+            center.position = SIMD3(0, 0.065, 0)
+            anchor.addChild(center)
         }
 
         private func addClueBeacons(to anchor: AnchorEntity) {
@@ -457,6 +493,12 @@ struct ARInvestigationView: UIViewRepresentable {
         }
 
         private func updateClueGuidance(using frame: ARFrame) {
+            guard parent.purpose == .evidenceCollection else {
+                updateClueGuidanceState(
+                    parent.isAreaLocked ? .ready : .finding
+                )
+                return
+            }
             guard
                 parent.isAreaLocked,
                 let arView,

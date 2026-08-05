@@ -1,6 +1,380 @@
 import SwiftUI
 import UIKit
 
+struct PlantRecognitionPrompt: View {
+    let isLiveAR: Bool
+    let onCapture: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 11) {
+                Image(systemName: "leaf.fill")
+                    .font(.title2.bold())
+                    .foregroundStyle(PQColor.forest)
+                    .frame(width: 46, height: 46)
+                    .background(PQColor.sprout, in: RoundedRectangle(cornerRadius: 14))
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("先认识它，再调查它")
+                        .font(.title3.bold())
+                    Text(isLiveAR ? "对准整株植物，建立第一条观察记录" : "拍下整株植物和一片清楚的叶子")
+                        .font(.subheadline)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+            }
+
+            Label(
+                "照片只用来生成候选，不会替你宣布植物名称",
+                systemImage: "sparkles"
+            )
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(PQColor.moss)
+
+            Button(action: onCapture) {
+                Label(
+                    isLiveAR ? "拍下这株植物" : "拍下整株植物",
+                    systemImage: "camera.fill"
+                )
+            }
+            .buttonStyle(PrimaryActionButtonStyle())
+        }
+        .padding(18)
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 26))
+        .overlay {
+            RoundedRectangle(cornerRadius: 26)
+                .stroke(.white.opacity(0.30), lineWidth: 1)
+        }
+    }
+}
+
+struct PlantRecognitionWorkbench: View {
+    let plants: [PlantProfile]
+    let selectedPlantID: String?
+    let observations: [String: String]
+    let photoPath: String?
+    let showsDemoPhoto: Bool
+    let onSelectPlant: (String) -> Void
+    let onRecordTrait: (PlantRecognitionTrait, String) -> Void
+    let onContinue: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private let requiredTraits: [PlantRecognitionTrait] = [
+        .leafShape,
+        .leafMargin,
+        .leafArrangement,
+        .leafVein
+    ]
+
+    private var isReady: Bool {
+        selectedPlantID != nil
+            && requiredTraits.allSatisfy { observations[$0.rawValue] != nil }
+    }
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 14) {
+                header
+                candidateStrip
+                observationRows
+                confirmation
+            }
+            .padding(17)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .background(PQColor.fieldPaper.opacity(0.96), in: RoundedRectangle(cornerRadius: 28))
+        .overlay {
+            RoundedRectangle(cornerRadius: 28)
+                .stroke(PQColor.forest.opacity(0.18), lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(0.24), radius: 22, y: 10)
+    }
+
+    private var header: some View {
+        HStack(alignment: .top, spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                SectionEyebrow(text: "认识植物 · 1 / 2")
+                Text("它可能是哪一种？")
+                    .font(.title2.bold())
+                    .foregroundStyle(PQColor.ink)
+                Text("先选一个暂时假设，再用叶形、叶缘、叶序和叶脉核对。")
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 0)
+
+            if showsDemoPhoto || photoPath != nil {
+                Label("已取景", systemImage: "checkmark.circle.fill")
+                    .font(.caption2.bold())
+                    .foregroundStyle(PQColor.forest)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 7)
+                    .background(PQColor.sprout.opacity(0.18), in: Capsule())
+            }
+        }
+    }
+
+    private var candidateStrip: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("暂时假设")
+                .font(.subheadline.bold())
+                .foregroundStyle(PQColor.ink)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 9) {
+                    ForEach(plants) { plant in
+                        Button {
+                            withAnimation(
+                                PQMotion.respectingReduceMotion(
+                                    reduceMotion,
+                                    preferred: PQMotion.selection
+                                )
+                            ) {
+                                onSelectPlant(plant.id)
+                            }
+                            HapticFeedback.hypothesisChanged()
+                        } label: {
+                            VStack(alignment: .leading, spacing: 7) {
+                                Image(plant.imageName)
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: 114, height: 68)
+                                    .clipped()
+                                    .clipShape(RoundedRectangle(cornerRadius: 12))
+
+                                Text(plant.name)
+                                    .font(.subheadline.bold())
+                                Text("吻合 (score(for: plant))/(requiredTraits.count)")
+                                    .font(.caption2)
+                                    .foregroundStyle(PQColor.mutedInk)
+                            }
+                            .foregroundStyle(PQColor.ink)
+                            .padding(8)
+                            .background(
+                                selectedPlantID == plant.id
+                                    ? PQColor.sprout.opacity(0.24)
+                                    : PQColor.paper.opacity(0.64),
+                                in: RoundedRectangle(cornerRadius: 16)
+                            )
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 16)
+                                    .stroke(
+                                        selectedPlantID == plant.id
+                                            ? PQColor.forest
+                                            : PQColor.forest.opacity(0.10),
+                                        lineWidth: selectedPlantID == plant.id ? 1.6 : 1
+                                    )
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("选择(plant.name)作为暂时假设")
+                    }
+                }
+            }
+        }
+    }
+
+    private var observationRows: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Text("现场核对")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(PQColor.ink)
+                Spacer()
+                Text("(observations.count)/(requiredTraits.count)")
+                    .font(.caption.monospacedDigit().bold())
+                    .foregroundStyle(PQColor.moss)
+            }
+
+            ForEach(requiredTraits) { trait in
+                PlantTraitObservationRow(
+                    trait: trait,
+                    options: options(for: trait),
+                    selection: observations[trait.rawValue],
+                    onSelect: { option in
+                        withAnimation(
+                            PQMotion.respectingReduceMotion(
+                                reduceMotion,
+                                preferred: PQMotion.selection
+                            )
+                        ) {
+                            onRecordTrait(trait, option)
+                        }
+                        HapticFeedback.selection()
+                    }
+                )
+            }
+        }
+    }
+
+    private var confirmation: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let selectedPlantID,
+               let selectedPlant = plants.first(where: { $0.id == selectedPlantID })
+            {
+                Text("当前假设：(selectedPlant.name)")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(PQColor.forest)
+                Text(feedback(for: selectedPlant))
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("先选一个你暂时相信的候选")
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+            }
+
+            Button(action: onContinue) {
+                Label("确认植物身份，继续调查", systemImage: "arrow.right.circle.fill")
+            }
+            .buttonStyle(PrimaryActionButtonStyle())
+            .disabled(!isReady)
+            .opacity(isReady ? 1 : 0.48)
+        }
+        .padding(.top, 3)
+    }
+
+    private func options(for trait: PlantRecognitionTrait) -> [String] {
+        var values: [String] = []
+        for plant in plants {
+            let value = trait.value(for: plant)
+            if !values.contains(value) {
+                values.append(value)
+            }
+        }
+        return values
+    }
+
+    private func score(for plant: PlantProfile) -> Int {
+        requiredTraits.reduce(into: 0) { score, trait in
+            if observations[trait.rawValue] == trait.value(for: plant) {
+                score += 1
+            }
+        }
+    }
+
+    private func feedback(for plant: PlantProfile) -> String {
+        let score = score(for: plant)
+        if score == requiredTraits.count {
+            return "四项观察都与它吻合。记住：这是基于证据形成的判断，不是照片直接给出的答案。"
+        }
+        return "目前有 (score) 项观察与它吻合；如果下一项不一致，可以随时改换假设。"
+    }
+}
+
+private struct PlantTraitObservationRow: View {
+    let trait: PlantRecognitionTrait
+    let options: [String]
+    let selection: String?
+    let onSelect: (String) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(alignment: .top, spacing: 9) {
+                Image(systemName: trait.symbol)
+                    .font(.headline)
+                    .foregroundStyle(PQColor.forest)
+                    .frame(width: 32, height: 32)
+                    .background(PQColor.sprout.opacity(0.16), in: Circle())
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(trait.title)
+                        .font(.subheadline.bold())
+                        .foregroundStyle(PQColor.ink)
+                    Text(trait.prompt)
+                        .font(.caption2)
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+                Spacer(minLength: 0)
+            }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 7) {
+                    ForEach(options, id: \.self) { option in
+                        Button {
+                            onSelect(option)
+                        } label: {
+                            HStack(spacing: 5) {
+                                if selection == option {
+                                    Image(systemName: "checkmark")
+                                        .font(.caption2.bold())
+                                }
+                                Text(option)
+                                    .font(.caption2.weight(.semibold))
+                                    .lineLimit(2)
+                            }
+                            .foregroundStyle(selection == option ? .white : PQColor.forest)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 8)
+                            .background(
+                                selection == option
+                                    ? PQColor.forestSolid
+                                    : PQColor.sprout.opacity(0.12),
+                                in: Capsule()
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        .padding(10)
+        .background(PQColor.paper.opacity(0.50), in: RoundedRectangle(cornerRadius: 16))
+    }
+}
+
+struct PlantRecognitionTopBar: View {
+    let isLiveAR: Bool
+    let hasPhoto: Bool
+    let onBack: () -> Void
+    let onReset: () -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(action: onBack) {
+                Image(systemName: "chevron.left")
+                    .frame(width: 44, height: 44)
+                    .background(.black.opacity(0.28), in: Circle())
+            }
+            .foregroundStyle(.white)
+            .accessibilityLabel("返回现场地图")
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("认识植物")
+                    .font(.headline.bold())
+                Text(isLiveAR ? "现场取景" : (hasPhoto ? "照片已载入" : "准备取景"))
+                    .font(.caption)
+                    .opacity(0.76)
+            }
+            .foregroundStyle(.white)
+
+            Spacer()
+
+            Button(action: onReset) {
+                Image(systemName: "arrow.counterclockwise")
+                    .frame(width: 44, height: 44)
+                    .background(.black.opacity(0.28), in: Circle())
+            }
+            .foregroundStyle(.white)
+            .accessibilityLabel("重新认识植物")
+
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .frame(width: 44, height: 44)
+                    .background(.black.opacity(0.28), in: Circle())
+            }
+            .foregroundStyle(.white)
+            .accessibilityLabel("离开案件")
+        }
+        .padding(.horizontal, PQSpacing.md)
+        .padding(.top, 12)
+    }
+}
+
 struct HostPlantIdentificationWorkbench: View {
     let plants: [PlantProfile]
     let selectedPlantID: String?

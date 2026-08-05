@@ -32,6 +32,27 @@ struct PlantQuestTests {
         #expect(session.collectedEvidenceIDs.count == quest.evidence.count)
     }
 
+    @Test func plantRecognitionRequiresAChosenCandidateAndObservableTraits() {
+        var session = QuestSession(questID: quest.id)
+        session.stage = .plantRecognition
+        session.finishPlantRecognition()
+        #expect(session.stage == .plantRecognition)
+
+        let plant = SampleContent.plants.first {
+            $0.id == quest.recommendedHostPlantID
+        }!
+        session.selectHostPlant(plant.id)
+        session.recordPlantTrait(.leafShape, observation: plant.leafShape)
+        session.recordPlantTrait(.leafMargin, observation: plant.leafMargin)
+        session.recordPlantTrait(.leafArrangement, observation: plant.leafArrangement)
+        session.recordPlantTrait(.leafVein, observation: plant.leafVein)
+
+        #expect(session.isPlantRecognitionReady())
+        session.finishPlantRecognition()
+        #expect(session.stage == .investigating)
+        #expect(session.plantRecognitionCompleted)
+    }
+
     @Test func conclusionRequiresASelectedHypothesis() {
         var session = QuestSession(questID: quest.id)
         session.stage = .reasoning
@@ -421,7 +442,8 @@ struct PlantQuestTests {
     @Test func everyActiveQuestStageReturnsToItsImmediatePreviousStep() {
         let transitions: [(QuestStage, QuestStage)] = [
             (.locating, .briefing),
-            (.investigating, .locating),
+            (.plantRecognition, .locating),
+            (.investigating, .plantRecognition),
             (.reviewingEvidence, .investigating),
             (.reasoning, .reviewingEvidence),
             (.spatialConclusion, .reasoning),
