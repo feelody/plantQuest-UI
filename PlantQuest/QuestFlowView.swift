@@ -71,12 +71,15 @@ enum QuestFlowTransitionPolicy {
 }
 
 private struct TemplateMissionCard: View {
-    let playbook: QuestTemplatePlaybook
+    let quest: Quest
+
+    private var playbook: QuestTemplatePlaybook { quest.template.playbook }
+    private var story: QuestStoryArc { quest.template.storyArc }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "map.fill")
+                Image(systemName: "envelope.open.fill")
                     .font(.headline.bold())
                     .foregroundStyle(.white)
                     .frame(width: 42, height: 42)
@@ -90,13 +93,43 @@ private struct TemplateMissionCard: View {
                     )
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("本次调查方法 · \(playbook.title)")
+                    Text(story.sender)
                         .font(.headline)
                         .foregroundStyle(PQColor.ink)
-                    Text(playbook.subtitle)
+                    Text("委托你担任「\(story.role)」")
                         .font(.caption)
-                        .foregroundStyle(PQColor.mutedInk)
+                        .foregroundStyle(PQColor.terracotta)
                 }
+            }
+
+            Text(story.dispatch)
+                .font(.subheadline)
+                .foregroundStyle(PQColor.ink)
+                .lineSpacing(3)
+
+            Text(story.stakes)
+                .font(.caption)
+                .foregroundStyle(PQColor.mutedInk)
+                .padding(.leading, 11)
+                .overlay(alignment: .leading) {
+                    Capsule()
+                        .fill(PQColor.sunlight)
+                        .frame(width: 3)
+                }
+
+            Divider()
+                .overlay(PQColor.forest.opacity(0.12))
+
+            HStack {
+                Text("调查方法 · \(playbook.title)")
+                    .font(.caption.bold())
+                    .foregroundStyle(PQColor.forest)
+                Spacer()
+                Text(playbook.subtitle)
+                    .font(.caption2)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
             }
 
             HStack(spacing: 5) {
@@ -128,7 +161,7 @@ private struct TemplateMissionCard: View {
 
             VStack(alignment: .leading, spacing: 5) {
                 Label(playbook.learningGoal, systemImage: "scope")
-                Label(playbook.feedbackRule, systemImage: "lightbulb.fill")
+                Label(story.closing, systemImage: "flag.checkered")
             }
             .font(.caption)
             .foregroundStyle(PQColor.mutedInk)
@@ -345,6 +378,7 @@ struct QuestFlowView: View {
     @State private var arTrackingIssue: ARTrackingIssue?
     @State private var arClueGuidance: ARClueGuidanceState = .finding
     @State private var arPlacedEvidenceIndex: Int?
+    @State private var selectedObservationLens: ObservationLens?
     @State private var isVirtualMagnifierEnabled = false
     @State private var captureRequestToken = 0
     @State private var plantCaptureRequestToken = 0
@@ -577,6 +611,11 @@ struct QuestFlowView: View {
         }
         .onChange(of: scenePhase) {
             handleScenePhaseChange(scenePhase)
+        }
+        .onChange(of: arPlacedEvidenceIndex) { _, newValue in
+            if newValue == nil {
+                selectedObservationLens = nil
+            }
         }
         .onDisappear {
             persistenceTask?.cancel()
@@ -833,7 +872,7 @@ struct QuestFlowView: View {
                     .foregroundStyle(PQColor.mutedInk)
                     .lineSpacing(5)
 
-                TemplateMissionCard(playbook: quest.template.playbook)
+                TemplateMissionCard(quest: quest)
 
                 if dynamicTypeSize.isAccessibilitySize {
                     VStack(spacing: PQSpacing.sm) {
@@ -847,7 +886,7 @@ struct QuestFlowView: View {
 
                 PrivacyNote()
 
-                Button("前往现场") {
+                Button("接受委托，前往现场") {
                     performStageTransition { $0.begin() }
                 }
                 .buttonStyle(PrimaryActionButtonStyle())
@@ -925,13 +964,44 @@ struct QuestFlowView: View {
                 .paperCard()
 
                 VStack(spacing: PQSpacing.sm) {
+                    if ARInvestigationView.isSupported {
+                        Button {
+                            prepareCameraEntry(.augmentedReality)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "arkit")
+                                    .font(.title2.bold())
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("进入 AR 现场")
+                                        .font(.headline)
+                                    Text("在真实植物上放置观察钉，逐幕寻找线索")
+                                        .font(.caption)
+                                        .opacity(0.82)
+                                }
+                                Spacer(minLength: 0)
+                                Image(systemName: "arrow.right.circle.fill")
+                                    .font(.title3)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 54)
+                        }
+                        .buttonStyle(PrimaryActionButtonStyle())
+                        .accessibilityHint("打开相机与 AR 空间追踪")
+                    }
+
                     if CameraPermission.hasCamera {
                         Button {
                             prepareCameraEntry(.camera)
                         } label: {
-                            Label("开始认识这株植物", systemImage: "leaf.fill")
+                            Label(
+                                ARInvestigationView.isSupported
+                                    ? "使用普通相机观察"
+                                    : "开始认识这株植物",
+                                systemImage: "camera.fill"
+                            )
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 48)
                         }
-                        .buttonStyle(PrimaryActionButtonStyle())
+                        .buttonStyle(.bordered)
                     }
 
                     if demoModeEnabled || showDemoFallback {
@@ -984,6 +1054,8 @@ struct QuestFlowView: View {
                     recoveryToken: arRecoveryToken,
                     captureRequestToken: plantCaptureRequestToken,
                     activeEvidenceIndex: 0,
+                    activeObservationLens: .context,
+                    totalEvidenceCount: quest.evidence.count,
                     captureGuideFrame: captureGuideFrame,
                     onCapture: { image in
                         reviewPlantPhoto(image)
@@ -997,6 +1069,7 @@ struct QuestFlowView: View {
             } else if investigationMode == .camera {
                 CameraEvidenceCaptureView(
                     captureRequestToken: plantCaptureRequestToken,
+                    zoomFactor: 1,
                     onCapture: { image in
                         reviewPlantPhoto(image)
                     },
@@ -1112,6 +1185,10 @@ struct QuestFlowView: View {
                     recoveryToken: arRecoveryToken,
                     captureRequestToken: captureRequestToken,
                     activeEvidenceIndex: session.evidenceIndex,
+                    activeObservationLens: quest
+                        .fieldMission(at: session.evidenceIndex)
+                        .recommendedLens,
+                    totalEvidenceCount: quest.evidence.count,
                     captureGuideFrame: captureGuideFrame,
                     onCapture: { image in
                         reviewCapturedImage(image, for: evidence)
@@ -1121,18 +1198,11 @@ struct QuestFlowView: View {
                         captureError = message
                     }
                 )
-                .scaleEffect(isVirtualMagnifierEnabled ? 1.55 : 1)
-                .animation(
-                    PQMotion.respectingReduceMotion(
-                        reduceMotion,
-                        preferred: PQMotion.selection
-                    ),
-                    value: isVirtualMagnifierEnabled
-                )
                 .ignoresSafeArea()
             } else if investigationMode == .camera {
                 CameraEvidenceCaptureView(
                     captureRequestToken: captureRequestToken,
+                    zoomFactor: isVirtualMagnifierEnabled ? 1.6 : 1,
                     onCapture: { image in
                         reviewCapturedImage(image, for: evidence)
                     },
@@ -1140,14 +1210,6 @@ struct QuestFlowView: View {
                         isCapturing = false
                         captureError = message
                     }
-                )
-                .scaleEffect(isVirtualMagnifierEnabled ? 1.55 : 1)
-                .animation(
-                    PQMotion.respectingReduceMotion(
-                        reduceMotion,
-                        preferred: PQMotion.selection
-                    ),
-                    value: isVirtualMagnifierEnabled
                 )
                 .ignoresSafeArea()
             } else {
@@ -1162,6 +1224,7 @@ struct QuestFlowView: View {
             if let pendingEvidenceCollection {
                 EvidenceCollectionOverlay(
                     evidence: pendingEvidenceCollection.evidence,
+                    mission: quest.fieldMission(at: session.evidenceIndex),
                     collectedNumber: session.evidenceIndex + 1,
                     total: quest.evidence.count
                 ) {
@@ -1229,6 +1292,7 @@ struct QuestFlowView: View {
 
     private func investigationControlPanel(for evidence: Evidence) -> some View {
         let observationGuide = FieldObservationGuide.guide(for: evidence)
+        let fieldMission = quest.fieldMission(at: session.evidenceIndex)
 
         return VStack(spacing: 13) {
             if investigationMode == .augmentedReality, let arTrackingIssue {
@@ -1267,7 +1331,11 @@ struct QuestFlowView: View {
                     .shadow(color: PQColor.forestSolid.opacity(0.22), radius: 8, y: 4)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("观察线索 \(session.evidenceIndex + 1) / \(quest.evidence.count)")
+                    Text(
+                        investigationMode == .augmentedReality
+                            ? fieldMission.actTitle
+                            : "观察线索 \(session.evidenceIndex + 1) / \(quest.evidence.count)"
+                    )
                         .font(.caption2.bold())
                         .tracking(0.8)
                         .foregroundStyle(PQColor.terracotta)
@@ -1275,7 +1343,9 @@ struct QuestFlowView: View {
                     Text(
                         investigationMode == .augmentedReality && !isARAreaLocked
                             ? "建立现场坐标"
-                            : evidence.title
+                            : investigationMode == .augmentedReality
+                                ? "\(fieldMission.markerTitle) · \(evidence.title)"
+                                : evidence.title
                     )
                     .font(.title3.bold())
                     .foregroundStyle(PQColor.ink)
@@ -1283,7 +1353,9 @@ struct QuestFlowView: View {
                     Text(
                         investigationMode == .augmentedReality && !isARAreaLocked
                             ? arGuidance
-                            : evidence.instruction
+                            : investigationMode == .augmentedReality
+                                ? fieldMission.storyBeat
+                                : evidence.instruction
                     )
                     .font(.subheadline)
                     .foregroundStyle(PQColor.mutedInk)
@@ -1293,79 +1365,67 @@ struct QuestFlowView: View {
                 Spacer(minLength: 0)
             }
 
-            FieldObservationGuideStrip(guide: observationGuide)
-
-            if investigationMode == .augmentedReality, isARAreaLocked {
-                HStack(spacing: 10) {
-                    Image(
-                        systemName: arPlacedEvidenceIndex == session.evidenceIndex
-                            ? "mappin.and.ellipse.circle.fill"
-                            : "hand.tap.fill"
-                    )
-                    .font(.title3.bold())
-                    .foregroundStyle(
-                        arPlacedEvidenceIndex == session.evidenceIndex
-                            ? PQColor.forest
-                            : PQColor.terracotta
-                    )
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(
-                            arPlacedEvidenceIndex == session.evidenceIndex
-                                ? "观察钉已放在现场"
-                                : "点按植物，放下观察钉"
-                        )
-                        .font(.caption.bold())
-                        .foregroundStyle(PQColor.ink)
-                        Text(
-                            arPlacedEvidenceIndex == session.evidenceIndex
-                                ? "位置不准时，直接点按新的位置移动它。"
-                                : "把“在哪里看到”也记进证据；未放置前不会拍摄。"
-                        )
-                        .font(.caption2)
-                        .foregroundStyle(PQColor.mutedInk)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(11)
-                .background(
-                    (arPlacedEvidenceIndex == session.evidenceIndex
-                        ? PQColor.sproutSurface
-                        : PQColor.sunlight.opacity(0.12)),
-                    in: RoundedRectangle(cornerRadius: 15)
-                )
+            if investigationMode != .augmentedReality {
+                FieldObservationGuideStrip(guide: observationGuide)
             }
 
-            if investigationMode != .demo {
-                HStack(spacing: 9) {
-                    Button {
+            if investigationMode == .augmentedReality, isARAreaLocked {
+                ARFieldMissionCard(
+                    mission: fieldMission,
+                    isPinPlaced: arPlacedEvidenceIndex == session.evidenceIndex,
+                    selectedLens: selectedObservationLens,
+                    onSelectLens: { lens in
                         withAnimation(
                             PQMotion.respectingReduceMotion(
                                 reduceMotion,
                                 preferred: PQMotion.selection
                             )
                         ) {
-                            isVirtualMagnifierEnabled.toggle()
+                            selectedObservationLens = lens
                         }
-                        HapticFeedback.hypothesisChanged()
-                    } label: {
-                        Label(
-                            isVirtualMagnifierEnabled ? "退出 1.6× 放大" : "虚拟放大镜 1.6×",
-                            systemImage: isVirtualMagnifierEnabled
-                                ? "minus.magnifyingglass"
-                                : "plus.magnifyingglass"
+                        HapticFeedback.selection()
+                    }
+                )
+            }
+
+            if investigationMode != .demo {
+                HStack(spacing: 9) {
+                    if investigationMode == .camera {
+                        Button {
+                            withAnimation(
+                                PQMotion.respectingReduceMotion(
+                                    reduceMotion,
+                                    preferred: PQMotion.selection
+                                )
+                            ) {
+                                isVirtualMagnifierEnabled.toggle()
+                            }
+                            HapticFeedback.hypothesisChanged()
+                        } label: {
+                            Label(
+                                isVirtualMagnifierEnabled ? "恢复 1×" : "细节放大 1.6×",
+                                systemImage: isVirtualMagnifierEnabled
+                                    ? "minus.magnifyingglass"
+                                    : "plus.magnifyingglass"
+                            )
+                            .font(.caption.bold())
+                            .frame(maxWidth: .infinity, minHeight: 42)
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(isVirtualMagnifierEnabled ? .white : PQColor.forest)
+                        .background(
+                            isVirtualMagnifierEnabled
+                                ? PQColor.forestSolid
+                                : PQColor.sprout.opacity(0.16),
+                            in: RoundedRectangle(cornerRadius: 13)
                         )
+                    } else {
+                        Label("观察钉记录位置", systemImage: "mappin.and.ellipse")
                         .font(.caption.bold())
                         .frame(maxWidth: .infinity, minHeight: 42)
+                        .foregroundStyle(PQColor.forest)
+                        .background(PQColor.sprout.opacity(0.16), in: RoundedRectangle(cornerRadius: 13))
                     }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(isVirtualMagnifierEnabled ? .white : PQColor.forest)
-                    .background(
-                        isVirtualMagnifierEnabled
-                            ? PQColor.forestSolid
-                            : PQColor.sprout.opacity(0.16),
-                        in: RoundedRectangle(cornerRadius: 13)
-                    )
 
                     Label(
                         investigationMode == .augmentedReality
@@ -1385,7 +1445,11 @@ struct QuestFlowView: View {
                 }
             }
 
-            if investigationMode == .augmentedReality, isARAreaLocked {
+            if
+                investigationMode == .augmentedReality,
+                isARAreaLocked,
+                arPlacedEvidenceIndex == session.evidenceIndex
+            {
                 ARClueGuidancePill(state: arClueGuidance)
             }
 
@@ -1431,6 +1495,13 @@ struct QuestFlowView: View {
                     && isARAreaLocked
                     && arPlacedEvidenceIndex != session.evidenceIndex
             )
+            || (
+                investigationMode == .augmentedReality
+                    && isARAreaLocked
+                    && arPlacedEvidenceIndex == session.evidenceIndex
+                    && selectedObservationLens
+                        != quest.fieldMission(at: session.evidenceIndex).recommendedLens
+            )
     }
 
     private func evidenceActionTitle(for evidence: Evidence) -> String {
@@ -1443,6 +1514,14 @@ struct QuestFlowView: View {
             arPlacedEvidenceIndex != session.evidenceIndex
         {
             return "先在植物上放置观察钉"
+        }
+        if
+            investigationMode == .augmentedReality,
+            isARAreaLocked,
+            selectedObservationLens
+                != quest.fieldMission(at: session.evidenceIndex).recommendedLens
+        {
+            return "选择合适的观察镜片"
         }
         if
             demoModeEnabled,
@@ -2139,6 +2218,7 @@ struct QuestFlowView: View {
         investigationMode = mode
         isVirtualMagnifierEnabled = false
         arPlacedEvidenceIndex = nil
+        selectedObservationLens = nil
         arClueGuidance = .finding
         arTrackingIssue = nil
         if modeChanged || session.stage != .plantRecognition {
@@ -2153,6 +2233,7 @@ struct QuestFlowView: View {
         investigationMode = mode
         isVirtualMagnifierEnabled = false
         arPlacedEvidenceIndex = nil
+        selectedObservationLens = nil
         arClueGuidance = .finding
         arTrackingIssue = nil
         if modeChanged {
@@ -2556,6 +2637,7 @@ struct QuestFlowView: View {
         isCapturing = false
         isVirtualMagnifierEnabled = false
         arPlacedEvidenceIndex = nil
+        selectedObservationLens = nil
         performStageTransition {
             $0.collect(
                 pendingEvidenceCollection.evidence,
@@ -2596,6 +2678,130 @@ private struct FieldObservationGuideStrip: View {
                 .foregroundStyle(PQColor.mutedInk)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
+        }
+    }
+}
+
+private struct ARFieldMissionCard: View {
+    let mission: EvidenceFieldMission
+    let isPinPlaced: Bool
+    let selectedLens: ObservationLens?
+    let onSelectLens: (ObservationLens) -> Void
+
+    private var hasMatchedLens: Bool {
+        selectedLens == mission.recommendedLens
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: isPinPlaced ? "mappin.and.ellipse.circle.fill" : "hand.tap.fill")
+                    .font(.title3.bold())
+                    .foregroundStyle(isPinPlaced ? PQColor.forest : PQColor.terracotta)
+                    .frame(width: 28)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(isPinPlaced ? "\(mission.markerTitle)已落下" : "点按真实线索，放下\(mission.markerTitle)")
+                        .font(.caption.bold())
+                        .foregroundStyle(PQColor.ink)
+                    Text(
+                        isPinPlaced
+                            ? "位置不准时，直接点按新的位置移动它。"
+                            : mission.focusPrompt
+                    )
+                    .font(.caption2)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 0)
+            }
+
+            if isPinPlaced {
+                VStack(alignment: .leading, spacing: 7) {
+                    HStack {
+                        Text("选择观察镜片")
+                            .font(.caption2.bold())
+                            .foregroundStyle(PQColor.mutedInk)
+                        Spacer()
+                        Text("先决定怎么看，再拍")
+                            .font(.caption2)
+                            .foregroundStyle(PQColor.terracotta)
+                    }
+
+                    HStack(spacing: 7) {
+                        ForEach(ObservationLens.allCases) { lens in
+                            Button {
+                                onSelectLens(lens)
+                            } label: {
+                                VStack(spacing: 4) {
+                                    Image(systemName: lens.symbol)
+                                        .font(.caption.bold())
+                                    Text(lens.title)
+                                        .font(.caption2.bold())
+                                }
+                                .frame(maxWidth: .infinity, minHeight: 46)
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(
+                                selectedLens == lens ? .white : PQColor.forest
+                            )
+                            .background(
+                                selectedLens == lens
+                                    ? PQColor.forestSolid
+                                    : PQColor.paper.opacity(0.64),
+                                in: RoundedRectangle(cornerRadius: 12)
+                            )
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(
+                                        selectedLens == lens
+                                            ? Color.clear
+                                            : PQColor.forest.opacity(0.12),
+                                        lineWidth: 1
+                                    )
+                            }
+                        }
+                    }
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+
+            if let selectedLens, isPinPlaced {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(
+                        systemName: hasMatchedLens
+                            ? "lightbulb.fill"
+                            : "arrow.triangle.branch"
+                    )
+                    .foregroundStyle(hasMatchedLens ? PQColor.sunlight : PQColor.terracotta)
+
+                    Text(
+                        hasMatchedLens
+                            ? mission.knowledgeReveal
+                            : "“\(selectedLens.title)”适合\(selectedLens.purpose)，但这条线索更需要从“\(mission.recommendedLens.title)”入手。"
+                    )
+                    .font(.caption2)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .padding(11)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            isPinPlaced ? PQColor.sproutSurface : PQColor.sunlight.opacity(0.12),
+            in: RoundedRectangle(cornerRadius: 16)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(
+                    hasMatchedLens
+                        ? PQColor.moss.opacity(0.32)
+                        : PQColor.forest.opacity(0.10),
+                    lineWidth: 1
+                )
         }
     }
 }
@@ -2737,6 +2943,7 @@ private struct InvestigationExitSheet: View {
 
 private struct EvidenceCollectionOverlay: View {
     let evidence: Evidence
+    let mission: EvidenceFieldMission
     let collectedNumber: Int
     let total: Int
     let onComplete: () -> Void
@@ -2769,7 +2976,7 @@ private struct EvidenceCollectionOverlay: View {
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("已发现\(evidence.title)，正在收入证据袋")
+        .accessibilityLabel("已发现\(evidence.title)，\(mission.knowledgeReveal)，正在收入证据袋")
         .task {
             await animateCollection()
         }
@@ -2784,12 +2991,17 @@ private struct EvidenceCollectionOverlay: View {
                 .background(PQColor.sprout.opacity(0.30), in: Circle())
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("发现线索")
+                Text(mission.actTitle)
                     .font(.caption.bold())
                     .foregroundStyle(PQColor.terracotta)
                 Text(evidence.title)
                     .font(.headline)
                     .foregroundStyle(PQColor.ink)
+                Text(mission.knowledgeReveal)
+                    .font(.caption2)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Image(systemName: "checkmark.seal.fill")
@@ -2826,6 +3038,11 @@ private struct EvidenceCollectionOverlay: View {
         await Task.yield()
         guard !Task.isCancelled else { return }
 
+        try? await Task.sleep(
+            for: reduceMotion ? .milliseconds(850) : .milliseconds(1_050)
+        )
+        guard !Task.isCancelled else { return }
+
         withAnimation(
             reduceMotion
                 ? .easeOut(duration: 0.18)
@@ -2835,7 +3052,7 @@ private struct EvidenceCollectionOverlay: View {
         }
 
         try? await Task.sleep(
-            for: reduceMotion ? .milliseconds(210) : .milliseconds(500)
+            for: reduceMotion ? .milliseconds(220) : .milliseconds(520)
         )
         guard !Task.isCancelled else { return }
         onComplete()
@@ -3324,7 +3541,11 @@ private struct CameraAccessExplanationView: View {
                     .paperCard()
 
                     VStack(spacing: PQSpacing.sm) {
-                        Button("继续使用相机") {
+                        Button(
+                            mode == .augmentedReality
+                                ? "开始 AR 现场"
+                                : "继续使用相机"
+                        ) {
                             onContinue()
                         }
                         .buttonStyle(PrimaryActionButtonStyle())

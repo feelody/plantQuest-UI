@@ -31,6 +31,15 @@ enum CameraEntryPolicy {
     }
 }
 
+enum CameraZoomPolicy {
+    static func normalizedFactor(
+        requested: CGFloat,
+        maximumSupported: CGFloat
+    ) -> CGFloat {
+        min(max(requested, 1), max(maximumSupported, 1))
+    }
+}
+
 enum CameraPermission {
     static var hasCamera: Bool {
         AVCaptureDevice.default(for: .video) != nil
@@ -413,6 +422,7 @@ enum EvidencePhotoQualityAnalyzer {
 
 struct CameraEvidenceCaptureView: UIViewRepresentable {
     let captureRequestToken: Int
+    let zoomFactor: CGFloat
     let onCapture: (UIImage) -> Void
     let onFailure: (String) -> Void
 
@@ -430,6 +440,7 @@ struct CameraEvidenceCaptureView: UIViewRepresentable {
 
     func updateUIView(_ view: CameraPreviewSurface, context: Context) {
         context.coordinator.parent = self
+        context.coordinator.applyZoomFactor(zoomFactor)
         context.coordinator.captureIfRequested(token: captureRequestToken)
     }
 
@@ -446,6 +457,8 @@ struct CameraEvidenceCaptureView: UIViewRepresentable {
         private var appliedCaptureToken: Int
         private var isConfigured = false
         private var isSessionReady = false
+        private var captureDevice: AVCaptureDevice?
+        private var appliedZoomFactor: CGFloat = 1
         private var lifecycleObservers: [NSObjectProtocol] = []
 
         init(parent: CameraEvidenceCaptureView) {
@@ -480,7 +493,9 @@ struct CameraEvidenceCaptureView: UIViewRepresentable {
                 self.session.addInput(input)
                 self.session.addOutput(self.photoOutput)
                 self.session.commitConfiguration()
+                self.captureDevice = device
                 self.isSessionReady = true
+                self.applyZoomFactor(self.parent.zoomFactor)
 
                 DispatchQueue.main.async {
                     self.previewSurface?.previewLayer.session = self.session
@@ -499,6 +514,30 @@ struct CameraEvidenceCaptureView: UIViewRepresentable {
                 return
             }
             photoOutput.capturePhoto(with: AVCapturePhotoSettings(), delegate: self)
+        }
+
+        func applyZoomFactor(_ requestedFactor: CGFloat) {
+            let normalizedFactor = max(requestedFactor, 1)
+            guard abs(normalizedFactor - appliedZoomFactor) > 0.001 else { return }
+            appliedZoomFactor = normalizedFactor
+
+            sessionQueue.async { [weak self] in
+                guard let self, let captureDevice else { return }
+                let supportedFactor = CameraZoomPolicy.normalizedFactor(
+                    requested: normalizedFactor,
+                    maximumSupported: min(
+                        captureDevice.activeFormat.videoMaxZoomFactor,
+                        3
+                    )
+                )
+                do {
+                    try captureDevice.lockForConfiguration()
+                    captureDevice.videoZoomFactor = supportedFactor
+                    captureDevice.unlockForConfiguration()
+                } catch {
+                    self.reportFailure("暂时无法调整放大倍率，请保持当前距离继续观察。")
+                }
+            }
         }
 
         func startObservingApplicationLifecycle() {

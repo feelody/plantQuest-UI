@@ -844,6 +844,27 @@ struct PlantQuestTests {
         }
     }
 
+    @Test func cameraZoomUsesDeviceZoomWithoutLeavingTheSupportedRange() {
+        #expect(
+            CameraZoomPolicy.normalizedFactor(
+                requested: 1.6,
+                maximumSupported: 3
+            ) == 1.6
+        )
+        #expect(
+            CameraZoomPolicy.normalizedFactor(
+                requested: 0.4,
+                maximumSupported: 3
+            ) == 1
+        )
+        #expect(
+            CameraZoomPolicy.normalizedFactor(
+                requested: 4,
+                maximumSupported: 2
+            ) == 2
+        )
+    }
+
     @Test func lifecycleInterruptionCancelsOnlyAnUncommittedLiveCapture() {
         let interruptedCapture = InvestigationLifecyclePolicy.interruptionResponse(
             stage: .investigating,
@@ -1280,6 +1301,37 @@ struct PlantQuestTests {
             #expect(!playbook.learningGoal.isEmpty)
             #expect(!playbook.feedbackRule.isEmpty)
         }
+    }
+
+    @Test func everyQuestTemplateProvidesAHumanAuthoredStoryFrame() {
+        for template in QuestTemplate.allCases {
+            let story = template.storyArc
+            #expect(!story.sender.isEmpty)
+            #expect(!story.role.isEmpty)
+            #expect(!story.dispatch.isEmpty)
+            #expect(!story.stakes.isEmpty)
+            #expect(!story.closing.isEmpty)
+        }
+    }
+
+    @Test func everyEvidenceBecomesAnARFieldMissionWithoutRevealingTheAnswer() {
+        var representedLenses = Set<ObservationLens>()
+
+        for quest in SampleContent.allQuests {
+            let missions = quest.evidence.indices.map { quest.fieldMission(at: $0) }
+            #expect(missions.count == quest.evidence.count)
+            #expect(Set(missions.map(\.actTitle)).count == missions.count)
+
+            for mission in missions {
+                representedLenses.insert(mission.recommendedLens)
+                #expect(!mission.markerTitle.isEmpty)
+                #expect(!mission.focusPrompt.isEmpty)
+                #expect(!mission.knowledgeReveal.isEmpty)
+                #expect(!mission.knowledgeReveal.contains(quest.recommendedSuspectID))
+            }
+        }
+
+        #expect(representedLenses == Set(ObservationLens.allCases))
     }
 
     @Test func campusMapHasOnlyValidQuestBackedDemoPoints() {

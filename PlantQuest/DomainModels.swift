@@ -77,6 +77,86 @@ struct QuestTemplatePlaybook: Hashable {
     let feedbackRule: String
 }
 
+struct QuestStoryArc: Hashable {
+    let sender: String
+    let role: String
+    let dispatch: String
+    let stakes: String
+    let closing: String
+}
+
+enum ObservationLens: String, CaseIterable, Hashable, Identifiable {
+    case outline
+    case surface
+    case context
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .outline: "轮廓"
+        case .surface: "表面"
+        case .context: "环境"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .outline: "scribble.variable"
+        case .surface: "viewfinder"
+        case .context: "mountain.2.fill"
+        }
+    }
+
+    var purpose: String {
+        switch self {
+        case .outline: "追踪边缘、形状与排列"
+        case .surface: "查看纹理、叶脉与附着物"
+        case .context: "比较方向、高度与周围条件"
+        }
+    }
+}
+
+struct EvidenceFieldMission: Hashable {
+    let actTitle: String
+    let markerTitle: String
+    let storyBeat: String
+    let focusPrompt: String
+    let knowledgeReveal: String
+    let recommendedLens: ObservationLens
+}
+
+extension QuestTemplate {
+    var storyArc: QuestStoryArc {
+        switch self {
+        case .identityAndDamage:
+            QuestStoryArc(
+                sender: "校园园艺师 · 周老师",
+                role: "痕迹调查员",
+                dispatch: "林荫道的叶片接连出现缺口。先别猜是谁干的，植物身份和损伤方式都需要重新核对。",
+                stakes: "如果把植物原有叶形当成咬痕，整条证据链都会走错方向。",
+                closing: "用宿主身份、痕迹和环境拼出最合理的解释。"
+            )
+        case .seasonalRevisit:
+            QuestStoryArc(
+                sender: "校园物候记录组",
+                role: "季节记录员",
+                dispatch: "同一路段的植物没有同时进入春天。记录册需要一位调查员找出真正发生变化的位置。",
+                stakes: "只看一株植物无法区分物种差异与环境影响，必须留下同种对照。",
+                closing: "让时间、方向和同种植物共同说明季节变化。"
+            )
+        case .lookalikeComparison:
+            QuestStoryArc(
+                sender: "植物社标本室",
+                role: "身份核验员",
+                dispatch: "两张植物标签在整理时混到了一起。颜色和大小都不可靠，只能从稳定特征重新核验。",
+                stakes: "一次只比较一个特征，才能知道究竟是哪项差异排除了候选。",
+                closing: "用四枚身份印记把两种相似植物分开。"
+            )
+        }
+    }
+}
+
 enum InvestigationMode: String, Codable, CaseIterable {
     case demo
     case camera
@@ -233,6 +313,125 @@ struct Quest: Identifiable, Hashable, Codable {
     let recommendedHostPlantID: String?
     let plantIDs: [String]
     let completionAchievementID: String
+}
+
+extension Quest {
+    func fieldMission(at index: Int) -> EvidenceFieldMission {
+        let safeIndex = min(max(index, 0), max(evidence.count - 1, 0))
+
+        switch template {
+        case .identityAndDamage:
+            let missions = [
+                EvidenceFieldMission(
+                    actTitle: "第一幕 · 消失的边缘",
+                    markerTitle: "轮廓钉",
+                    storyBeat: "先找到缺口从完整叶缘断开的地方。",
+                    focusPrompt: "把观察钉落在缺口边界，而不是叶片中央。",
+                    knowledgeReveal: "规则重复的边缘多是植物本身特征；只在局部中断，才更像后来形成的损伤。",
+                    recommendedLens: .outline
+                ),
+                EvidenceFieldMission(
+                    actTitle: "第二幕 · 叶背没有说的话",
+                    markerTitle: "背面钉",
+                    storyBeat: "翻转视角，寻找取食者可能留下的附着物。",
+                    focusPrompt: "对准叶脉交界或叶柄附近，记录看见与没看见的内容。",
+                    knowledgeReveal: "没有发现虫卵或虫粪只能削弱某个解释，不能证明它绝对没有来过。",
+                    recommendedLens: .surface
+                ),
+                EvidenceFieldMission(
+                    actTitle: "第三幕 · 地面的证词",
+                    markerTitle: "环境钉",
+                    storyBeat: "把叶片高度、阴影与地面干湿放在同一幅画面里。",
+                    focusPrompt: "在受损叶片和地面之间选择能说明位置关系的点。",
+                    knowledgeReveal: "环境线索说明什么生物更可能活动，却不能单独确定是谁留下痕迹。",
+                    recommendedLens: .context
+                ),
+                EvidenceFieldMission(
+                    actTitle: "第四幕 · 完整叶的反证",
+                    markerTitle: "对照钉",
+                    storyBeat: "同一株植物上，一片完整叶正在等你比较。",
+                    focusPrompt: "在相对完整的叶缘放钉，保持与受损叶相似的观察距离。",
+                    knowledgeReveal: "同株对照能排除天然叶形，但仍要结合其他证据判断损伤来源。",
+                    recommendedLens: .outline
+                )
+            ]
+            return missions[min(safeIndex, missions.count - 1)]
+
+        case .seasonalRevisit:
+            let missions = [
+                EvidenceFieldMission(
+                    actTitle: "第一幕 · 芽的坐标",
+                    markerTitle: "芽位钉",
+                    storyBeat: "先确认变化发生在枝条的哪个位置。",
+                    focusPrompt: "把钉放在一组新芽旁，并保留枝条方向。",
+                    knowledgeReveal: "顶芽、侧芽和它们的分布位置，是描述物候变化的第一层证据。",
+                    recommendedLens: .context
+                ),
+                EvidenceFieldMission(
+                    actTitle: "第二幕 · 醒来的芽鳞",
+                    markerTitle: "物候钉",
+                    storyBeat: "靠近但不触碰，判断芽是否真正开始展开。",
+                    focusPrompt: "让芽鳞交界保持清楚，观察是紧闭、松动还是张开。",
+                    knowledgeReveal: "芽鳞张开能确认萌动阶段，但不能单独解释为什么提前。",
+                    recommendedLens: .surface
+                ),
+                EvidenceFieldMission(
+                    actTitle: "第三幕 · 阳光的方向",
+                    markerTitle: "方向钉",
+                    storyBeat: "植物没有时钟，却会记录光照和温度。",
+                    focusPrompt: "选择能同时看见枝条朝向与遮挡物的位置。",
+                    knowledgeReveal: "方向只有与遮阴、日照时长一起记录，才可能解释生长差异。",
+                    recommendedLens: .context
+                ),
+                EvidenceFieldMission(
+                    actTitle: "第四幕 · 同种的另一种春天",
+                    markerTitle: "对照钉",
+                    storyBeat: "找到附近同种植物，让它成为时间对照。",
+                    focusPrompt: "在对照植株相同部位放钉，避免拿不同结构比较。",
+                    knowledgeReveal: "同种、相近大小而环境不同的植物，能帮助排除物种本身的影响。",
+                    recommendedLens: .surface
+                )
+            ]
+            return missions[min(safeIndex, missions.count - 1)]
+
+        case .lookalikeComparison:
+            let missions = [
+                EvidenceFieldMission(
+                    actTitle: "第一幕 · 枝条上的座次",
+                    markerTitle: "叶序钉",
+                    storyBeat: "别只盯着一片叶，身份线索藏在整段枝条上。",
+                    focusPrompt: "把钉落在相邻两节之间，观察叶片如何排列。",
+                    knowledgeReveal: "互生、对生或轮生通常比单片叶的颜色更稳定。",
+                    recommendedLens: .context
+                ),
+                EvidenceFieldMission(
+                    actTitle: "第二幕 · 边缘的暗号",
+                    markerTitle: "叶缘钉",
+                    storyBeat: "逆光会让细小锯齿从绿色背景中显出来。",
+                    focusPrompt: "对准一段完整叶缘，避免把破损当成正常锯齿。",
+                    knowledgeReveal: "连续重复的锯齿属于形态特征，零散断口更可能是损伤。",
+                    recommendedLens: .outline
+                ),
+                EvidenceFieldMission(
+                    actTitle: "第三幕 · 叶片的路网",
+                    markerTitle: "叶脉钉",
+                    storyBeat: "从叶柄出发，追踪主脉与第一组侧脉。",
+                    focusPrompt: "把钉放在叶脉分叉处，而不是颜色最亮的位置。",
+                    knowledgeReveal: "三出脉、羽状脉等走向不易受光线影响，是可靠的身份印记。",
+                    recommendedLens: .surface
+                ),
+                EvidenceFieldMission(
+                    actTitle: "第四幕 · 最后一层伪装",
+                    markerTitle: "质感钉",
+                    storyBeat: "厚度、光泽和卷曲程度会拆穿最后的相似。",
+                    focusPrompt: "选择能同时看到反光与叶缘卷曲的位置，不要采摘。",
+                    knowledgeReveal: "质感适合与叶序、叶脉交叉验证，不应独自承担物种判断。",
+                    recommendedLens: .surface
+                )
+            ]
+            return missions[min(safeIndex, missions.count - 1)]
+        }
+    }
 }
 
 struct PlantProfile: Identifiable, Hashable, Codable {

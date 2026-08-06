@@ -12,7 +12,7 @@ enum ARClueGuidanceState: String, CaseIterable, Equatable {
     var title: String {
         switch self {
         case .finding:
-            "正在寻找当前线索"
+            "等待你标记真实线索"
         case .turnTowardClue:
             "沿光点方向转动镜头"
         case .moveCloser:
@@ -27,7 +27,7 @@ enum ARClueGuidanceState: String, CaseIterable, Equatable {
     var symbol: String {
         switch self {
         case .finding:
-            "location.magnifyingglass"
+            "hand.tap.fill"
         case .turnTowardClue:
             "arrow.triangle.turn.up.right.circle.fill"
         case .moveCloser:
@@ -120,6 +120,8 @@ struct ARInvestigationView: UIViewRepresentable {
     let recoveryToken: Int
     let captureRequestToken: Int
     let activeEvidenceIndex: Int
+    let activeObservationLens: ObservationLens
+    let totalEvidenceCount: Int
     let captureGuideFrame: CGRect
     let onCapture: (UIImage) -> Void
     let onCaptureFailure: (String) -> Void
@@ -287,7 +289,11 @@ struct ARInvestigationView: UIViewRepresentable {
 
             let anchor = AnchorEntity(raycastResult: result)
             anchor.name = "plantquest-user-pin-\(index)"
-            addObservationPin(to: anchor, index: index)
+            addObservationPin(
+                to: anchor,
+                index: index,
+                lens: parent.activeObservationLens
+            )
             arView.scene.addAnchor(anchor)
             updateActiveClue(index: index)
 
@@ -455,7 +461,6 @@ struct ARInvestigationView: UIViewRepresentable {
             center.position = SIMD3(0, 0.035, 0)
             anchor.addChild(center)
 
-            addClueBeacons(to: anchor)
             updateActiveClue(index: parent.activeEvidenceIndex)
         }
 
@@ -480,69 +485,91 @@ struct ARInvestigationView: UIViewRepresentable {
             anchor.addChild(center)
         }
 
-        private func addClueBeacons(to anchor: AnchorEntity) {
-            let positions: [SIMD3<Float>] = [
-                SIMD3(-0.24, 0.22, -0.12),
-                SIMD3(0.23, 0.30, -0.04),
-                SIMD3(0.08, 0.10, 0.29),
-                SIMD3(-0.22, 0.25, 0.22)
-            ]
-
-            for (index, position) in positions.enumerated() {
-                let material = SimpleMaterial(
-                    color: UIColor(
-                        red: 0.82,
-                        green: 0.88,
-                        blue: 0.68,
-                        alpha: 0.62
-                    ),
-                    isMetallic: false
-                )
-                let beacon = ModelEntity(
-                    mesh: .generateSphere(radius: 0.032),
-                    materials: [material]
-                )
-                beacon.name = "plantquest-clue-\(index)"
-                beacon.position = position
-                anchor.addChild(beacon)
-
-                let stem = ModelEntity(
-                    mesh: .generateBox(size: 0.012),
-                    materials: [material]
-                )
-                stem.name = "plantquest-clue-stem-\(index)"
-                stem.position = SIMD3(position.x, max(position.y / 2, 0.03), position.z)
-                stem.scale = SIMD3(0.7, max(position.y / 0.012, 1), 0.7)
-                anchor.addChild(stem)
+        private func addObservationPin(
+            to anchor: AnchorEntity,
+            index: Int,
+            lens: ObservationLens
+        ) {
+            let pinColor: UIColor = switch lens {
+            case .outline:
+                UIColor(red: 0.96, green: 0.68, blue: 0.18, alpha: 0.98)
+            case .surface:
+                UIColor(red: 0.20, green: 0.66, blue: 0.72, alpha: 0.98)
+            case .context:
+                UIColor(red: 0.52, green: 0.72, blue: 0.25, alpha: 0.98)
             }
-        }
-
-        private func addObservationPin(to anchor: AnchorEntity, index: Int) {
-            let pinColor = UIColor(red: 0.96, green: 0.68, blue: 0.18, alpha: 0.98)
             let material = SimpleMaterial(color: pinColor, isMetallic: false)
 
-            let ring = ModelEntity(
-                mesh: .generateCylinder(height: 0.008, radius: 0.045),
+            let base = ModelEntity(
+                mesh: .generateCylinder(height: 0.008, radius: 0.046),
                 materials: [material]
             )
-            ring.name = "plantquest-clue-\(index)"
-            ring.position = SIMD3(0, 0.006, 0)
-            anchor.addChild(ring)
+            base.name = "plantquest-clue-\(index)"
+            base.position = SIMD3(0, 0.006, 0)
+            anchor.addChild(base)
 
             let stem = ModelEntity(
-                mesh: .generateCylinder(height: 0.09, radius: 0.007),
+                mesh: .generateCylinder(height: 0.075, radius: 0.006),
                 materials: [material]
             )
             stem.name = "plantquest-clue-stem-\(index)"
-            stem.position = SIMD3(0, 0.052, 0)
+            stem.position = SIMD3(0, 0.045, 0)
             anchor.addChild(stem)
 
-            let head = ModelEntity(
-                mesh: .generateSphere(radius: 0.026),
-                materials: [material]
-            )
-            head.position = SIMD3(0, 0.105, 0)
-            anchor.addChild(head)
+            addLensHead(to: anchor, lens: lens, material: material)
+        }
+
+        private func addLensHead(
+            to anchor: AnchorEntity,
+            lens: ObservationLens,
+            material: SimpleMaterial
+        ) {
+            switch lens {
+            case .outline:
+                let horizontal = ModelEntity(
+                    mesh: .generateBox(size: 0.012),
+                    materials: [material]
+                )
+                horizontal.position = SIMD3(0, 0.088, 0)
+                horizontal.scale = SIMD3(4.8, 0.9, 0.9)
+                anchor.addChild(horizontal)
+
+                let vertical = ModelEntity(
+                    mesh: .generateBox(size: 0.012),
+                    materials: [material]
+                )
+                vertical.position = SIMD3(0, 0.088, 0)
+                vertical.scale = SIMD3(0.9, 4.8, 0.9)
+                anchor.addChild(vertical)
+            case .surface:
+                let head = ModelEntity(
+                    mesh: .generateSphere(radius: 0.026),
+                    materials: [material]
+                )
+                head.position = SIMD3(0, 0.092, 0)
+                anchor.addChild(head)
+
+                for angle in stride(from: Float(0), to: Float.pi * 2, by: Float.pi / 2) {
+                    let satellite = ModelEntity(
+                        mesh: .generateSphere(radius: 0.008),
+                        materials: [material]
+                    )
+                    satellite.position = SIMD3(
+                        cos(angle) * 0.042,
+                        0.092,
+                        sin(angle) * 0.042
+                    )
+                    anchor.addChild(satellite)
+                }
+            case .context:
+                let head = ModelEntity(
+                    mesh: .generateBox(size: 0.042, cornerRadius: 0.009),
+                    materials: [material]
+                )
+                head.position = SIMD3(0, 0.092, 0)
+                head.orientation = simd_quatf(angle: .pi / 4, axis: SIMD3(0, 1, 0))
+                anchor.addChild(head)
+            }
         }
 
         func updateActiveClue(index: Int) {
@@ -561,11 +588,11 @@ struct ARInvestigationView: UIViewRepresentable {
                 }
             }
 
-            for clueIndex in 0..<4 {
+            for clueIndex in 0..<max(parent.totalEvidenceCount, 1) {
                 let isActive = clueIndex == index
                 let color = isActive
                     ? UIColor(red: 0.96, green: 0.73, blue: 0.24, alpha: 0.96)
-                    : UIColor(red: 0.76, green: 0.84, blue: 0.60, alpha: 0.42)
+                    : UIColor(red: 0.54, green: 0.68, blue: 0.42, alpha: 0.58)
                 let material = SimpleMaterial(color: color, isMetallic: false)
 
                 if let beacon = arView.scene.findEntity(
@@ -594,7 +621,7 @@ struct ARInvestigationView: UIViewRepresentable {
                 parent.isAreaLocked,
                 let arView,
                 let clue = arView.scene.findEntity(
-                    named: "plantquest-clue-\(parent.activeEvidenceIndex)"
+                    named: "plantquest-user-pin-\(parent.activeEvidenceIndex)"
                 )
             else {
                 updateClueGuidanceState(.finding)

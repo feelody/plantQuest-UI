@@ -171,6 +171,13 @@ final class PlantQuestUITests: XCTestCase {
             XCTAssertLessThan(abs(label.frame.midY - firstMidY), 16)
         }
 
+        let challenge = app.staticTexts["观察挑战 · 叶形"]
+        XCTAssertTrue(challenge.waitForExistence(timeout: 2))
+        XCTAssertLessThan(
+            challenge.frame.maxY,
+            app.windows.firstMatch.frame.maxY - 34
+        )
+
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "Plant Recognition Layout"
         screenshot.lifetime = .keepAlways
@@ -187,12 +194,15 @@ final class PlantQuestUITests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(
-            app.staticTexts["本次调查方法 · 身份推理"]
+            app.staticTexts["调查方法 · 身份推理"]
                 .waitForExistence(timeout: 3)
         )
+        XCTAssertTrue(app.staticTexts["校园园艺师 · 周老师"].exists)
+        XCTAssertTrue(app.staticTexts["委托你担任「痕迹调查员」"].exists)
         for step in ["认宿主", "找痕迹", "做对照", "验解释"] {
             XCTAssertTrue(app.staticTexts[step].exists)
         }
+        XCTAssertTrue(app.buttons["接受委托，前往现场"].exists)
 
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "Inquiry Template Briefing"
@@ -211,7 +221,11 @@ final class PlantQuestUITests: XCTestCase {
 
         let title = app.staticTexts["证据比较"]
         XCTAssertTrue(title.waitForExistence(timeout: 3))
-        XCTAssertGreaterThan(title.frame.minY, 48)
+        XCTAssertGreaterThan(title.frame.minY, 58)
+
+        let pageTitle = app.staticTexts["核对叶片背面"]
+        XCTAssertTrue(pageTitle.waitForExistence(timeout: 2))
+        XCTAssertGreaterThan(pageTitle.frame.minY, title.frame.maxY + 12)
 
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "Evidence Review Layout"

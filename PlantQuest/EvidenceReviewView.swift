@@ -156,8 +156,6 @@ struct EvidenceReviewView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    header
-
                     PlantQuestPageIntro(
                         title: configuration.title,
                         subtitle: configuration.subtitle,
@@ -209,12 +207,21 @@ struct EvidenceReviewView: View {
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 18)
-                .padding(.top, 8)
+                .padding(.top, 14)
                 .padding(.bottom, 112)
             }
             .scrollIndicators(.hidden)
         }
-        .safeAreaPadding(.top, 8)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            header
+                .padding(.horizontal, 18)
+                .padding(.vertical, 8)
+                .background(.regularMaterial)
+                .overlay(alignment: .bottom) {
+                    Divider()
+                        .overlay(PQColor.forest.opacity(0.10))
+                }
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
                 Divider()
