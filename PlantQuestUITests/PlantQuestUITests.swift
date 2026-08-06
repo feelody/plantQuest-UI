@@ -16,11 +16,11 @@ final class PlantQuestUITests: XCTestCase {
 
         let liveAR = app.buttons["进入现场 AR"]
         if liveAR.waitForExistence(timeout: 1) {
-            tap("使用预置现场", in: app)
+            tap("离线演示任务", in: app)
         } else if app.buttons["进入镜头观察模式"].waitForExistence(timeout: 1) {
-            tap("使用预置现场", in: app)
+            tap("离线演示任务", in: app)
         } else {
-            tap("使用预置现场", in: app)
+            tap("离线演示任务", in: app)
         }
 
         XCTAssertFalse(app.buttons["切换调查模式，当前预置现场"].exists)
@@ -68,7 +68,7 @@ final class PlantQuestUITests: XCTestCase {
         tap("收入探植手账", in: app)
         tap("返回调查局", in: app)
 
-        tap("手账", in: app)
+        tap("记录", in: app)
         XCTAssertTrue(app.staticTexts["叶缘失踪案"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.staticTexts["结论：蜗牛或蛞蝓取食"].exists)
         XCTAssertTrue(app.staticTexts["4 条判断组成了一条可解释的证据链"].exists)
@@ -102,7 +102,7 @@ final class PlantQuestUITests: XCTestCase {
         app.launchArguments = ["-skip-onboarding", "-skip-loading"]
         app.launch()
 
-        tap("手账", in: app)
+        tap("记录", in: app)
 
         for title in [
             "第一份证据",
@@ -229,6 +229,38 @@ final class PlantQuestUITests: XCTestCase {
 
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "Evidence Review Layout"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
+    func testFreeObservationIsIndependentFromDemoTasks() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-skip-onboarding",
+            "-skip-loading",
+            "-ui-test-free-observation"
+        ]
+        app.launch()
+
+        XCTAssertTrue(app.staticTexts["记录一株植物"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["自由观察"].exists)
+        XCTAssertTrue(
+            app.buttons.matching(
+                NSPredicate(format: "label CONTAINS %@", "拍一张现场照片")
+            ).firstMatch.exists
+        )
+        let notesButton = app.buttons.matching(
+            NSPredicate(format: "label CONTAINS %@", "只记下眼前所见")
+        ).firstMatch
+        XCTAssertTrue(notesButton.exists)
+        XCTAssertFalse(app.staticTexts["演示素材"].exists)
+        XCTAssertFalse(app.staticTexts["示例照片"].exists)
+
+        notesButton.tap()
+        XCTAssertTrue(app.staticTexts["它可能是哪一种？"].waitForExistence(timeout: 2))
+
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Free Plant Observation"
         screenshot.lifetime = .keepAlways
         add(screenshot)
     }

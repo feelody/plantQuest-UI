@@ -78,6 +78,8 @@ struct ContentView: View {
                 photoPath: nil,
                 onComplete: { _ in }
             )
+        } else if launchArguments.contains("-ui-test-free-observation") {
+            PlantObservationFlowView()
         } else {
             standardRoutedContent
         }

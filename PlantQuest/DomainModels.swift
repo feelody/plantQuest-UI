@@ -85,7 +85,7 @@ struct QuestStoryArc: Hashable {
     let closing: String
 }
 
-enum ObservationLens: String, CaseIterable, Hashable, Identifiable {
+enum ObservationLens: String, CaseIterable, Hashable, Identifiable, Codable {
     case outline
     case surface
     case context
@@ -455,6 +455,65 @@ struct PlantProfile: Identifiable, Hashable, Codable {
     let relatedQuestIDs: [String]
 }
 
+enum PlantObservationSource: String, Codable, CaseIterable {
+    case camera
+    case augmentedReality
+    case notesOnly
+
+    var title: String {
+        switch self {
+        case .camera: "相机观察"
+        case .augmentedReality: "AR 空间观察"
+        case .notesOnly: "现场笔记"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .camera: "camera.fill"
+        case .augmentedReality: "arkit"
+        case .notesOnly: "square.and.pencil"
+        }
+    }
+}
+
+struct PlantObservationRecord: Identifiable, Codable, Equatable {
+    let id: String
+    let createdAt: Date
+    let source: PlantObservationSource
+    let hypothesisPlantID: String?
+    let traitObservations: [String: String]
+    let note: String
+    let locationName: String
+    let photoPath: String?
+    let observationLens: ObservationLens?
+    let revisitOfID: String?
+
+    init(
+        id: String = UUID().uuidString,
+        createdAt: Date = .now,
+        source: PlantObservationSource,
+        hypothesisPlantID: String?,
+        traitObservations: [String: String],
+        note: String,
+        locationName: String,
+        photoPath: String?,
+        observationLens: ObservationLens? = nil,
+        revisitOfID: String? = nil
+    ) {
+        self.id = id
+        self.createdAt = createdAt
+        self.source = source
+        self.hypothesisPlantID = hypothesisPlantID
+        self.traitObservations = traitObservations
+        self.note = note
+        self.locationName = locationName
+        self.photoPath = photoPath
+        self.observationLens = observationLens
+        self.revisitOfID = revisitOfID
+    }
+}
+
 struct QuestSession: Equatable, Codable {
     let questID: String
     var stage: QuestStage = .briefing
@@ -472,6 +531,7 @@ struct QuestSession: Equatable, Codable {
     var comparisonOpacity = 0.55
     var isTemplateWorkbenchCompleted = false
     var investigationMode: InvestigationMode?
+    var usesPresetMedia = false
     var selectedHostPlantID: String?
     var excludedHostPlantIDs: Set<String>?
     var startedAt: Date?
@@ -497,6 +557,7 @@ struct QuestSession: Equatable, Codable {
         case comparisonOpacity
         case isTemplateWorkbenchCompleted
         case investigationMode
+        case usesPresetMedia
         case selectedHostPlantID
         case excludedHostPlantIDs
         case startedAt
@@ -567,6 +628,10 @@ struct QuestSession: Equatable, Codable {
             InvestigationMode.self,
             forKey: .investigationMode
         )
+        usesPresetMedia = try container.decodeIfPresent(
+            Bool.self,
+            forKey: .usesPresetMedia
+        ) ?? false
         selectedHostPlantID = try container.decodeIfPresent(
             String.self,
             forKey: .selectedHostPlantID

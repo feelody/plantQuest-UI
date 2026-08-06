@@ -34,7 +34,7 @@ private struct StudentAppShellView: View {
             JournalView()
                 .tag(AppTab.journal)
                 .tabItem {
-                    Label("手账", systemImage: "book.closed.fill")
+                    Label("记录", systemImage: "camera.macro")
                 }
 
             PlantLibraryView()
@@ -59,6 +59,8 @@ private struct JournalView: View {
     @EnvironmentObject private var appState: AppState
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var selectedAchievement: Achievement?
+    @State private var selectedObservation: PlantObservationRecord?
+    @State private var observationFlowRequest: ObservationFlowRequest?
 
     var body: some View {
         NavigationStack {
@@ -68,12 +70,69 @@ private struct JournalView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: PQSpacing.lg) {
                         PlantQuestPageIntro(
-                            title: "探植手账",
-                            subtitle: "每一次认真观察，都会成为你的自然档案。",
-                            symbol: "book.closed.fill",
+                            title: "植物观察",
+                            subtitle: "任务之外也能记录一株植物，让每次复访都有迹可循。",
+                            symbol: "camera.macro",
                             accent: PQColor.terracotta,
-                            kicker: "我的调查记录"
+                            kicker: "我的自然手账"
                         )
+
+                        Button {
+                            observationFlowRequest = ObservationFlowRequest(revisitRecord: nil)
+                        } label: {
+                            HStack(spacing: 14) {
+                                Image(systemName: "plus.viewfinder")
+                                    .font(.title2.bold())
+                                    .foregroundStyle(.white)
+                                    .frame(width: 54, height: 54)
+                                    .background(PQColor.terracotta, in: RoundedRectangle(cornerRadius: 17))
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("记录一株植物")
+                                        .font(.title3.bold())
+                                        .foregroundStyle(PQColor.ink)
+                                    Text("拍照、AR 标记或只写现场观察")
+                                        .font(.caption)
+                                        .foregroundStyle(PQColor.mutedInk)
+                                }
+                                Spacer(minLength: 0)
+                                Image(systemName: "arrow.right.circle.fill")
+                                    .font(.title3)
+                                    .foregroundStyle(PQColor.terracotta)
+                            }
+                            .padding(15)
+                            .background(
+                                LinearGradient(
+                                    colors: [
+                                        PQColor.sunlight.opacity(0.18),
+                                        PQColor.sprout.opacity(0.12)
+                                    ],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                ),
+                                in: RoundedRectangle(cornerRadius: 24)
+                            )
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 24)
+                                    .stroke(PQColor.terracotta.opacity(0.18), lineWidth: 1)
+                            }
+                        }
+                        .buttonStyle(.plain)
+
+                        PlantQuestSectionHeading(
+                            title: "自由观察",
+                            subtitle: "不属于任务，也不会自动公布答案",
+                            trailingText: "\(appState.plantObservations.count) 条"
+                        )
+
+                        if appState.plantObservations.isEmpty {
+                            FreeObservationEmptyState()
+                        } else {
+                            ForEach(appState.plantObservations) { observation in
+                                PlantObservationRecordCard(record: observation) {
+                                    selectedObservation = observation
+                                }
+                            }
+                        }
 
                         InvestigatorLevelCard(progress: appState.investigatorProgress)
 
@@ -160,6 +219,27 @@ private struct JournalView: View {
                     progress: appState.progress(for: achievement)
                 )
             }
+            .sheet(item: $selectedObservation) { observation in
+                PlantObservationDetailView(
+                    record: observation,
+                    onRevisit: {
+                        selectedObservation = nil
+                        Task { @MainActor in
+                            await Task.yield()
+                            observationFlowRequest = ObservationFlowRequest(
+                                revisitRecord: observation
+                            )
+                        }
+                    },
+                    onDelete: {
+                        appState.deletePlantObservation(id: observation.id)
+                        selectedObservation = nil
+                    }
+                )
+            }
+            .fullScreenCover(item: $observationFlowRequest) { request in
+                PlantObservationFlowView(revisitRecord: request.revisitRecord)
+            }
         }
     }
 
@@ -173,9 +253,36 @@ private struct JournalView: View {
 
     @ViewBuilder
     private var journalStats: some View {
-        StatCard(value: "\(appState.completedQuestCount)", label: "完成案件")
-        StatCard(value: "\(appState.collectedEvidenceCount)", label: "收集证据")
+        StatCard(value: "\(appState.plantObservations.count)", label: "自由观察")
+        StatCard(value: "\(appState.completedQuestCount)", label: "调查档案")
         StatCard(value: "\(appState.discoveredPlantCount)", label: "发现植物")
+    }
+}
+
+private struct ObservationFlowRequest: Identifiable {
+    let id = UUID()
+    let revisitRecord: PlantObservationRecord?
+}
+
+private struct FreeObservationEmptyState: View {
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "leaf.circle.fill")
+                .font(.system(size: 34))
+                .foregroundStyle(PQColor.moss)
+                .frame(width: 58, height: 58)
+                .background(PQColor.sprout.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
+            VStack(alignment: .leading, spacing: 4) {
+                Text("还没有自由观察")
+                    .font(.headline)
+                    .foregroundStyle(PQColor.ink)
+                Text("下次经过一株好奇的植物，不接任务也可以把它记下来。")
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+            }
+            Spacer(minLength: 0)
+        }
+        .paperCard()
     }
 }
 

@@ -467,7 +467,7 @@ struct QuestFlowView: View {
                 },
                 onUseDemo: {
                     pendingCameraMode = nil
-                    beginPlantRecognition(.demo)
+                    beginPresetPlantRecognition(useAR: false)
                 }
             )
             .presentationDetents([.medium, .large])
@@ -488,7 +488,7 @@ struct QuestFlowView: View {
             }
             Button("使用预置现场") {
                 cameraAccessIssue = nil
-                beginPlantRecognition(.demo)
+                beginPresetPlantRecognition(useAR: false)
             }
             Button("暂不开始", role: .cancel) {}
         } message: {
@@ -966,6 +966,7 @@ struct QuestFlowView: View {
                 VStack(spacing: PQSpacing.sm) {
                     if ARInvestigationView.isSupported {
                         Button {
+                            session.usesPresetMedia = false
                             prepareCameraEntry(.augmentedReality)
                         } label: {
                             HStack(spacing: 12) {
@@ -990,6 +991,7 @@ struct QuestFlowView: View {
 
                     if CameraPermission.hasCamera {
                         Button {
+                            session.usesPresetMedia = false
                             prepareCameraEntry(.camera)
                         } label: {
                             Label(
@@ -1004,11 +1006,35 @@ struct QuestFlowView: View {
                         .buttonStyle(.bordered)
                     }
 
+                    if
+                        (demoModeEnabled || showDemoFallback),
+                        ARInvestigationView.isSupported
+                    {
+                        Button {
+                            beginPresetPlantRecognition(useAR: true)
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "arkit")
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("AR 演示任务")
+                                        .font(.headline)
+                                    Text("真实放置观察钉，拍摄步骤使用示例照片")
+                                        .font(.caption)
+                                        .opacity(0.78)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(PQColor.terracotta)
+                    }
+
                     if demoModeEnabled || showDemoFallback {
                         Button {
-                            beginPlantRecognition(.demo)
+                            beginPresetPlantRecognition(useAR: false)
                         } label: {
-                            Label("使用示例现场认识植物", systemImage: "photo.on.rectangle.angled")
+                            Label("离线演示任务", systemImage: "photo.on.rectangle.angled")
                                 .font(.headline)
                                 .frame(maxWidth: .infinity)
                                 .frame(minHeight: 50)
@@ -1138,7 +1164,7 @@ struct QuestFlowView: View {
                         selectedPlantID: session.selectedHostPlantID,
                         observations: session.plantTraitObservations,
                         photoPath: session.plantRecognitionPhotoPath,
-                        showsDemoPhoto: investigationMode == .demo,
+                        showsDemoPhoto: session.usesPresetMedia,
                         onSelectPlant: { plantID in
                             session.selectHostPlant(plantID)
                         },
@@ -1214,7 +1240,7 @@ struct QuestFlowView: View {
                 .ignoresSafeArea()
             } else {
                 InvestigationPresetBackdrop(
-                    assetName: demoModeEnabled && investigationMode == .demo
+                    assetName: session.usesPresetMedia && investigationMode == .demo
                         ? demoEvidenceAssetName(for: evidence)
                         : nil
                 )
@@ -1308,6 +1334,7 @@ struct QuestFlowView: View {
                     },
                     onUseDemo: {
                         self.arTrackingIssue = nil
+                        session.usesPresetMedia = true
                         beginInvestigation(.demo)
                         isARAreaLocked = false
                     }
@@ -1524,8 +1551,7 @@ struct QuestFlowView: View {
             return "选择合适的观察镜片"
         }
         if
-            demoModeEnabled,
-            investigationMode == .demo,
+            session.usesPresetMedia,
             demoEvidenceAssetName(for: evidence) != nil
         {
             return switch evidence.id {
@@ -1540,9 +1566,8 @@ struct QuestFlowView: View {
     }
 
     private func collectCurrentEvidence(_ evidence: Evidence) {
-        if investigationMode == .demo {
+        if session.usesPresetMedia {
             if
-                demoModeEnabled,
                 let assetName = demoEvidenceAssetName(for: evidence),
                 let image = UIImage(named: assetName)
             {
@@ -1552,6 +1577,8 @@ struct QuestFlowView: View {
             } else {
                 beginEvidenceCollection(evidence, photoPath: nil)
             }
+        } else if investigationMode == .demo {
+            beginEvidenceCollection(evidence, photoPath: nil)
         } else {
             isCapturing = true
             captureRequestToken += 1
@@ -2228,6 +2255,15 @@ struct QuestFlowView: View {
         performStageTransition { $0.enterPlantRecognition(mode: mode) }
     }
 
+    private func beginPresetPlantRecognition(useAR: Bool) {
+        session.usesPresetMedia = true
+        if useAR, ARInvestigationView.isSupported {
+            prepareCameraEntry(.augmentedReality)
+        } else {
+            beginPlantRecognition(.demo)
+        }
+    }
+
     private func beginInvestigation(_ mode: InvestigationMode) {
         let modeChanged = investigationMode != mode
         investigationMode = mode
@@ -2253,7 +2289,13 @@ struct QuestFlowView: View {
     }
 
     private var plantPhotoIsReady: Bool {
-        investigationMode == .demo || session.plantRecognitionPhotoPath != nil
+        investigationMode == .demo
+            || session.plantRecognitionPhotoPath != nil
+            || (
+                session.usesPresetMedia
+                    && investigationMode == .augmentedReality
+                    && isARAreaLocked
+            )
     }
 
     private func capturePlantPhoto() {

@@ -87,6 +87,74 @@ struct PlantQuestTests {
         #expect(session.collectedEvidenceIDs == Set(["edge"]))
         #expect(session.evidenceObservations.isEmpty)
         #expect(session.plantTraitObservations.isEmpty)
+        #expect(!session.usesPresetMedia)
+    }
+
+    @Test func freePlantObservationPersistsWithoutBecomingACompletedQuest() throws {
+        let suiteName = "PlantQuestFreeObservation.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let state = AppState(defaults: defaults)
+        let photoURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("plant-observation-\(UUID().uuidString).jpg")
+        try Data([0x01, 0x02]).write(to: photoURL)
+        defer { try? FileManager.default.removeItem(at: photoURL) }
+        let record = PlantObservationRecord(
+            id: "observation-1",
+            createdAt: Date(timeIntervalSince1970: 1234),
+            source: .augmentedReality,
+            hypothesisPlantID: "chinese-elm",
+            traitObservations: [
+                PlantRecognitionTrait.leafShape.rawValue: "卵形至椭圆形",
+                PlantRecognitionTrait.leafMargin.rawValue: "锯齿缘"
+            ],
+            note: "叶片背面比正面浅。",
+            locationName: "图书馆花园",
+            photoPath: photoURL.path,
+            observationLens: .surface
+        )
+
+        state.savePlantObservation(record)
+        let restored = AppState(defaults: defaults)
+
+        #expect(restored.plantObservations == [record])
+        #expect(restored.hasDiscoveredPlant("chinese-elm"))
+        #expect(restored.completedQuestCount == 0)
+
+        restored.deletePlantObservation(id: record.id)
+        #expect(AppState(defaults: defaults).plantObservations.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: photoURL.path))
+    }
+
+    @Test func legacyProgressWithoutFreeObservationsStillDecodes() throws {
+        let data = Data(
+            """
+            {
+              "schemaVersion": 1,
+              "acceptedQuestIDs": [],
+              "completedQuestIDs": []
+            }
+            """.utf8
+        )
+
+        let snapshot = try JSONDecoder().decode(ProgressSnapshot.self, from: data)
+        #expect(snapshot.plantObservations.isEmpty)
+    }
+
+    @Test func presetMediaChoiceSurvivesQuestResume() throws {
+        var session = QuestSession(questID: quest.id)
+        session.usesPresetMedia = true
+        session.enterPlantRecognition(mode: .augmentedReality)
+
+        let restored = try JSONDecoder().decode(
+            QuestSession.self,
+            from: JSONEncoder().encode(session)
+        )
+
+        #expect(restored.usesPresetMedia)
+        #expect(restored.investigationMode == .augmentedReality)
+        #expect(restored.stage == .plantRecognition)
     }
 
     @Test func conclusionRequiresASelectedHypothesis() {
