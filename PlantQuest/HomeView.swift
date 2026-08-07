@@ -320,11 +320,23 @@ struct HomeView: View {
                     .lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
 
-                HStack(spacing: 14) {
-                    CaseMetadata(symbol: "clock.fill", text: "约 \(quest.duration) 分钟")
-                    CaseMetadata(symbol: "location.fill", text: quest.location)
-                    CaseMetadata(symbol: "figure.walk", text: "户外任务")
-                }
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 14) {
+                            CaseMetadata(symbol: "clock.fill", text: "约 \(quest.duration) 分钟")
+                            CaseMetadata(symbol: "location.fill", text: quest.location)
+                            CaseMetadata(symbol: "figure.walk", text: "户外任务")
+                        }
+
+                        LazyVGrid(
+                            columns: [GridItem(.flexible()), GridItem(.flexible())],
+                            alignment: .leading,
+                            spacing: 8
+                        ) {
+                            CaseMetadata(symbol: "clock.fill", text: "约 \(quest.duration) 分钟")
+                            CaseMetadata(symbol: "location.fill", text: quest.location)
+                            CaseMetadata(symbol: "figure.walk", text: "户外任务")
+                        }
+                    }
 
                 Button {
                     if !hasAcceptedQuest {
@@ -350,9 +362,9 @@ struct HomeView: View {
                 PaperTextureSurface(baseColor: PQColor.parchment)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
                 .stroke(PQColor.forest.opacity(0.12), lineWidth: 1)
         }
         .shadow(color: .black.opacity(0.15), radius: 18, y: 10)
@@ -1044,6 +1056,7 @@ extension QuestStage {
         switch self {
         case .briefing: "案件档案尚未阅读完成"
         case .locating: "正在前往调查现场"
+        case .plantRecognition: "正在认识目标植物"
         case .investigating: "现场证据尚未收集完成"
         case .reviewingEvidence: "证据正在等待复核"
         case .reasoning: "推理工作台尚未完成"
@@ -1118,9 +1131,9 @@ private struct SecondaryCaseFile: View {
                 .fill(accent)
                 .frame(width: 4)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .stroke(PQColor.forest.opacity(0.1), lineWidth: 1)
         }
         .shadow(color: .black.opacity(0.08), radius: 9, y: 5)

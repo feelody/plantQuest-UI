@@ -31,6 +31,15 @@ enum CameraEntryPolicy {
     }
 }
 
+enum CameraZoomPolicy {
+    static func normalizedFactor(
+        requested: CGFloat,
+        maximumSupported: CGFloat
+    ) -> CGFloat {
+        min(max(requested, 1), max(maximumSupported, 1))
+    }
+}
+
 enum CameraPermission {
     static var hasCamera: Bool {
         AVCaptureDevice.default(for: .video) != nil
@@ -328,25 +337,49 @@ enum EvidencePhotoQualityAnalyzer {
             image.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
         }
 
-        guard
-            let cgImage = normalized.cgImage,
-            let providerData = cgImage.dataProvider?.data,
-            let bytes = CFDataGetBytePtr(providerData)
-        else {
+        guard let cgImage = normalized.cgImage else {
             return EvidencePhotoQuality(issues: [])
         }
 
-        let bytesPerPixel = max(cgImage.bitsPerPixel / 8, 1)
-        let bytesPerRow = cgImage.bytesPerRow
+        // UIGraphics may produce extended-range, BGRA or 16-bit buffers on
+        // newer devices. Convert into a known RGBA8 layout before reading
+        // channels so exposure checks do not depend on renderer internals.
+        let bytesPerPixel = 4
+        let bytesPerRow = side * bytesPerPixel
+        var pixels = [UInt8](repeating: 0, count: side * bytesPerRow)
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        let bitmapInfo = CGBitmapInfo.byteOrder32Big.rawValue
+            | CGImageAlphaInfo.premultipliedLast.rawValue
+        let didDraw = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress,
+                width: side,
+                height: side,
+                bitsPerComponent: 8,
+                bytesPerRow: bytesPerRow,
+                space: colorSpace,
+                bitmapInfo: bitmapInfo
+            ) else {
+                return false
+            }
+            context.interpolationQuality = .medium
+            context.draw(
+                cgImage,
+                in: CGRect(x: 0, y: 0, width: side, height: side)
+            )
+            return true
+        }
+        guard didDraw else { return EvidencePhotoQuality(issues: []) }
+
         var luminance = Array(repeating: 0.0, count: side * side)
         var sum = 0.0
 
         for y in 0..<side {
             for x in 0..<side {
                 let offset = y * bytesPerRow + x * bytesPerPixel
-                let red = Double(bytes[offset]) / 255
-                let green = Double(bytes[offset + min(1, bytesPerPixel - 1)]) / 255
-                let blue = Double(bytes[offset + min(2, bytesPerPixel - 1)]) / 255
+                let red = Double(pixels[offset]) / 255
+                let green = Double(pixels[offset + 1]) / 255
+                let blue = Double(pixels[offset + 2]) / 255
                 let value = 0.2126 * red + 0.7152 * green + 0.0722 * blue
                 luminance[y * side + x] = value
                 sum += value
@@ -380,7 +413,7 @@ enum EvidencePhotoQualityAnalyzer {
         if variance.squareRoot() < 0.065 {
             issues.append(.lowContrast)
         }
-        if edgeEnergy < 0.022 {
+        if edgeEnergy < 0.010 {
             issues.append(.possiblyBlurred)
         }
         return EvidencePhotoQuality(issues: issues)
@@ -389,6 +422,7 @@ enum EvidencePhotoQualityAnalyzer {
 
 struct CameraEvidenceCaptureView: UIViewRepresentable {
     let captureRequestToken: Int
+    let zoomFactor: CGFloat
     let onCapture: (UIImage) -> Void
     let onFailure: (String) -> Void
 
@@ -406,6 +440,7 @@ struct CameraEvidenceCaptureView: UIViewRepresentable {
 
     func updateUIView(_ view: CameraPreviewSurface, context: Context) {
         context.coordinator.parent = self
+        context.coordinator.applyZoomFactor(zoomFactor)
         context.coordinator.captureIfRequested(token: captureRequestToken)
     }
 
@@ -422,6 +457,8 @@ struct CameraEvidenceCaptureView: UIViewRepresentable {
         private var appliedCaptureToken: Int
         private var isConfigured = false
         private var isSessionReady = false
+        private var captureDevice: AVCaptureDevice?
+        private var appliedZoomFactor: CGFloat = 1
         private var lifecycleObservers: [NSObjectProtocol] = []
 
         init(parent: CameraEvidenceCaptureView) {
@@ -456,7 +493,9 @@ struct CameraEvidenceCaptureView: UIViewRepresentable {
                 self.session.addInput(input)
                 self.session.addOutput(self.photoOutput)
                 self.session.commitConfiguration()
+                self.captureDevice = device
                 self.isSessionReady = true
+                self.applyZoomFactor(self.parent.zoomFactor)
 
                 DispatchQueue.main.async {
                     self.previewSurface?.previewLayer.session = self.session
@@ -475,6 +514,30 @@ struct CameraEvidenceCaptureView: UIViewRepresentable {
                 return
             }
             photoOutput.capturePhoto(with: AVCapturePhotoSettings(), delegate: self)
+        }
+
+        func applyZoomFactor(_ requestedFactor: CGFloat) {
+            let normalizedFactor = max(requestedFactor, 1)
+            guard abs(normalizedFactor - appliedZoomFactor) > 0.001 else { return }
+            appliedZoomFactor = normalizedFactor
+
+            sessionQueue.async { [weak self] in
+                guard let self, let captureDevice else { return }
+                let supportedFactor = CameraZoomPolicy.normalizedFactor(
+                    requested: normalizedFactor,
+                    maximumSupported: min(
+                        captureDevice.activeFormat.videoMaxZoomFactor,
+                        3
+                    )
+                )
+                do {
+                    try captureDevice.lockForConfiguration()
+                    captureDevice.videoZoomFactor = supportedFactor
+                    captureDevice.unlockForConfiguration()
+                } catch {
+                    self.reportFailure("暂时无法调整放大倍率，请保持当前距离继续观察。")
+                }
+            }
         }
 
         func startObservingApplicationLifecycle() {

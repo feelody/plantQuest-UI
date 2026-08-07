@@ -578,7 +578,7 @@ struct CampusMapExplorerView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: PQSpacing.lg) {
                         VStack(alignment: .leading, spacing: 5) {
-                            SectionEyebrow(text: "CAMPUS FIELD MAP")
+                            SectionEyebrow(text: "校园调查地图")
                             Text("校园探索地图")
                                 .font(.system(.largeTitle, design: .serif, weight: .bold))
                                 .foregroundStyle(PQColor.ink)

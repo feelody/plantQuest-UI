@@ -15,6 +15,7 @@ final class AppState: ObservableObject {
     @Published private(set) var discoveredPlantCount: Int
     @Published private(set) var seasonalRevisitCount: Int
     @Published private(set) var completedSessions: [String: QuestSession]
+    @Published private(set) var plantObservations: [PlantObservationRecord]
 
     convenience init(defaults: UserDefaults = .standard) {
         self.init(
@@ -46,6 +47,9 @@ final class AppState: ObservableObject {
         )
         seasonalRevisitCount = snapshot.seasonalRevisitCount
         completedSessions = snapshot.completedSessions
+        plantObservations = snapshot.plantObservations.sorted {
+            $0.createdAt > $1.createdAt
+        }
         activeSessions = snapshot.activeSessions.filter {
             $0.value.stage != .completed
                 && !storedCompletedQuestIDs.contains($0.key)
@@ -88,6 +92,27 @@ final class AppState: ObservableObject {
 
     func hasDiscoveredPlant(_ plantID: String) -> Bool {
         discoveredPlantIDs.contains(plantID)
+    }
+
+    func savePlantObservation(_ observation: PlantObservationRecord) {
+        plantObservations.removeAll { $0.id == observation.id }
+        plantObservations.append(observation)
+        plantObservations.sort { $0.createdAt > $1.createdAt }
+        if let plantID = observation.hypothesisPlantID {
+            discoveredPlantIDs.insert(plantID)
+            discoveredPlantCount = max(discoveredPlantCount, discoveredPlantIDs.count)
+        }
+        persist()
+    }
+
+    func deletePlantObservation(id: String) {
+        if
+            let photoPath = plantObservations.first(where: { $0.id == id })?.photoPath
+        {
+            try? FileManager.default.removeItem(atPath: photoPath)
+        }
+        plantObservations.removeAll { $0.id == id }
+        persist()
     }
 
     func completedSession(for questID: String) -> QuestSession? {
@@ -198,7 +223,8 @@ final class AppState: ObservableObject {
                 seasonalRevisitCount: seasonalRevisitCount,
                 completedSessions: completedSessions,
                 activeSessions: activeSessions,
-                preservedSessions: preservedSessions
+                preservedSessions: preservedSessions,
+                plantObservations: plantObservations
             )
         )
     }

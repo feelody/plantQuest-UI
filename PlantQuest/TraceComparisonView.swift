@@ -35,6 +35,10 @@ enum TracePattern: String, CaseIterable, Identifiable {
         case .tornEdge: "bolt.fill"
         }
     }
+
+    var observationText: String {
+        "叶缘呈\(title)，\(clue)。"
+    }
 }
 
 enum TraceOverlayTransformPolicy {
@@ -97,7 +101,7 @@ enum TraceContourHitPolicy {
 
 struct TraceComparisonView: View {
     let photoPath: String?
-    let onMatch: () -> Void
+    let onMatch: (TracePattern) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -132,30 +136,41 @@ struct TraceComparisonView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
+
+                    InquiryProcessStrip(
+                        currentStep: 2,
+                        labels: ["找缺口", "说特征", "叠线比较", "留下记录"]
+                    )
+
                     comparisonCanvas
                     patternPicker
                     adjustmentControls
                 }
-                .frame(maxWidth: 760)
+                .frame(maxWidth: PQLayout.contentMaxWidth)
                 .frame(maxWidth: .infinity)
-                .padding(.horizontal, 18)
-                .padding(.top, 8)
-                .padding(.bottom, 112)
+                .padding(.horizontal, PQLayout.screenPadding)
+                .padding(.top, PQSpacing.sm)
+                .padding(.bottom, PQLayout.controlHeight + PQSpacing.xl)
             }
             .scrollIndicators(.hidden)
         }
-        .safeAreaInset(edge: .bottom) {
-            Button {
-                onMatch()
-                dismiss()
-            } label: {
-                Label("记录这项比较", systemImage: "checkmark.circle.fill")
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                Divider()
+                    .overlay(PQColor.forest.opacity(0.10))
+
+                Button {
+                    onMatch(selectedPattern)
+                    dismiss()
+                } label: {
+                    Label("记录我的观察", systemImage: "checkmark.circle.fill")
+                }
+                .buttonStyle(PrimaryActionButtonStyle())
+                .padding(.horizontal, PQLayout.screenPadding)
+                .padding(.top, PQSpacing.sm)
+                .padding(.bottom, 8)
             }
-            .buttonStyle(PrimaryActionButtonStyle())
-            .padding(.horizontal, 18)
-            .padding(.top, 10)
-            .padding(.bottom, 8)
-            .background(.ultraThinMaterial)
+            .background(.regularMaterial)
         }
     }
 
@@ -356,61 +371,93 @@ struct TraceComparisonView: View {
 
     private var patternPicker: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("选择要比较的轮廓")
-                .font(.headline)
-                .foregroundStyle(PQColor.ink)
+            HStack(alignment: .firstTextBaseline) {
+                Text("选择要比较的轮廓")
+                    .font(.headline)
+                    .foregroundStyle(PQColor.ink)
+                Spacer()
+                Text("\(TracePattern.allCases.count) 种")
+                    .font(.caption.bold().monospacedDigit())
+                    .foregroundStyle(PQColor.moss)
+            }
 
-            ScrollView(.horizontal) {
-                HStack(spacing: 10) {
-                    ForEach(TracePattern.allCases) { pattern in
-                        Button {
-                            selectPattern(pattern)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 7) {
-                                HStack {
-                                    Image(systemName: pattern.symbol)
-                                        .font(.headline)
-                                    Spacer()
-                                    if selectedPattern == pattern {
-                                        Image(systemName: "checkmark.circle.fill")
-                                    }
-                                }
-                                Text(pattern.title)
-                                    .font(.subheadline.bold())
-                                Text(pattern.clue)
-                                    .font(.caption2)
-                                    .lineLimit(3)
-                                    .multilineTextAlignment(.leading)
-                            }
-                            .foregroundStyle(
-                                selectedPattern == pattern ? Color.white : PQColor.ink
-                            )
-                            .frame(width: 154, height: 106, alignment: .topLeading)
-                            .padding(12)
-                            .background(
-                                selectedPattern == pattern
-                                    ? PQColor.forestSolid
-                                    : PQColor.parchment,
-                                in: RoundedRectangle(cornerRadius: 18)
-                            )
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 18)
-                                    .stroke(PQColor.forest.opacity(0.12), lineWidth: 1)
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(
-                            selectedPattern == pattern ? .isSelected : []
-                        )
-                    }
+            LazyVGrid(
+                columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)],
+                spacing: 10
+            ) {
+                ForEach(TracePattern.allCases) { pattern in
+                    patternButton(pattern)
                 }
             }
-            .scrollIndicators(.hidden)
+
+
+            Label(selectedPattern.observationText, systemImage: "pencil.and.list.clipboard")
+                .font(.caption)
+                .foregroundStyle(PQColor.forest)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(PQColor.sprout.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
         }
     }
 
+    private func patternButton(_ pattern: TracePattern) -> some View {
+        let isSelected = selectedPattern == pattern
+
+        return Button {
+            selectPattern(pattern)
+        } label: {
+            VStack(alignment: .leading, spacing: 7) {
+                HStack {
+                    Image(systemName: pattern.symbol)
+                        .font(.headline)
+                    Spacer(minLength: 4)
+                    if isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.subheadline)
+                    }
+                }
+                Text(pattern.title)
+                    .font(.subheadline.bold())
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(pattern.clue)
+                    .font(.caption2)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
+            }
+            .foregroundStyle(isSelected ? Color.white : PQColor.ink)
+            .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+            .padding(12)
+            .background(
+                isSelected ? PQColor.forestSolid : PQColor.parchment,
+                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(
+                        isSelected ? PQColor.sunlight.opacity(0.68) : PQColor.forest.opacity(0.12),
+                        lineWidth: isSelected ? 1.4 : 1
+                    )
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
     private var adjustmentControls: some View {
-        VStack(spacing: 13) {
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("调整轮廓")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(PQColor.ink)
+                Spacer()
+                Text("可随时重置")
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+            }
+
             traceSlider(
                 title: "透明度",
                 symbol: "circle.lefthalf.filled",
@@ -433,7 +480,7 @@ struct TraceComparisonView: View {
                 displayValue: String(format: "%.1f×", verticalStretch)
             )
         }
-        .paperCard(padding: 13)
+        .paperCard(padding: 14)
     }
 
     private func traceSlider(

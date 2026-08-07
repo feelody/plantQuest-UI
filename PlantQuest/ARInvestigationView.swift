@@ -12,7 +12,7 @@ enum ARClueGuidanceState: String, CaseIterable, Equatable {
     var title: String {
         switch self {
         case .finding:
-            "正在寻找当前线索"
+            "等待你标记真实线索"
         case .turnTowardClue:
             "沿光点方向转动镜头"
         case .moveCloser:
@@ -27,7 +27,7 @@ enum ARClueGuidanceState: String, CaseIterable, Equatable {
     var symbol: String {
         switch self {
         case .finding:
-            "location.magnifyingglass"
+            "hand.tap.fill"
         case .turnTowardClue:
             "arrow.triangle.turn.up.right.circle.fill"
         case .moveCloser:
@@ -104,21 +104,52 @@ enum ARTrackingIssue: String, CaseIterable, Equatable {
     }
 }
 
+enum ARInvestigationPurpose: Equatable {
+    case plantRecognition
+    case evidenceCollection
+}
+
 struct ARInvestigationView: UIViewRepresentable {
+    let purpose: ARInvestigationPurpose
     @Binding var isAreaLocked: Bool
     @Binding var guidance: String
     @Binding var trackingIssue: ARTrackingIssue?
     @Binding var clueGuidance: ARClueGuidanceState
+    @Binding var placedEvidenceIndex: Int?
     let resetToken: Int
     let recoveryToken: Int
     let captureRequestToken: Int
     let activeEvidenceIndex: Int
+    let activeObservationLens: ObservationLens
+    let totalEvidenceCount: Int
     let captureGuideFrame: CGRect
     let onCapture: (UIImage) -> Void
     let onCaptureFailure: (String) -> Void
 
     static var isSupported: Bool {
         ARWorldTrackingConfiguration.isSupported
+    }
+
+    static var supportsSceneDepth: Bool {
+        ARWorldTrackingConfiguration.supportsFrameSemantics(.smoothedSceneDepth)
+            || ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth)
+    }
+
+    static func makeConfiguration() -> ARWorldTrackingConfiguration {
+        let configuration = ARWorldTrackingConfiguration()
+        configuration.planeDetection = [.horizontal, .vertical]
+        configuration.environmentTexturing = .automatic
+
+        if ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) {
+            configuration.sceneReconstruction = .mesh
+        }
+
+        if ARWorldTrackingConfiguration.supportsFrameSemantics(.smoothedSceneDepth) {
+            configuration.frameSemantics.insert(.smoothedSceneDepth)
+        } else if ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth) {
+            configuration.frameSemantics.insert(.sceneDepth)
+        }
+        return configuration
     }
 
     func makeCoordinator() -> Coordinator {
@@ -131,9 +162,7 @@ struct ARInvestigationView: UIViewRepresentable {
         view.session.delegate = context.coordinator
         context.coordinator.arView = view
 
-        let configuration = ARWorldTrackingConfiguration()
-        configuration.planeDetection = [.horizontal, .vertical]
-        configuration.environmentTexturing = .automatic
+        let configuration = Self.makeConfiguration()
         view.session.run(configuration, options: [.resetTracking, .removeExistingAnchors])
 
         let coaching = ARCoachingOverlayView()
@@ -198,9 +227,16 @@ struct ARInvestigationView: UIViewRepresentable {
         }
 
         @objc func handleTap(_ gesture: UITapGestureRecognizer) {
-            guard !parent.isAreaLocked, let arView else { return }
+            guard let arView else { return }
 
             let point = gesture.location(in: arView)
+
+            if parent.isAreaLocked, parent.purpose == .evidenceCollection {
+                placeObservationPin(at: point, in: arView)
+                return
+            }
+
+            guard !parent.isAreaLocked else { return }
             guard let result = arView.raycast(
                 from: point,
                 allowing: .existingPlaneGeometry,
@@ -220,17 +256,58 @@ struct ARInvestigationView: UIViewRepresentable {
 
             DispatchQueue.main.async {
                 self.parent.isAreaLocked = true
-                self.parent.guidance = "调查区域已锁定。现在按提示寻找证据。"
+                self.parent.guidance = self.parent.purpose == .plantRecognition
+                    ? "植物位置已锁定。现在拍下整株植物。"
+                    : "调查区域已锁定。点按植物上的线索位置，放下观察钉。"
                 self.parent.trackingIssue = nil
                 self.parent.clueGuidance = .finding
             }
         }
 
+        private func placeObservationPin(at point: CGPoint, in arView: ARView) {
+            guard let result = arView.raycast(
+                from: point,
+                allowing: .existingPlaneGeometry,
+                alignment: .any
+            ).first ?? arView.raycast(
+                from: point,
+                allowing: .estimatedPlane,
+                alignment: .any
+            ).first else {
+                updateGuidance("这里还没有足够的表面特征。慢慢靠近叶片或树皮，再点一次。")
+                HapticFeedback.warning()
+                return
+            }
+
+            let index = parent.activeEvidenceIndex
+            arView.scene.findEntity(named: "plantquest-clue-\(index)")?
+                .removeFromParent()
+            arView.scene.findEntity(named: "plantquest-clue-stem-\(index)")?
+                .removeFromParent()
+            arView.scene.findEntity(named: "plantquest-user-pin-\(index)")?
+                .removeFromParent()
+
+            let anchor = AnchorEntity(raycastResult: result)
+            anchor.name = "plantquest-user-pin-\(index)"
+            addObservationPin(
+                to: anchor,
+                index: index,
+                lens: parent.activeObservationLens
+            )
+            arView.scene.addAnchor(anchor)
+            updateActiveClue(index: index)
+
+            DispatchQueue.main.async {
+                self.parent.placedEvidenceIndex = index
+                self.parent.clueGuidance = .ready
+                self.parent.guidance = "第 \(index + 1) 枚观察钉已放好；点按别处可以移动它。"
+                HapticFeedback.evidenceFound()
+            }
+        }
+
         func resumeTracking() {
             guard let arView else { return }
-            let configuration = ARWorldTrackingConfiguration()
-            configuration.planeDetection = [.horizontal, .vertical]
-            configuration.environmentTexturing = .automatic
+            let configuration = ARInvestigationView.makeConfiguration()
             arView.session.run(configuration)
             updateIssue(nil)
             updateGuidance("正在尝试恢复追踪，请缓慢移动镜头。")
@@ -240,13 +317,12 @@ struct ARInvestigationView: UIViewRepresentable {
             guard let arView else { return }
             arView.scene.anchors.removeAll()
 
-            let configuration = ARWorldTrackingConfiguration()
-            configuration.planeDetection = [.horizontal, .vertical]
-            configuration.environmentTexturing = .automatic
+            let configuration = ARInvestigationView.makeConfiguration()
             arView.session.run(configuration, options: [.resetTracking, .removeExistingAnchors])
 
             DispatchQueue.main.async {
                 self.parent.isAreaLocked = false
+                self.parent.placedEvidenceIndex = nil
                 self.parent.trackingIssue = nil
                 self.parent.clueGuidance = .finding
                 self.parent.guidance = "缓慢移动镜头，轻点植物附近的地面。"
@@ -353,6 +429,11 @@ struct ARInvestigationView: UIViewRepresentable {
         }
 
         private func addInvestigationMarker(to anchor: AnchorEntity) {
+            if parent.purpose == .plantRecognition {
+                addPlantRecognitionMarker(to: anchor)
+                return
+            }
+
             let material = SimpleMaterial(
                 color: UIColor(red: 0.72, green: 0.82, blue: 0.39, alpha: 0.92),
                 isMetallic: false
@@ -380,44 +461,114 @@ struct ARInvestigationView: UIViewRepresentable {
             center.position = SIMD3(0, 0.035, 0)
             anchor.addChild(center)
 
-            addClueBeacons(to: anchor)
             updateActiveClue(index: parent.activeEvidenceIndex)
         }
 
-        private func addClueBeacons(to anchor: AnchorEntity) {
-            let positions: [SIMD3<Float>] = [
-                SIMD3(-0.24, 0.22, -0.12),
-                SIMD3(0.23, 0.30, -0.04),
-                SIMD3(0.08, 0.10, 0.29),
-                SIMD3(-0.22, 0.25, 0.22)
-            ]
+        private func addPlantRecognitionMarker(to anchor: AnchorEntity) {
+            let material = SimpleMaterial(
+                color: UIColor(red: 0.74, green: 0.88, blue: 0.42, alpha: 0.82),
+                isMetallic: false
+            )
+            let marker = ModelEntity(
+                mesh: .generateCylinder(height: 0.012, radius: 0.14),
+                materials: [material]
+            )
+            marker.name = "plantquest-plant-recognition-marker"
+            marker.position = SIMD3(0, 0.008, 0)
+            anchor.addChild(marker)
 
-            for (index, position) in positions.enumerated() {
-                let material = SimpleMaterial(
-                    color: UIColor(
-                        red: 0.82,
-                        green: 0.88,
-                        blue: 0.68,
-                        alpha: 0.62
-                    ),
-                    isMetallic: false
-                )
-                let beacon = ModelEntity(
-                    mesh: .generateSphere(radius: 0.032),
-                    materials: [material]
-                )
-                beacon.name = "plantquest-clue-\(index)"
-                beacon.position = position
-                anchor.addChild(beacon)
+            let center = ModelEntity(
+                mesh: .generateSphere(radius: 0.025),
+                materials: [material]
+            )
+            center.position = SIMD3(0, 0.065, 0)
+            anchor.addChild(center)
+        }
 
-                let stem = ModelEntity(
+        private func addObservationPin(
+            to anchor: AnchorEntity,
+            index: Int,
+            lens: ObservationLens
+        ) {
+            let pinColor: UIColor = switch lens {
+            case .outline:
+                UIColor(red: 0.96, green: 0.68, blue: 0.18, alpha: 0.98)
+            case .surface:
+                UIColor(red: 0.20, green: 0.66, blue: 0.72, alpha: 0.98)
+            case .context:
+                UIColor(red: 0.52, green: 0.72, blue: 0.25, alpha: 0.98)
+            }
+            let material = SimpleMaterial(color: pinColor, isMetallic: false)
+
+            let base = ModelEntity(
+                mesh: .generateCylinder(height: 0.008, radius: 0.046),
+                materials: [material]
+            )
+            base.name = "plantquest-clue-\(index)"
+            base.position = SIMD3(0, 0.006, 0)
+            anchor.addChild(base)
+
+            let stem = ModelEntity(
+                mesh: .generateCylinder(height: 0.075, radius: 0.006),
+                materials: [material]
+            )
+            stem.name = "plantquest-clue-stem-\(index)"
+            stem.position = SIMD3(0, 0.045, 0)
+            anchor.addChild(stem)
+
+            addLensHead(to: anchor, lens: lens, material: material)
+        }
+
+        private func addLensHead(
+            to anchor: AnchorEntity,
+            lens: ObservationLens,
+            material: SimpleMaterial
+        ) {
+            switch lens {
+            case .outline:
+                let horizontal = ModelEntity(
                     mesh: .generateBox(size: 0.012),
                     materials: [material]
                 )
-                stem.name = "plantquest-clue-stem-\(index)"
-                stem.position = SIMD3(position.x, max(position.y / 2, 0.03), position.z)
-                stem.scale = SIMD3(0.7, max(position.y / 0.012, 1), 0.7)
-                anchor.addChild(stem)
+                horizontal.position = SIMD3(0, 0.088, 0)
+                horizontal.scale = SIMD3(4.8, 0.9, 0.9)
+                anchor.addChild(horizontal)
+
+                let vertical = ModelEntity(
+                    mesh: .generateBox(size: 0.012),
+                    materials: [material]
+                )
+                vertical.position = SIMD3(0, 0.088, 0)
+                vertical.scale = SIMD3(0.9, 4.8, 0.9)
+                anchor.addChild(vertical)
+            case .surface:
+                let head = ModelEntity(
+                    mesh: .generateSphere(radius: 0.026),
+                    materials: [material]
+                )
+                head.position = SIMD3(0, 0.092, 0)
+                anchor.addChild(head)
+
+                for angle in stride(from: Float(0), to: Float.pi * 2, by: Float.pi / 2) {
+                    let satellite = ModelEntity(
+                        mesh: .generateSphere(radius: 0.008),
+                        materials: [material]
+                    )
+                    satellite.position = SIMD3(
+                        cos(angle) * 0.042,
+                        0.092,
+                        sin(angle) * 0.042
+                    )
+                    anchor.addChild(satellite)
+                }
+            case .context:
+                let head = ModelEntity(
+                    mesh: .generateBox(size: 0.042, cornerRadius: 0.009),
+                    materials: [material]
+                )
+                head.position = SIMD3(0, 0.092, 0)
+                head.orientation = simd_quatf(angle: .pi / 4, axis: SIMD3(0, 1, 0))
+                anchor.addChild(head)
             }
         }
 
@@ -431,14 +582,17 @@ struct ARInvestigationView: UIViewRepresentable {
                 pendingClueGuidanceSampleCount = 0
                 DispatchQueue.main.async {
                     self.parent.clueGuidance = .finding
+                    if self.parent.placedEvidenceIndex != index {
+                        self.parent.placedEvidenceIndex = nil
+                    }
                 }
             }
 
-            for clueIndex in 0..<4 {
+            for clueIndex in 0..<max(parent.totalEvidenceCount, 1) {
                 let isActive = clueIndex == index
                 let color = isActive
                     ? UIColor(red: 0.96, green: 0.73, blue: 0.24, alpha: 0.96)
-                    : UIColor(red: 0.76, green: 0.84, blue: 0.60, alpha: 0.42)
+                    : UIColor(red: 0.54, green: 0.68, blue: 0.42, alpha: 0.58)
                 let material = SimpleMaterial(color: color, isMetallic: false)
 
                 if let beacon = arView.scene.findEntity(
@@ -457,11 +611,17 @@ struct ARInvestigationView: UIViewRepresentable {
         }
 
         private func updateClueGuidance(using frame: ARFrame) {
+            guard parent.purpose == .evidenceCollection else {
+                updateClueGuidanceState(
+                    parent.isAreaLocked ? .ready : .finding
+                )
+                return
+            }
             guard
                 parent.isAreaLocked,
                 let arView,
                 let clue = arView.scene.findEntity(
-                    named: "plantquest-clue-\(parent.activeEvidenceIndex)"
+                    named: "plantquest-user-pin-\(parent.activeEvidenceIndex)"
                 )
             else {
                 updateClueGuidanceState(.finding)

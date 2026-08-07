@@ -16,11 +16,11 @@ final class PlantQuestUITests: XCTestCase {
 
         let liveAR = app.buttons["进入现场 AR"]
         if liveAR.waitForExistence(timeout: 1) {
-            tap("使用预置现场", in: app)
+            tap("离线演示任务", in: app)
         } else if app.buttons["进入镜头观察模式"].waitForExistence(timeout: 1) {
-            tap("使用预置现场", in: app)
+            tap("离线演示任务", in: app)
         } else {
-            tap("使用预置现场", in: app)
+            tap("离线演示任务", in: app)
         }
 
         XCTAssertFalse(app.buttons["切换调查模式，当前预置现场"].exists)
@@ -68,7 +68,7 @@ final class PlantQuestUITests: XCTestCase {
         tap("收入探植手账", in: app)
         tap("返回调查局", in: app)
 
-        tap("手账", in: app)
+        tap("记录", in: app)
         XCTAssertTrue(app.staticTexts["叶缘失踪案"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.staticTexts["结论：蜗牛或蛞蝓取食"].exists)
         XCTAssertTrue(app.staticTexts["4 条判断组成了一条可解释的证据链"].exists)
@@ -102,7 +102,7 @@ final class PlantQuestUITests: XCTestCase {
         app.launchArguments = ["-skip-onboarding", "-skip-loading"]
         app.launch()
 
-        tap("手账", in: app)
+        tap("记录", in: app)
 
         for title in [
             "第一份证据",
@@ -145,6 +145,170 @@ final class PlantQuestUITests: XCTestCase {
         )
         tap("暂不填写，直接探索", in: app)
         XCTAssertTrue(app.buttons["开始调查"].waitForExistence(timeout: 2))
+    }
+
+    func testPlantRecognitionKeepsNavigationAndProcessInsideThePhoneLayout() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-skip-onboarding",
+            "-skip-loading",
+            "-ui-test-plant-recognition"
+        ]
+        app.launch()
+
+        let title = app.staticTexts["认识植物"]
+        XCTAssertTrue(title.waitForExistence(timeout: 3))
+        XCTAssertGreaterThan(title.frame.minY, 48)
+
+        let processLabels = ["先看", "记特征", "比候选", "说明依据"].map {
+            app.staticTexts[$0]
+        }
+        for label in processLabels {
+            XCTAssertTrue(label.waitForExistence(timeout: 2))
+        }
+        let firstMidY = processLabels[0].frame.midY
+        for label in processLabels.dropFirst() {
+            XCTAssertLessThan(abs(label.frame.midY - firstMidY), 16)
+        }
+
+        let challenge = app.staticTexts["观察挑战 · 叶形"]
+        XCTAssertTrue(challenge.waitForExistence(timeout: 2))
+        XCTAssertLessThan(
+            challenge.frame.maxY,
+            app.windows.firstMatch.frame.maxY - 34
+        )
+
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Plant Recognition Layout"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
+    func testPlantRecognitionReviewStartsBelowTheCapturedPhoto() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-skip-onboarding",
+            "-skip-loading",
+            "-ui-test-plant-recognition-picker"
+        ]
+        app.launch()
+
+        let preview = app.descendants(matching: .any)["plantRecognitionPhotoPreview"]
+        let workbenchTitle = app.staticTexts["它可能是哪一种？"]
+        XCTAssertTrue(workbenchTitle.waitForExistence(timeout: 3))
+        XCTAssertTrue(preview.waitForExistence(timeout: 2))
+        XCTAssertGreaterThanOrEqual(
+            workbenchTitle.frame.minY,
+            preview.frame.maxY,
+            "观察面板必须从照片底边之后开始，不能覆盖取景照片"
+        )
+        XCTAssertLessThan(workbenchTitle.frame.maxY, app.windows.firstMatch.frame.maxY - 34)
+    }
+
+    func testQuestBriefingExplainsTheInquiryMethodBeforeDeparture() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-skip-onboarding",
+            "-skip-loading",
+            "-ui-test-quest-briefing"
+        ]
+        app.launch()
+
+        XCTAssertTrue(
+            app.staticTexts["调查方法 · 身份推理"]
+                .waitForExistence(timeout: 3)
+        )
+        XCTAssertTrue(app.staticTexts["校园园艺师 · 周老师"].exists)
+        XCTAssertTrue(app.staticTexts["委托你担任「痕迹调查员」"].exists)
+        for step in ["认宿主", "找痕迹", "做对照", "验解释"] {
+            XCTAssertTrue(app.staticTexts[step].exists)
+        }
+        XCTAssertTrue(app.buttons["接受委托，前往现场"].exists)
+
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Inquiry Template Briefing"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
+    func testEvidenceReviewHeaderStartsBelowTheStatusBar() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-skip-onboarding",
+            "-skip-loading",
+            "-ui-test-evidence-review"
+        ]
+        app.launch()
+
+        let title = app.staticTexts["证据比较"]
+        XCTAssertTrue(title.waitForExistence(timeout: 3))
+        XCTAssertGreaterThan(title.frame.minY, 58)
+
+        let pageTitle = app.staticTexts["核对叶片背面"]
+        XCTAssertTrue(pageTitle.waitForExistence(timeout: 2))
+        XCTAssertGreaterThan(pageTitle.frame.minY, title.frame.maxY + 12)
+
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Evidence Review Layout"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
+    func testFreeObservationIsIndependentFromDemoTasks() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-skip-onboarding",
+            "-skip-loading",
+            "-ui-test-free-observation"
+        ]
+        app.launch()
+
+        XCTAssertTrue(app.staticTexts["记录一株植物"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["自由观察"].exists)
+        XCTAssertTrue(
+            app.buttons.matching(
+                NSPredicate(format: "label CONTAINS %@", "拍一张现场照片")
+            ).firstMatch.exists
+        )
+        let notesButton = app.buttons.matching(
+            NSPredicate(format: "label CONTAINS %@", "只记下眼前所见")
+        ).firstMatch
+        XCTAssertTrue(notesButton.exists)
+        XCTAssertFalse(app.staticTexts["演示素材"].exists)
+        XCTAssertFalse(app.staticTexts["示例照片"].exists)
+
+        notesButton.tap()
+        XCTAssertTrue(app.staticTexts["它可能是哪一种？"].waitForExistence(timeout: 2))
+
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Free Plant Observation"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
+    func testCampusLibraryExposesOfflineReferenceCardsBeforeDiscovery() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-skip-onboarding", "-skip-loading"]
+        app.launch()
+
+        tap("图鉴", in: app)
+        XCTAssertTrue(app.staticTexts["校园植物图鉴"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["本地植物知识库"].exists)
+
+        let cherryCard = app.buttons.matching(
+            NSPredicate(format: "label CONTAINS %@", "樱花")
+        ).firstMatch
+        scrollUntilHittable(cherryCard, in: app, attempts: 12)
+        cherryCard.tap()
+
+        XCTAssertTrue(app.staticTexts["樱花"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Cerasus serrulata"].exists)
+        XCTAssertTrue(app.staticTexts["叶片"].exists)
+
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Offline Campus Plant Card"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
     }
 
     private func tap(_ label: String, in app: XCUIApplication) {

@@ -108,12 +108,36 @@ enum EvidenceReviewConfigurationPolicy {
             )
         }
     }
+
+    static func learningFeedback(
+        for evidence: Evidence,
+        choice: EvidenceReviewChoice
+    ) -> String {
+        switch evidence.id {
+        case "underside":
+            return choice.id == "clear"
+                ? "没有看到虫卵或幼虫，只能降低部分昆虫正在此处活动的可能，不能单独证明是谁造成了缺口。"
+                : "虫卵或幼虫是活动线索，但仍要确认它们与缺口是否在同一片叶、同一时间出现。"
+        case "ground":
+            return choice.id == "damp-low"
+                ? "湿润、近地的环境适合软体动物活动；这是环境证据，需要与缺口轮廓一起使用。"
+                : "干燥和高处损伤与软体动物的常见活动环境不太吻合，应继续比较昆虫或机械损伤。"
+        case "control":
+            return choice.id == "same-shape"
+                ? "同株完整叶保留了植物原本的叶缘。差异只集中在缺口，说明损伤是后来发生的。"
+                : "如果完整叶也重复出现同样缺刻，它可能是植物本来的叶缘，不能急着当作啃食。"
+        default:
+            return choice.isBestMatch
+                ? "这条描述与照片较吻合。先把它作为观察保存，等到推理时再判断它支持哪种解释。"
+                : "细节不足也是有效结果：科学观察允许说“不确定”，再决定是否补拍或保留疑问。"
+        }
+    }
 }
 
 struct EvidenceReviewView: View {
     let evidence: Evidence
     let photoPath: String?
-    let onComplete: () -> Void
+    let onComplete: (EvidenceReviewChoice) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var selectedChoiceID: String?
@@ -132,14 +156,17 @@ struct EvidenceReviewView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    header
-
                     PlantQuestPageIntro(
                         title: configuration.title,
                         subtitle: configuration.subtitle,
                         symbol: configuration.symbol,
                         accent: PQColor.sky,
                         kicker: "证据复核"
+                    )
+
+                    InquiryProcessStrip(
+                        currentStep: selectedChoice == nil ? 1 : 2,
+                        labels: ["定位细节", "用话描述", "联系知识", "留待推理"]
                     )
 
                     evidencePhoto
@@ -155,49 +182,66 @@ struct EvidenceReviewView: View {
                     }
 
                     if let selectedChoice {
-                        Label(
-                            selectedChoice.isBestMatch
-                                ? "与照片细节一致，可以记录。"
-                                : "再看一眼照片中的位置、边缘和重复特征。",
-                            systemImage: selectedChoice.isBestMatch
-                                ? "checkmark.circle.fill"
-                                : "arrow.counterclockwise.circle.fill"
-                        )
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(
-                            selectedChoice.isBestMatch ? PQColor.forest : PQColor.terracotta
-                        )
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label("这条观察能说明什么？", systemImage: "lightbulb.fill")
+                                .font(.subheadline.weight(.semibold))
+                            Text(
+                                EvidenceReviewConfigurationPolicy.learningFeedback(
+                                    for: evidence,
+                                    choice: selectedChoice
+                                )
+                            )
+                            .font(.caption)
+                            .foregroundStyle(PQColor.mutedInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                            Text("先保存描述，不在这里公布答案；下一步再与每个候选逐条比较。")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(PQColor.moss)
+                        }
+                        .foregroundStyle(PQColor.forest)
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(
-                            (selectedChoice.isBestMatch ? PQColor.sprout : PQColor.terracotta)
-                                .opacity(0.12),
-                            in: RoundedRectangle(cornerRadius: 16)
-                        )
+                        .background(PQColor.sprout.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
                     }
                 }
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 18)
-                .padding(.top, 8)
+                .padding(.top, 14)
                 .padding(.bottom, 112)
             }
             .scrollIndicators(.hidden)
         }
-        .safeAreaInset(edge: .bottom) {
-            Button {
-                onComplete()
-                dismiss()
-            } label: {
-                Label("确认这项比较", systemImage: "checkmark.circle.fill")
+        .safeAreaInset(edge: .top, spacing: 0) {
+            header
+                .padding(.horizontal, 18)
+                .padding(.vertical, 8)
+                .background(.regularMaterial)
+                .overlay(alignment: .bottom) {
+                    Divider()
+                        .overlay(PQColor.forest.opacity(0.10))
+                }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                Divider()
+                    .overlay(PQColor.forest.opacity(0.10))
+
+                Button {
+                    guard let selectedChoice else { return }
+                    onComplete(selectedChoice)
+                    dismiss()
+                } label: {
+                    Label("记录这项观察", systemImage: "checkmark.circle.fill")
+                }
+                .buttonStyle(PrimaryActionButtonStyle())
+                .disabled(selectedChoice == nil)
+                .opacity(selectedChoice == nil ? 0.48 : 1)
+                .padding(.horizontal, PQLayout.screenPadding)
+                .padding(.top, PQSpacing.sm)
+                .padding(.bottom, 8)
             }
-            .buttonStyle(PrimaryActionButtonStyle())
-            .disabled(selectedChoice?.isBestMatch != true)
-            .opacity(selectedChoice?.isBestMatch == true ? 1 : 0.48)
-            .padding(.horizontal, 18)
-            .padding(.top, 10)
-            .padding(.bottom, 8)
-            .background(.ultraThinMaterial)
+            .background(.regularMaterial)
         }
     }
 
@@ -237,8 +281,9 @@ struct EvidenceReviewView: View {
             {
                 Image(uiImage: image)
                     .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: 300)
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
             } else {
                 VStack(spacing: 10) {
                     Image(systemName: evidence.symbol)
@@ -298,7 +343,7 @@ struct EvidenceReviewView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 isSelected
-                    ? (choice.isBestMatch ? PQColor.forestSolid : PQColor.terracotta)
+                    ? PQColor.forestSolid
                     : PQColor.parchment,
                 in: RoundedRectangle(cornerRadius: 18)
             )

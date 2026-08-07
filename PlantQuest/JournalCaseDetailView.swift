@@ -162,13 +162,15 @@ struct JournalCaseDetailView: View {
                     JournalEvidenceCard(
                         evidence: evidence,
                         photoPath: photoPath(for: evidence.id),
+                        observation: session?.evidenceObservation(for: evidence.id),
                         relation: relation(for: evidence.id)
                     ) {
                         guard let path = photoPath(for: evidence.id) else { return }
                         selectedPhoto = JournalPhotoSelection(
                             id: evidence.id,
                             title: evidence.title,
-                            finding: evidence.finding,
+                            finding: session?.evidenceObservation(for: evidence.id)
+                                ?? evidence.finding,
                             path: path
                         )
                     }
@@ -476,6 +478,7 @@ private struct JournalMetadata: View {
 private struct JournalEvidenceCard: View {
     let evidence: Evidence
     let photoPath: String?
+    let observation: String?
     let relation: EvidenceRelation?
     let onOpenPhoto: () -> Void
 
@@ -522,7 +525,7 @@ private struct JournalEvidenceCard: View {
                     JournalRelationBadge(relation: relation)
                 }
 
-                Text(evidence.finding)
+                Text(observation ?? evidence.finding)
                     .font(.subheadline)
                     .foregroundStyle(PQColor.mutedInk)
                     .fixedSize(horizontal: false, vertical: true)

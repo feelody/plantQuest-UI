@@ -69,6 +69,56 @@ enum PQColor {
     static let mossSolid = Color(red: 0.31, green: 0.48, blue: 0.26)
 }
 
+/// A plant image that never collapses into an empty asset slot. The first
+/// campus catalog only ships verified photos for featured investigations;
+/// the remaining reference cards use a clearly illustrated fallback instead
+/// of pretending that a generic photograph belongs to that species.
+struct PlantArtwork: View {
+    let plant: PlantProfile
+
+    private var fallbackColors: [Color] {
+        let palettes: [[Color]] = [
+            [Color(red: 0.22, green: 0.48, blue: 0.28), Color(red: 0.68, green: 0.79, blue: 0.39)],
+            [Color(red: 0.13, green: 0.40, blue: 0.43), Color(red: 0.57, green: 0.74, blue: 0.63)],
+            [Color(red: 0.41, green: 0.32, blue: 0.20), Color(red: 0.82, green: 0.63, blue: 0.31)],
+            [Color(red: 0.32, green: 0.27, blue: 0.48), Color(red: 0.63, green: 0.57, blue: 0.74)]
+        ]
+        let seed = plant.id.unicodeScalars.reduce(0) { $0 + Int($1.value) }
+        return palettes[seed % palettes.count]
+    }
+
+    var body: some View {
+        Group {
+            if let image = UIImage(named: plant.imageName) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                ZStack {
+                    LinearGradient(
+                        colors: fallbackColors,
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+
+                    Circle()
+                        .fill(.white.opacity(0.12))
+                        .frame(width: 150, height: 150)
+                        .offset(x: 54, y: -44)
+
+                    Image(systemName: plant.symbol)
+                        .font(.system(size: 70, weight: .light))
+                        .foregroundStyle(.white.opacity(0.88))
+                        .rotationEffect(.degrees(-12))
+                        .shadow(color: .black.opacity(0.14), radius: 12, y: 8)
+                }
+            }
+        }
+        .clipped()
+        .accessibilityHidden(true)
+    }
+}
+
 private extension Color {
     init(
         light: (red: CGFloat, green: CGFloat, blue: CGFloat),
@@ -94,6 +144,14 @@ enum PQSpacing {
     static let md: CGFloat = 16
     static let lg: CGFloat = 24
     static let xl: CGFloat = 32
+}
+
+enum PQLayout {
+    /// The width used by the main content column on iPhone and iPad.
+    static let contentMaxWidth: CGFloat = 720
+    static let screenPadding: CGFloat = 18
+    static let cardRadius: CGFloat = 22
+    static let controlHeight: CGFloat = 52
 }
 
 enum PQMotion {
@@ -189,10 +247,10 @@ struct PaperCardModifier: ViewModifier {
             .padding(padding)
             .background(
                 PQColor.parchment.opacity(reduceTransparency ? 1 : 0.94),
-                in: RoundedRectangle(cornerRadius: 22)
+                in: RoundedRectangle(cornerRadius: PQLayout.cardRadius, style: .continuous)
             )
             .overlay {
-                RoundedRectangle(cornerRadius: 22)
+                RoundedRectangle(cornerRadius: PQLayout.cardRadius, style: .continuous)
                     .stroke(
                         PQColor.forest.opacity(contrast == .increased ? 0.34 : 0.08),
                         lineWidth: contrast == .increased ? 1.6 : 1
@@ -221,14 +279,14 @@ struct PrimaryActionButtonStyle: ButtonStyle {
             .font(.headline)
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
-            .frame(minHeight: 54)
+            .frame(minHeight: PQLayout.controlHeight)
             .background(
                 configuration.isPressed ? PQColor.mossSolid : PQColor.forestSolid,
-                in: RoundedRectangle(cornerRadius: 18)
+                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
             )
             .overlay {
                 if contrast == .increased {
-                    RoundedRectangle(cornerRadius: 18)
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
                         .stroke(.white.opacity(0.72), lineWidth: 1.5)
                         .padding(3)
                 }
@@ -400,6 +458,9 @@ struct PlantQuestPageIntro: View {
             Text(title)
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .foregroundStyle(PQColor.ink)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
                 .accessibilityAddTraits(.isHeader)
             Text(subtitle)
                 .font(.subheadline)
@@ -438,10 +499,15 @@ struct PlantQuestSectionHeading: View {
             Text(title)
                 .font(.title3.bold())
                 .foregroundStyle(PQColor.ink)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
             if let subtitle {
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(PQColor.mutedInk)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -455,6 +521,7 @@ struct PlantQuestSectionHeading: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .background(PQColor.sprout.opacity(0.14), in: Capsule())
+                .fixedSize()
         }
     }
 }
@@ -495,5 +562,80 @@ struct ProgressPips: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("调查进度 \(current + 1) / \(total)")
+    }
+}
+
+struct InquiryProcessStrip: View {
+    let currentStep: Int
+    var labels: [String] = ["观察", "描述", "比较", "解释"]
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            Capsule()
+                .fill(PQColor.forest.opacity(0.11))
+                .frame(height: 3)
+                .padding(.horizontal, 34)
+                .padding(.top, 12)
+
+            HStack(alignment: .top, spacing: 4) {
+                ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
+                    step(index: index, label: label)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 10)
+        .background(PQColor.sprout.opacity(0.08), in: RoundedRectangle(cornerRadius: 15))
+        .overlay {
+            RoundedRectangle(cornerRadius: 15)
+                .stroke(PQColor.forest.opacity(0.09), lineWidth: 1)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "探究过程：" + labels.enumerated().map { index, label in
+                index == currentStep ? "当前是\(label)" : label
+            }.joined(separator: "，")
+        )
+    }
+
+    private func step(index: Int, label: String) -> some View {
+        let isCurrent = index == currentStep
+        let isCompleted = index < currentStep
+
+        return VStack(spacing: 6) {
+            ZStack {
+                Circle()
+                    .fill(
+                        isCurrent
+                            ? PQColor.sunlight
+                            : isCompleted
+                                ? PQColor.forest
+                                : PQColor.parchment
+                    )
+                    .frame(width: 27, height: 27)
+                    .overlay {
+                        Circle()
+                            .stroke(PQColor.forest.opacity(isCurrent || isCompleted ? 0 : 0.18))
+                    }
+
+                if isCompleted {
+                    Image(systemName: "checkmark")
+                        .font(.caption2.bold())
+                        .foregroundStyle(.white)
+                } else {
+                    Text("\(index + 1)")
+                        .font(.caption2.bold())
+                        .foregroundStyle(isCurrent ? PQColor.forest : PQColor.mutedInk)
+                }
+            }
+
+            Text(label)
+                .font(.caption2.weight(isCurrent ? .bold : .semibold))
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.82)
+        }
+        .foregroundStyle(isCurrent || isCompleted ? PQColor.forest : PQColor.mutedInk)
     }
 }

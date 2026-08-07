@@ -34,7 +34,7 @@ private struct StudentAppShellView: View {
             JournalView()
                 .tag(AppTab.journal)
                 .tabItem {
-                    Label("手账", systemImage: "book.closed.fill")
+                    Label("记录", systemImage: "camera.macro")
                 }
 
             PlantLibraryView()
@@ -59,6 +59,8 @@ private struct JournalView: View {
     @EnvironmentObject private var appState: AppState
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var selectedAchievement: Achievement?
+    @State private var selectedObservation: PlantObservationRecord?
+    @State private var observationFlowRequest: ObservationFlowRequest?
 
     var body: some View {
         NavigationStack {
@@ -68,12 +70,69 @@ private struct JournalView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: PQSpacing.lg) {
                         PlantQuestPageIntro(
-                            title: "探植手账",
-                            subtitle: "每一次认真观察，都会成为你的自然档案。",
-                            symbol: "book.closed.fill",
+                            title: "植物观察",
+                            subtitle: "任务之外也能记录一株植物，让每次复访都有迹可循。",
+                            symbol: "camera.macro",
                             accent: PQColor.terracotta,
-                            kicker: "我的调查记录"
+                            kicker: "我的自然手账"
                         )
+
+                        Button {
+                            observationFlowRequest = ObservationFlowRequest(revisitRecord: nil)
+                        } label: {
+                            HStack(spacing: 14) {
+                                Image(systemName: "plus.viewfinder")
+                                    .font(.title2.bold())
+                                    .foregroundStyle(.white)
+                                    .frame(width: 54, height: 54)
+                                    .background(PQColor.terracotta, in: RoundedRectangle(cornerRadius: 17))
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("记录一株植物")
+                                        .font(.title3.bold())
+                                        .foregroundStyle(PQColor.ink)
+                                    Text("拍照、AR 标记或只写现场观察")
+                                        .font(.caption)
+                                        .foregroundStyle(PQColor.mutedInk)
+                                }
+                                Spacer(minLength: 0)
+                                Image(systemName: "arrow.right.circle.fill")
+                                    .font(.title3)
+                                    .foregroundStyle(PQColor.terracotta)
+                            }
+                            .padding(15)
+                            .background(
+                                LinearGradient(
+                                    colors: [
+                                        PQColor.sunlight.opacity(0.18),
+                                        PQColor.sprout.opacity(0.12)
+                                    ],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                ),
+                                in: RoundedRectangle(cornerRadius: 24)
+                            )
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 24)
+                                    .stroke(PQColor.terracotta.opacity(0.18), lineWidth: 1)
+                            }
+                        }
+                        .buttonStyle(.plain)
+
+                        PlantQuestSectionHeading(
+                            title: "自由观察",
+                            subtitle: "不属于任务，也不会自动公布答案",
+                            trailingText: "\(appState.plantObservations.count) 条"
+                        )
+
+                        if appState.plantObservations.isEmpty {
+                            FreeObservationEmptyState()
+                        } else {
+                            ForEach(appState.plantObservations) { observation in
+                                PlantObservationRecordCard(record: observation) {
+                                    selectedObservation = observation
+                                }
+                            }
+                        }
 
                         InvestigatorLevelCard(progress: appState.investigatorProgress)
 
@@ -160,6 +219,27 @@ private struct JournalView: View {
                     progress: appState.progress(for: achievement)
                 )
             }
+            .sheet(item: $selectedObservation) { observation in
+                PlantObservationDetailView(
+                    record: observation,
+                    onRevisit: {
+                        selectedObservation = nil
+                        Task { @MainActor in
+                            await Task.yield()
+                            observationFlowRequest = ObservationFlowRequest(
+                                revisitRecord: observation
+                            )
+                        }
+                    },
+                    onDelete: {
+                        appState.deletePlantObservation(id: observation.id)
+                        selectedObservation = nil
+                    }
+                )
+            }
+            .fullScreenCover(item: $observationFlowRequest) { request in
+                PlantObservationFlowView(revisitRecord: request.revisitRecord)
+            }
         }
     }
 
@@ -173,9 +253,36 @@ private struct JournalView: View {
 
     @ViewBuilder
     private var journalStats: some View {
-        StatCard(value: "\(appState.completedQuestCount)", label: "完成案件")
-        StatCard(value: "\(appState.collectedEvidenceCount)", label: "收集证据")
+        StatCard(value: "\(appState.plantObservations.count)", label: "自由观察")
+        StatCard(value: "\(appState.completedQuestCount)", label: "调查档案")
         StatCard(value: "\(appState.discoveredPlantCount)", label: "发现植物")
+    }
+}
+
+private struct ObservationFlowRequest: Identifiable {
+    let id = UUID()
+    let revisitRecord: PlantObservationRecord?
+}
+
+private struct FreeObservationEmptyState: View {
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "leaf.circle.fill")
+                .font(.system(size: 34))
+                .foregroundStyle(PQColor.moss)
+                .frame(width: 58, height: 58)
+                .background(PQColor.sprout.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
+            VStack(alignment: .leading, spacing: 4) {
+                Text("还没有自由观察")
+                    .font(.headline)
+                    .foregroundStyle(PQColor.ink)
+                Text("下次经过一株好奇的植物，不接任务也可以把它记下来。")
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+            }
+            Spacer(minLength: 0)
+        }
+        .paperCard()
     }
 }
 
@@ -380,10 +487,10 @@ private struct PlantLibraryView: View {
                     LazyVStack(alignment: .leading, spacing: PQSpacing.md) {
                         PlantQuestPageIntro(
                             title: "校园植物图鉴",
-                            subtitle: "亲自调查后，完整档案才会解锁。",
+                            subtitle: "首批校园常见植物可离线查阅；亲自调查会补全你的现场记录。",
                             symbol: "leaf.fill",
                             accent: PQColor.moss,
-                            kicker: "我的自然收藏"
+                            kicker: "本地植物知识库"
                         )
                         .padding(.bottom, PQSpacing.sm)
 
@@ -393,50 +500,46 @@ private struct PlantLibraryView: View {
                         )
 
                         ForEach(SampleContent.plants) { plant in
-                            let isUnlocked = appState.hasDiscoveredPlant(plant.id)
+                            let isObserved = appState.hasDiscoveredPlant(plant.id)
 
                             Button {
-                                guard isUnlocked else { return }
                                 selectedPlant = plant
                             } label: {
                                 HStack(spacing: PQSpacing.md) {
                                     PlantArchiveThumbnail(
                                         plant: plant,
-                                        isUnlocked: isUnlocked
+                                        isObserved: isObserved
                                     )
 
                                     VStack(alignment: .leading, spacing: 4) {
                                         HStack {
-                                            Text(isUnlocked ? plant.name : "待发现植物")
+                                            Text(plant.name)
                                                 .font(.title3.bold())
                                                 .foregroundStyle(PQColor.ink)
-                                            if !isUnlocked {
-                                                Image(systemName: "lock.fill")
-                                                    .font(.caption)
-                                                    .foregroundStyle(PQColor.mutedInk.opacity(0.55))
-                                            }
                                         }
-                                        Text(isUnlocked ? plant.scientificName : "完成相关调查后揭晓")
+                                        Text(plant.scientificName)
                                             .font(.caption.italic())
                                             .foregroundStyle(PQColor.moss)
-                                        Text(isUnlocked ? plant.summary : "去现场收集证据，解锁完整植物档案")
+                                        Text(plant.summary)
                                             .font(.subheadline)
                                             .foregroundStyle(PQColor.mutedInk)
                                             .multilineTextAlignment(.leading)
                                     }
 
                                     Spacer()
-                                    if isUnlocked {
-                                        Image(systemName: "chevron.right")
-                                            .font(.caption.bold())
-                                            .foregroundStyle(PQColor.moss)
-                                    }
+                                    Text(isObserved ? "已观察" : "基础卡")
+                                        .font(.caption2.bold())
+                                        .foregroundStyle(isObserved ? PQColor.forest : PQColor.sky)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 6)
+                                        .background(
+                                            (isObserved ? PQColor.sproutSurface : PQColor.skySurface),
+                                            in: Capsule()
+                                        )
                                 }
                                 .paperCard(padding: 12)
                             }
                             .buttonStyle(.plain)
-                            .disabled(!isUnlocked)
-                            .opacity(isUnlocked ? 1 : 0.72)
                         }
                     }
                     .frame(maxWidth: 760)
@@ -483,13 +586,13 @@ private struct PlantLibraryProgressCard: View {
             .frame(width: 62, height: 62)
 
             VStack(alignment: .leading, spacing: 5) {
-                Text("已解锁 \(unlocked) / \(total) 种植物")
+                Text("已现场记录 \(unlocked) / \(total) 种植物")
                     .font(.headline)
                     .foregroundStyle(PQColor.ink)
                 Text(
                     unlocked == 0
-                        ? "完成第一份现场调查，开启你的植物收藏。"
-                        : "继续观察叶形、叶缘与生境，补全校园自然档案。"
+                        ? "基础特征都能查；完成调查后会留下你自己的观察证据。"
+                        : "继续观察叶形、树皮与物候，把知识卡变成你的现场档案。"
                 )
                 .font(.caption)
                 .foregroundStyle(PQColor.mutedInk)
@@ -513,49 +616,38 @@ private struct PlantLibraryProgressCard: View {
                 .stroke(PQColor.moss.opacity(0.10), lineWidth: 1)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("已解锁 \(unlocked) / \(total) 种植物")
+        .accessibilityLabel("已现场记录 \(unlocked) / \(total) 种植物")
     }
 }
 
 private struct PlantArchiveThumbnail: View {
     let plant: PlantProfile
-    let isUnlocked: Bool
+    let isObserved: Bool
 
     var body: some View {
         ZStack {
-            Image(plant.imageName)
-                .resizable()
-                .scaledToFill()
-                .saturation(isUnlocked ? 1 : 0.12)
-                .blur(radius: isUnlocked ? 0 : 7)
-
-            if isUnlocked {
-                LinearGradient(
-                    colors: [.clear, PQColor.ink.opacity(0.36)],
-                    startPoint: .center,
-                    endPoint: .bottom
+            PlantArtwork(plant: plant)
+            LinearGradient(
+                colors: [.clear, PQColor.ink.opacity(0.36)],
+                startPoint: .center,
+                endPoint: .bottom
+            )
+            Image(systemName: isObserved ? "checkmark.seal.fill" : "book.closed.fill")
+                .font(.caption.bold())
+                .foregroundStyle(.white)
+                .padding(7)
+                .background(
+                    (isObserved ? PQColor.forestSolid : PQColor.sky).opacity(0.86),
+                    in: Circle()
                 )
-                Image(systemName: plant.symbol)
-                    .font(.caption.bold())
-                    .foregroundStyle(.white)
-                    .padding(7)
-                    .background(PQColor.forestSolid.opacity(0.78), in: Circle())
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .padding(7)
-            } else {
-                PQColor.ink.opacity(0.18)
-                Image(systemName: "lock.fill")
-                    .font(.headline)
-                    .foregroundStyle(PQColor.ink)
-                    .frame(width: 42, height: 42)
-                    .background(PQColor.parchment.opacity(0.92), in: Circle())
-            }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .padding(7)
         }
         .frame(width: 88, height: 88)
         .clipShape(RoundedRectangle(cornerRadius: 19))
         .overlay {
             RoundedRectangle(cornerRadius: 19)
-                .stroke(.white.opacity(isUnlocked ? 0.34 : 0.15), lineWidth: 1)
+                .stroke(.white.opacity(0.34), lineWidth: 1)
         }
         .accessibilityHidden(true)
     }
@@ -575,9 +667,7 @@ private struct PlantDetailView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: PQSpacing.lg) {
                         ZStack(alignment: .bottomLeading) {
-                            Image(plant.imageName)
-                                .resizable()
-                                .scaledToFill()
+                            PlantArtwork(plant: plant)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 292)
                                 .clipped()
