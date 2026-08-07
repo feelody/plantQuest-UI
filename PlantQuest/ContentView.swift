@@ -99,6 +99,8 @@ struct ContentView: View {
             )
         } else if launchArguments.contains("-ui-test-free-observation-photo") {
             PlantObservationFlowView(initialPhotoImageName: "PlantChineseElm")
+        } else if launchArguments.contains("-ui-test-observation-record-photo") {
+            UITestObservationRecordFixture()
         } else if launchArguments.contains("-ui-test-free-observation") {
             PlantObservationFlowView()
         } else {
@@ -165,6 +167,39 @@ private final class UITestProgressPersistence: ProgressPersistence {
 
     func save(_ snapshot: ProgressSnapshot) throws {
         self.snapshot = snapshot
+    }
+}
+
+private struct UITestObservationRecordFixture: View {
+    @State private var photoPath: String?
+
+    var body: some View {
+        ZStack {
+            PaperBackground()
+            PlantObservationRecordCard(record: record, onOpen: {})
+                .padding(PQSpacing.md)
+        }
+        .task {
+            guard photoPath == nil, let image = UIImage(named: "PlantChineseElm") else { return }
+            photoPath = try? EvidencePhotoStore.save(
+                image,
+                questID: "observation-record-ui-test",
+                evidenceID: "thumbnail-bounds"
+            )
+        }
+    }
+
+    private var record: PlantObservationRecord {
+        PlantObservationRecord(
+            id: "observation-record-ui-test",
+            createdAt: Date(timeIntervalSince1970: 1_786_085_760),
+            source: .photoLibrary,
+            hypothesisPlantID: "chinese-elm",
+            traitObservations: [:],
+            note: "",
+            locationName: "校园内",
+            photoPath: photoPath
+        )
     }
 }
 #endif

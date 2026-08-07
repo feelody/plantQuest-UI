@@ -411,6 +411,51 @@ final class PlantQuestUITests: XCTestCase {
         add(screenshot)
     }
 
+    func testSelectedPhotoStaysInsideObservationSummaryCard() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-skip-onboarding",
+            "-skip-loading",
+            "-ui-test-free-observation-photo"
+        ]
+        app.launch()
+
+        completeElmRecognition(in: app)
+        tap("带着这个假设继续", in: app)
+
+        let card = app.descendants(matching: .any)["observation-summary-card"]
+        let thumbnail = app.descendants(matching: .any)["observation-summary-thumbnail"]
+        XCTAssertTrue(card.waitForExistence(timeout: 3))
+        XCTAssertTrue(thumbnail.waitForExistence(timeout: 2))
+        assert(thumbnail.frame, isContainedIn: card.frame)
+
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Observation Summary Thumbnail Bounds"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
+    func testSavedObservationPhotoStaysInsideRecordCard() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-skip-onboarding",
+            "-skip-loading",
+            "-ui-test-observation-record-photo"
+        ]
+        app.launch()
+
+        let card = app.descendants(matching: .any)["observation-record-card"]
+        let thumbnail = app.descendants(matching: .any)["observation-record-thumbnail"]
+        XCTAssertTrue(card.waitForExistence(timeout: 3))
+        XCTAssertTrue(thumbnail.waitForExistence(timeout: 2))
+        assert(thumbnail.frame, isContainedIn: card.frame)
+
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Saved Observation Thumbnail Bounds"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
     func testHomeSeparatesFreeDiscoveryFromClickableCommissionProgress() throws {
         let app = XCUIApplication()
         app.launchArguments = [
@@ -470,6 +515,37 @@ final class PlantQuestUITests: XCTestCase {
         let element = app.buttons[label]
         scrollUntilHittable(element, in: app)
         element.tap()
+    }
+
+    private func completeElmRecognition(in app: XCUIApplication) {
+        let elmCandidate = app.buttons["plantCandidate-chinese-elm"]
+        XCTAssertTrue(elmCandidate.waitForExistence(timeout: 3))
+        elmCandidate.tap()
+
+        let traitChoices = [
+            "卵形至椭圆形",
+            "单锯齿",
+            "互生",
+            "羽状脉，侧脉直达锯齿"
+        ]
+        for (index, choice) in traitChoices.enumerated() {
+            tap(choice, in: app)
+            if index < traitChoices.count - 1 {
+                tap("收下印记，观察下一项", in: app)
+            }
+        }
+    }
+
+    private func assert(
+        _ inner: CGRect,
+        isContainedIn outer: CGRect,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        XCTAssertGreaterThanOrEqual(inner.minX, outer.minX, file: file, line: line)
+        XCTAssertGreaterThanOrEqual(inner.minY, outer.minY, file: file, line: line)
+        XCTAssertLessThanOrEqual(inner.maxX, outer.maxX, file: file, line: line)
+        XCTAssertLessThanOrEqual(inner.maxY, outer.maxY, file: file, line: line)
     }
 
     private func scrollUntilHittable(

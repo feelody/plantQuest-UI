@@ -685,8 +685,13 @@ struct PlantObservationFlowView: View {
     private var observationSummary: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                observationThumbnail
-                    .frame(width: 82, height: 82)
+                ObservationThumbnail(
+                    photoPath: photoPath,
+                    plant: selectedPlant,
+                    size: 82,
+                    accessibilityLabel: "观察照片缩略图",
+                    accessibilityIdentifier: "observation-summary-thumbnail"
+                )
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("暂时假设")
@@ -720,6 +725,8 @@ struct PlantObservationFlowView: View {
             }
         }
         .paperCard()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("observation-summary-card")
     }
 
     private var observationBackdrop: some View {
@@ -777,26 +784,6 @@ struct PlantObservationFlowView: View {
         .foregroundStyle(usesPhotoBackdrop ? Color.white : PQColor.ink)
         .padding(.horizontal, PQSpacing.md)
         .safeAreaPadding(.top, 8)
-    }
-
-    private var observationThumbnail: some View {
-        Group {
-            if let photoPath, let image = UIImage(contentsOfFile: photoPath) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-            } else if let selectedPlant {
-                PlantArtwork(plant: selectedPlant)
-            } else {
-                ZStack {
-                    PQColor.sprout.opacity(0.14)
-                    Image(systemName: "leaf.fill")
-                        .font(.title)
-                        .foregroundStyle(PQColor.moss)
-                }
-            }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 18))
     }
 
     private var selectedPlant: PlantProfile? {
@@ -1166,8 +1153,13 @@ struct PlantObservationRecordCard: View {
     var body: some View {
         Button(action: onOpen) {
             HStack(spacing: 14) {
-                recordThumbnail
-                    .frame(width: 84, height: 84)
+                ObservationThumbnail(
+                    photoPath: record.photoPath,
+                    plant: plant,
+                    size: 84,
+                    accessibilityLabel: "观察记录照片缩略图",
+                    accessibilityIdentifier: "observation-record-thumbnail"
+                )
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(record.createdAt.formatted(date: .abbreviated, time: .shortened))
@@ -1194,26 +1186,44 @@ struct PlantObservationRecordCard: View {
             .paperCard(padding: 12)
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("observation-record-card")
     }
 
     private var plant: PlantProfile? {
         SampleContent.plants.first { $0.id == record.hypothesisPlantID }
     }
 
-    private var recordThumbnail: some View {
-        Group {
-            if let photoPath = record.photoPath, let image = UIImage(contentsOfFile: photoPath) {
-                Image(uiImage: image).resizable().scaledToFill()
+}
+
+private struct ObservationThumbnail: View {
+    let photoPath: String?
+    let plant: PlantProfile?
+    let size: CGFloat
+    let accessibilityLabel: String
+    let accessibilityIdentifier: String
+
+    var body: some View {
+        ZStack {
+            if let photoPath, let image = UIImage(contentsOfFile: photoPath) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
             } else if let plant {
                 PlantArtwork(plant: plant)
             } else {
-                ZStack {
-                    PQColor.sprout.opacity(0.14)
-                    Image(systemName: "leaf.fill").foregroundStyle(PQColor.moss)
-                }
+                PQColor.sprout.opacity(0.14)
+                Image(systemName: "leaf.fill")
+                    .font(.title3)
+                    .foregroundStyle(PQColor.moss)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .frame(width: size, height: size)
+        .clipped()
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityIdentifier(accessibilityIdentifier)
     }
 }
 
