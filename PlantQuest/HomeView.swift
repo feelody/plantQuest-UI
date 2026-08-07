@@ -28,8 +28,6 @@ struct HomeView: View {
     @EnvironmentObject private var classroomStore: ClassroomStore
     @EnvironmentObject private var profileStore: InvestigatorProfileStore
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage("hasDismissedHomeGuide") private var hasDismissedHomeGuide = false
     @State private var activeQuest: QuestLaunch?
     @State private var sheetRoute: HomeSheetRoute?
     @State private var pendingQuestLaunch: QuestLaunch?
@@ -62,7 +60,7 @@ struct HomeView: View {
         if hasAcceptedQuest {
             return "委托已登记。前往\(quest.location)，从叶缘、叶背和地面寻找证据。"
         }
-        return "林荫道发现一片边缘残缺的叶子，等待调查员前往现场。"
+        return "先到林荫道标记观察位置，再用叶缘、叶背和环境线索逐步缩小候选。"
     }
 
     private var actionTitle: String {
@@ -83,12 +81,9 @@ struct HomeView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
                         header
-                        if !hasDismissedHomeGuide && !hasAcceptedQuest {
-                            homeGuidance
-                                .transition(.opacity.combined(with: .move(edge: .top)))
-                        }
-                        classroomTasks
+                        explorationJourney
                         heroCaseFile
+                        classroomTasks
                         explorationMapEntry
                         secondaryCases
                     }
@@ -176,66 +171,114 @@ struct HomeView: View {
         }
     }
 
-    private var homeGuidance: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
+    private var explorationJourney: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("第一次调查，从这里开始")
-                        .font(.headline)
+                    Text("今天怎么探索")
+                        .font(.title3.bold())
                         .foregroundStyle(PQColor.ink)
-                    Text("跟着三步走，不需要提前记住所有功能。")
+                    Text("手机帮你看得更仔细，判断仍由你完成。")
                         .font(.caption)
                         .foregroundStyle(PQColor.mutedInk)
                 }
+
                 Spacer(minLength: 8)
-                Button {
-                    withAnimation(reduceMotion ? nil : PQMotion.selection) {
-                        hasDismissedHomeGuide = true
-                    }
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.caption.bold())
-                        .foregroundStyle(PQColor.mutedInk)
-                        .frame(width: 44, height: 44)
-                        .background(PQColor.fieldPaper.opacity(0.68), in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("关闭首次调查指引")
+
+                Text("\(min(explorationStep + 1, 5)) / 5")
+                    .font(.caption.bold().monospacedDigit())
+                    .foregroundStyle(PQColor.forest)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .background(PQColor.leafAccent.opacity(0.22), in: Capsule())
             }
 
-            Group {
-                if dynamicTypeSize.isAccessibilitySize {
-                    VStack(alignment: .leading, spacing: 10) {
-                        HomeGuideStep(number: 1, symbol: "doc.text.fill", text: "读委托")
-                        HomeGuideStep(number: 2, symbol: "location.fill", text: "去现场")
-                        HomeGuideStep(number: 3, symbol: "camera.macro", text: "找证据")
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: 8) {
+                    ForEach(Array(explorationSteps.enumerated()), id: \.offset) { index, step in
+                        ExplorationJourneyStep(
+                            number: index + 1,
+                            symbol: step.symbol,
+                            title: step.title,
+                            isCurrent: index == explorationStep,
+                            isCompleted: index < explorationStep,
+                            isVertical: true
+                        )
                     }
-                } else {
-                    HStack(alignment: .top, spacing: 8) {
-                        HomeGuideStep(number: 1, symbol: "doc.text.fill", text: "读委托")
-                        HomeGuideConnector()
-                        HomeGuideStep(number: 2, symbol: "location.fill", text: "去现场")
-                        HomeGuideConnector()
-                        HomeGuideStep(number: 3, symbol: "camera.macro", text: "找证据")
+                }
+            } else {
+                HStack(alignment: .top, spacing: 5) {
+                    ForEach(Array(explorationSteps.enumerated()), id: \.offset) { index, step in
+                        ExplorationJourneyStep(
+                            number: index + 1,
+                            symbol: step.symbol,
+                            title: step.title,
+                            isCurrent: index == explorationStep,
+                            isCompleted: index < explorationStep
+                        )
+
+                        if index < explorationSteps.count - 1 {
+                            Rectangle()
+                                .fill(PQColor.forest.opacity(index < explorationStep ? 0.42 : 0.12))
+                                .frame(maxWidth: 16, minHeight: 2, maxHeight: 2)
+                                .padding(.top, 17)
+                        }
                     }
                 }
             }
+
+            HStack(spacing: 9) {
+                ExplorationRoleCard(
+                    title: "手机帮助",
+                    detail: "定位 · 放大 · 留下过程",
+                    symbol: "iphone.gen3",
+                    isEmphasized: false
+                )
+                ExplorationRoleCard(
+                    title: "由你完成",
+                    detail: "描述 · 比较 · 说明依据",
+                    symbol: "person.fill.checkmark",
+                    isEmphasized: true
+                )
+            }
+
+            Label(
+                "本地校园植物库 · \(SampleContent.plants.count) 种 · 照片只生成候选",
+                systemImage: "leaf.circle.fill"
+            )
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(PQColor.forest)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(16)
-        .background(
-            LinearGradient(
-                colors: [
-                    PQColor.skySurface.opacity(0.94),
-                    PQColor.sproutSurface.opacity(0.94)
-                ],
-                startPoint: .leading,
-                endPoint: .trailing
-            ),
-            in: RoundedRectangle(cornerRadius: 22)
-        )
+        .padding(17)
+        .background(PQColor.elevated, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 22)
-                .stroke(PQColor.forest.opacity(0.09), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(PQColor.forest.opacity(0.12), lineWidth: 1)
+        }
+    }
+
+    private var explorationSteps: [(symbol: String, title: String)] {
+        [
+            ("doc.text.fill", "读委托"),
+            ("location.fill", "到现场"),
+            ("viewfinder", "做观察"),
+            ("square.on.square", "比候选"),
+            ("text.bubble.fill", "讲依据")
+        ]
+    }
+
+    private var explorationStep: Int {
+        if hasCompletedQuest { return 4 }
+        guard let stage = appState.activeSession(for: quest.id)?.stage else {
+            return hasAcceptedQuest ? 1 : 0
+        }
+        return switch stage {
+        case .briefing: 0
+        case .locating: 1
+        case .plantRecognition, .investigating: 2
+        case .reviewingEvidence: 3
+        case .reasoning, .spatialConclusion, .conclusion, .completed: 4
         }
     }
 
@@ -264,7 +307,7 @@ struct HomeView: View {
                 Image("CaseLeafHero")
                     .resizable()
                     .scaledToFill()
-                    .frame(height: 242)
+                    .frame(height: 210)
                     .frame(maxWidth: .infinity)
                     .clipped()
 
@@ -291,23 +334,26 @@ struct HomeView: View {
                 .padding(16)
 
                 Image(systemName: "seal.fill")
-                    .font(.system(size: 66))
-                    .foregroundStyle(PQColor.commissionOrange)
+                    .font(.system(size: 58))
+                    .foregroundStyle(PQColor.leafAccent)
                     .overlay {
                         Image(systemName: "leaf.fill")
                             .font(.title3.bold())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(PQColor.deepCanopy)
                     }
                     .shadow(color: .black.opacity(0.2), radius: 7, y: 4)
                     .padding(16)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             }
-            .frame(height: 242)
+            .frame(height: 210)
 
             VStack(alignment: .leading, spacing: 15) {
                 VStack(alignment: .leading, spacing: 5) {
+                    Text("\(quest.caseNumber) · \(quest.template.playbook.title)")
+                        .font(.caption.bold().monospacedDigit())
+                        .foregroundStyle(PQColor.terracotta)
                     Text(quest.title)
-                        .font(.system(.largeTitle, design: .serif, weight: .bold))
+                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
                         .foregroundStyle(PQColor.ink)
                     Text(quest.hook)
                         .font(.headline)
@@ -359,7 +405,7 @@ struct HomeView: View {
             }
             .padding(20)
             .background {
-                PaperTextureSurface(baseColor: PQColor.parchment)
+                PQColor.elevated
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
@@ -367,7 +413,7 @@ struct HomeView: View {
             RoundedRectangle(cornerRadius: 28, style: .continuous)
                 .stroke(PQColor.forest.opacity(0.12), lineWidth: 1)
         }
-        .shadow(color: .black.opacity(0.15), radius: 18, y: 10)
+        .shadow(color: PQColor.forest.opacity(0.08), radius: 10, y: 5)
     }
 
     private var explorationMapEntry: some View {
@@ -678,37 +724,110 @@ private struct StudentClassroomAssignmentCard: View {
     }
 }
 
-private struct HomeGuideStep: View {
+private struct ExplorationJourneyStep: View {
     let number: Int
     let symbol: String
-    let text: String
+    let title: String
+    let isCurrent: Bool
+    let isCompleted: Bool
+    var isVertical = false
+
+    var body: some View {
+        Group {
+            if isVertical {
+                HStack(spacing: 10) {
+                    marker
+                    Text(title)
+                        .font(.caption.weight(isCurrent ? .bold : .semibold))
+                    Spacer()
+                    if isCurrent {
+                        Text("当前")
+                            .font(.caption2.bold())
+                            .foregroundStyle(PQColor.forest)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(
+                    isCurrent ? PQColor.leafAccent.opacity(0.18) : Color.clear,
+                    in: RoundedRectangle(cornerRadius: 14)
+                )
+            } else {
+                VStack(spacing: 6) {
+                    marker
+                    Text(title)
+                        .font(.caption2.weight(isCurrent ? .bold : .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.78)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .foregroundStyle(isCurrent || isCompleted ? PQColor.forest : PQColor.mutedInk)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("第\(number)步，\(title)" + (isCurrent ? "，当前步骤" : isCompleted ? "，已完成" : ""))
+    }
+
+    private var marker: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(
+                    isCurrent
+                        ? PQColor.leafAccent
+                        : isCompleted
+                            ? PQColor.forest
+                            : PQColor.sageSurface
+                )
+
+            if isCompleted {
+                Image(systemName: "checkmark")
+                    .font(.caption.bold())
+                    .foregroundStyle(.white)
+            } else {
+                Image(systemName: symbol)
+                    .font(.caption.bold())
+                    .foregroundStyle(isCurrent ? PQColor.deepCanopy : PQColor.mutedInk)
+            }
+        }
+        .frame(width: 34, height: 34)
+    }
+}
+
+private struct ExplorationRoleCard: View {
+    let title: String
+    let detail: String
+    let symbol: String
+    let isEmphasized: Bool
 
     var body: some View {
         HStack(spacing: 9) {
             ZStack {
-                Circle()
-                    .fill(PQColor.forest)
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(isEmphasized ? PQColor.leafAccent : PQColor.sageSurface)
                 Image(systemName: symbol)
                     .font(.caption.bold())
-                    .foregroundStyle(.white)
+                    .foregroundStyle(PQColor.deepCanopy)
             }
-            .frame(width: 36, height: 36)
+            .frame(width: 34, height: 34)
 
-            Text("\(number). \(text)")
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(PQColor.ink)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.caption.bold())
+                Text(detail)
+                    .font(.caption2)
+                    .foregroundStyle(isEmphasized ? Color.white.opacity(0.76) : PQColor.mutedInk)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            }
         }
-        .frame(maxWidth: .infinity)
-    }
-}
-
-private struct HomeGuideConnector: View {
-    var body: some View {
-        Image(systemName: "chevron.right")
-            .font(.caption2.bold())
-            .foregroundStyle(PQColor.moss.opacity(0.56))
-            .padding(.top, 12)
+        .foregroundStyle(isEmphasized ? Color.white : PQColor.ink)
+        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+        .padding(.horizontal, 10)
+        .background(
+            isEmphasized ? PQColor.forestSolid : PQColor.sageSurface.opacity(0.72),
+            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+        )
     }
 }
 

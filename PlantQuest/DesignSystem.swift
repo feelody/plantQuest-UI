@@ -2,6 +2,29 @@ import SwiftUI
 import UIKit
 
 enum PQColor {
+    /// The redesign uses a calm, botanical canvas instead of a white or
+    /// paper-textured background. These surfaces stay readable in dark mode
+    /// and give the high-contrast forest actions room to stand out.
+    static let canvas = Color(
+        light: (0.96, 0.97, 0.91),
+        dark: (0.075, 0.10, 0.07)
+    )
+    static let elevated = Color(
+        light: (0.99, 0.99, 0.96),
+        dark: (0.12, 0.15, 0.105)
+    )
+    static let sageSurface = Color(
+        light: (0.88, 0.92, 0.79),
+        dark: (0.17, 0.23, 0.13)
+    )
+    static let leafAccent = Color(
+        light: (0.64, 0.78, 0.36),
+        dark: (0.68, 0.80, 0.43)
+    )
+    static let deepCanopy = Color(
+        light: (0.06, 0.15, 0.095),
+        dark: (0.90, 0.94, 0.82)
+    )
     static let forest = Color(
         light: (0.14, 0.30, 0.20),
         dark: (0.67, 0.80, 0.51)
@@ -180,33 +203,30 @@ struct PaperBackground: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        ZStack {
+        ZStack(alignment: .topTrailing) {
             if reduceTransparency {
-                PQColor.fieldPaper
+                PQColor.canvas
             } else {
                 LinearGradient(
                     colors: [
-                        PQColor.parchment,
-                        PQColor.sproutSurface.opacity(contrast == .increased ? 0.92 : 0.76),
-                        PQColor.paper.opacity(contrast == .increased ? 1 : 0.88)
+                        PQColor.canvas,
+                        PQColor.sageSurface.opacity(contrast == .increased ? 0.90 : 0.66),
+                        PQColor.canvas
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
 
-                Canvas { context, size in
-                    let dot = Path(
-                        ellipseIn: CGRect(x: 0, y: 0, width: 1.2, height: 1.2)
-                    )
-                    for x in stride(from: 10.0, through: size.width, by: 22.0) {
-                        for y in stride(from: 12.0, through: size.height, by: 25.0) {
-                            context.fill(
-                                dot.offsetBy(dx: x, dy: y),
-                                with: .color(PQColor.forest.opacity(0.035))
-                            )
-                        }
-                    }
-                }
+                Circle()
+                    .fill(PQColor.leafAccent.opacity(0.08))
+                    .frame(width: 280, height: 280)
+                    .offset(x: 112, y: -124)
+
+                BotanicalMark(
+                    size: 210,
+                    color: PQColor.leafAccent
+                )
+                .offset(x: 74, y: -54)
             }
         }
         .ignoresSafeArea()
@@ -246,20 +266,20 @@ struct PaperCardModifier: ViewModifier {
         content
             .padding(padding)
             .background(
-                PQColor.parchment.opacity(reduceTransparency ? 1 : 0.94),
+                PQColor.elevated.opacity(reduceTransparency ? 1 : 0.97),
                 in: RoundedRectangle(cornerRadius: PQLayout.cardRadius, style: .continuous)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: PQLayout.cardRadius, style: .continuous)
                     .stroke(
-                        PQColor.forest.opacity(contrast == .increased ? 0.34 : 0.08),
+                        PQColor.forest.opacity(contrast == .increased ? 0.36 : 0.12),
                         lineWidth: contrast == .increased ? 1.6 : 1
                     )
             }
             .shadow(
-                color: PQColor.forest.opacity(contrast == .increased ? 0.16 : 0.08),
-                radius: contrast == .increased ? 8 : 13,
-                y: contrast == .increased ? 4 : 6
+                color: PQColor.forest.opacity(contrast == .increased ? 0.14 : 0.055),
+                radius: contrast == .increased ? 5 : 8,
+                y: contrast == .increased ? 3 : 4
             )
     }
 }
@@ -308,8 +328,8 @@ struct CommissionButtonStyle: ButtonStyle {
             .frame(minHeight: 60)
             .background(
                 configuration.isPressed
-                    ? PQColor.terracotta
-                    : PQColor.commissionOrange,
+                    ? PQColor.mossSolid
+                    : PQColor.forestSolid,
                 in: RoundedRectangle(cornerRadius: 18)
             )
             .overlay {
@@ -321,9 +341,9 @@ struct CommissionButtonStyle: ButtonStyle {
                     .padding(4)
             }
             .shadow(
-                color: PQColor.commissionOrange.opacity(configuration.isPressed ? 0.12 : 0.28),
-                radius: configuration.isPressed ? 4 : 11,
-                y: configuration.isPressed ? 2 : 7
+                color: PQColor.forestSolid.opacity(configuration.isPressed ? 0.08 : 0.18),
+                radius: configuration.isPressed ? 3 : 7,
+                y: configuration.isPressed ? 1 : 4
             )
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)
             .brightness(configuration.isPressed && reduceMotion ? -0.08 : 0)
