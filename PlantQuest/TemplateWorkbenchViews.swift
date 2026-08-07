@@ -24,7 +24,7 @@ struct PlantRecognitionPrompt: View {
             }
 
             Label(
-                "相机只把本地校园植物库缩小为候选，答案仍需观察核对",
+                "拍照后，从校园常见植物中逐项比较",
                 systemImage: "camera.viewfinder"
             )
             .font(.caption.weight(.semibold))
@@ -107,7 +107,7 @@ struct PlantRecognitionWorkbench: View {
     private var workbenchContent: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
-            candidateSourceNote
+            candidateProgressNote
             compactPhaseBar
 
             if selectedPlantID == nil || showsCandidatePicker {
@@ -124,21 +124,18 @@ struct PlantRecognitionWorkbench: View {
         .padding(17)
     }
 
-    private var candidateSourceNote: some View {
+    private var candidateProgressNote: some View {
         HStack(spacing: 8) {
-            CandidateResponsibility(
-                title: "手机帮助",
-                detail: "本地筛出 \(plants.count) 个候选",
-                symbol: "iphone.gen3",
-                isStudent: false
-            )
-            CandidateResponsibility(
-                title: "由你完成",
-                detail: "核对 4 项可见特征",
-                symbol: "eye.fill",
-                isStudent: true
-            )
+            Label("候选 \(plants.count)", systemImage: "square.stack.3d.up.fill")
+            Image(systemName: "arrow.right")
+                .font(.caption2.bold())
+                .foregroundStyle(PQColor.mutedInk)
+            Label("已核对 \(completedTraitCount)/\(requiredTraits.count)", systemImage: "eye.fill")
         }
+        .font(.caption2.bold().monospacedDigit())
+        .foregroundStyle(PQColor.forest)
+        .frame(maxWidth: .infinity, minHeight: 40)
+        .background(PQColor.sageSurface.opacity(0.58), in: RoundedRectangle(cornerRadius: 13))
         .accessibilityElement(children: .combine)
     }
 
@@ -212,7 +209,7 @@ struct PlantRecognitionWorkbench: View {
                 Text("它可能是哪一种？")
                     .font(.title2.bold())
                     .foregroundStyle(PQColor.ink)
-                Text("照片只给候选。先选暂时假设，再用叶形、叶缘、叶序和叶脉核对。")
+                Text("先从校园常见植物中选一个暂时假设，再用叶形、叶缘、叶序和叶脉核对。")
                     .font(.caption)
                     .foregroundStyle(PQColor.mutedInk)
                     .fixedSize(horizontal: false, vertical: true)
@@ -510,43 +507,6 @@ struct PlantRecognitionWorkbench: View {
             return "四项观察都与它吻合。现在试着复述依据：它的叶形、叶缘、叶序和叶脉分别是什么？"
         }
         return "目前有 \(score) 项观察与它吻合；如果下一项不一致，可以随时改换假设。"
-    }
-}
-
-private struct CandidateResponsibility: View {
-    let title: String
-    let detail: String
-    let symbol: String
-    let isStudent: Bool
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: symbol)
-                .font(.caption.bold())
-                .foregroundStyle(isStudent ? PQColor.deepCanopy : PQColor.forest)
-                .frame(width: 30, height: 30)
-                .background(
-                    isStudent ? PQColor.leafAccent : PQColor.sageSurface,
-                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-                )
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(.caption2.bold())
-                    .foregroundStyle(PQColor.ink)
-                Text(detail)
-                    .font(.caption2)
-                    .foregroundStyle(PQColor.mutedInk)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.78)
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-        .padding(.horizontal, 9)
-        .background(
-            (isStudent ? PQColor.leafAccent : PQColor.sageSurface).opacity(isStudent ? 0.24 : 0.52),
-            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-        )
     }
 }
 

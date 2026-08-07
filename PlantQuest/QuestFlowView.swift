@@ -961,18 +961,10 @@ struct QuestFlowView: View {
                         .font(.subheadline)
                         .foregroundStyle(PQColor.mutedInk)
 
-                    HStack(spacing: 8) {
-                        FieldEntryRole(
-                            title: "手机负责",
-                            detail: "定位观察点 · 放大 · 保存轨迹",
-                            symbol: "arkit"
-                        )
-                        FieldEntryRole(
-                            title: "学生负责",
-                            detail: "描述特征 · 比较 · 解释",
-                            symbol: "person.fill.checkmark"
-                        )
-                    }
+                    InquiryProcessStrip(
+                        currentStep: 0,
+                        labels: ["进入 AR", "放观察钉", "选择镜片", "记录线索"]
+                    )
                 }
                 .paperCard()
 
@@ -2824,36 +2816,6 @@ private struct FieldObservationGuideStrip: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-    }
-}
-
-private struct FieldEntryRole: View {
-    let title: String
-    let detail: String
-    let symbol: String
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: symbol)
-                .font(.caption.bold())
-                .foregroundStyle(PQColor.forest)
-                .frame(width: 30, height: 30)
-                .background(PQColor.leafAccent.opacity(0.24), in: RoundedRectangle(cornerRadius: 10))
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(.caption2.bold())
-                    .foregroundStyle(PQColor.ink)
-                Text(detail)
-                    .font(.caption2)
-                    .foregroundStyle(PQColor.mutedInk)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.78)
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
-        .padding(.horizontal, 9)
-        .background(PQColor.sageSurface.opacity(0.54), in: RoundedRectangle(cornerRadius: 14))
     }
 }
 

@@ -178,7 +178,7 @@ struct HomeView: View {
                     Text("今天怎么探索")
                         .font(.title3.bold())
                         .foregroundStyle(PQColor.ink)
-                    Text("手机帮你看得更仔细，判断仍由你完成。")
+                    Text("每完成一次观察，下一步就会亮起。")
                         .font(.caption)
                         .foregroundStyle(PQColor.mutedInk)
                 }
@@ -227,23 +227,34 @@ struct HomeView: View {
                 }
             }
 
-            HStack(spacing: 9) {
-                ExplorationRoleCard(
-                    title: "手机帮助",
-                    detail: "定位 · 放大 · 留下过程",
-                    symbol: "iphone.gen3",
-                    isEmphasized: false
-                )
-                ExplorationRoleCard(
-                    title: "由你完成",
-                    detail: "描述 · 比较 · 说明依据",
-                    symbol: "person.fill.checkmark",
-                    isEmphasized: true
-                )
+            HStack(spacing: 11) {
+                Image(systemName: explorationSteps[explorationStep].symbol)
+                    .font(.headline.bold())
+                    .foregroundStyle(PQColor.deepCanopy)
+                    .frame(width: 42, height: 42)
+                    .background(PQColor.leafAccent, in: RoundedRectangle(cornerRadius: 13))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("现在先做 · \(explorationSteps[explorationStep].title)")
+                        .font(.caption.bold())
+                        .foregroundStyle(.white)
+                    Text(explorationStepPrompt)
+                        .font(.caption2)
+                        .foregroundStyle(.white.opacity(0.76))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "arrow.right")
+                    .font(.caption.bold())
+                    .foregroundStyle(PQColor.leafAccent)
             }
+            .padding(11)
+            .background(PQColor.forestSolid, in: RoundedRectangle(cornerRadius: 17))
 
             Label(
-                "本地校园植物库 · \(SampleContent.plants.count) 种 · 照片只生成候选",
+                "\(SampleContent.plants.count) 种校园常见植物 · 本地知识库",
                 systemImage: "leaf.circle.fill"
             )
             .font(.caption2.weight(.semibold))
@@ -279,6 +290,16 @@ struct HomeView: View {
         case .plantRecognition, .investigating: 2
         case .reviewingEvidence: 3
         case .reasoning, .spatialConclusion, .conclusion, .completed: 4
+        }
+    }
+
+    private var explorationStepPrompt: String {
+        switch explorationStep {
+        case 0: "读完案件档案，先记住要寻找的线索。"
+        case 1: "到达调查点，固定需要反复核对的位置。"
+        case 2: "依次观察叶缘、叶背和周围环境。"
+        case 3: "逐项比较候选，找出吻合与冲突。"
+        default: "把证据连起来，用自己的话说明判断。"
         }
     }
 
@@ -791,43 +812,6 @@ private struct ExplorationJourneyStep: View {
             }
         }
         .frame(width: 34, height: 34)
-    }
-}
-
-private struct ExplorationRoleCard: View {
-    let title: String
-    let detail: String
-    let symbol: String
-    let isEmphasized: Bool
-
-    var body: some View {
-        HStack(spacing: 9) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(isEmphasized ? PQColor.leafAccent : PQColor.sageSurface)
-                Image(systemName: symbol)
-                    .font(.caption.bold())
-                    .foregroundStyle(PQColor.deepCanopy)
-            }
-            .frame(width: 34, height: 34)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.caption.bold())
-                Text(detail)
-                    .font(.caption2)
-                    .foregroundStyle(isEmphasized ? Color.white.opacity(0.76) : PQColor.mutedInk)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-            }
-        }
-        .foregroundStyle(isEmphasized ? Color.white : PQColor.ink)
-        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-        .padding(.horizontal, 10)
-        .background(
-            isEmphasized ? PQColor.forestSolid : PQColor.sageSurface.opacity(0.72),
-            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-        )
     }
 }
 
