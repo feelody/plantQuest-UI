@@ -954,23 +954,76 @@ struct QuestFlowView: View {
                     .frame(height: 390)
 
                 VStack(alignment: .leading, spacing: PQSpacing.sm) {
-                    Label("示例调查已就绪", systemImage: "checkmark.shield.fill")
+                    Label("过程与真实调查一致", systemImage: "checkmark.shield.fill")
                         .font(.headline)
                         .foregroundStyle(PQColor.forest)
-                    Text("比赛演示中可跳过拍摄；观察、比较和推理步骤与真实调查一致。")
+                    Text("演示任务必须先进入 AR 放置观察钉；示例照片只替代拍摄，不会跳过观察、比较和推理。")
                         .font(.subheadline)
                         .foregroundStyle(PQColor.mutedInk)
+
+                    HStack(spacing: 8) {
+                        FieldEntryRole(
+                            title: "手机负责",
+                            detail: "定位观察点 · 放大 · 保存轨迹",
+                            symbol: "arkit"
+                        )
+                        FieldEntryRole(
+                            title: "学生负责",
+                            detail: "描述特征 · 比较 · 解释",
+                            symbol: "person.fill.checkmark"
+                        )
+                    }
                 }
                 .paperCard()
 
                 VStack(spacing: PQSpacing.sm) {
+                    if demoModeEnabled, ARInvestigationView.isSupported {
+                        Button {
+                            beginPresetPlantRecognition(useAR: true)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "arkit")
+                                    .font(.title3.weight(.semibold))
+                                    .frame(width: 30, height: 30)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("进入 AR 演示现场")
+                                        .font(.headline)
+                                    Text("真实放置观察钉；需要拍照时载入示例素材")
+                                        .font(.caption)
+                                        .opacity(0.82)
+                                }
+                                Spacer(minLength: 0)
+                                Image(systemName: "arrow.right.circle.fill")
+                                    .font(.title3)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 56)
+                        }
+                        .buttonStyle(PrimaryActionButtonStyle())
+                        .accessibilityHint("演示任务中的 AR 为必经观察步骤")
+                    }
+
+                    if demoModeEnabled {
+                        HStack(spacing: 8) {
+                            Rectangle()
+                                .fill(PQColor.forest.opacity(0.12))
+                                .frame(height: 1)
+                            Text("真实调查")
+                                .font(.caption2.bold())
+                                .foregroundStyle(PQColor.mutedInk)
+                                .fixedSize()
+                            Rectangle()
+                                .fill(PQColor.forest.opacity(0.12))
+                                .frame(height: 1)
+                        }
+                    }
+
                     if ARInvestigationView.isSupported {
                         Button {
                             session.usesPresetMedia = false
                             prepareCameraEntry(.augmentedReality)
                         } label: {
                             HStack(spacing: 12) {
-                                Image(systemName: "viewfinder")
+                                Image(systemName: "arkit")
                                     .font(.title3.weight(.semibold))
                                     .frame(width: 28, height: 28)
                                 VStack(alignment: .leading, spacing: 2) {
@@ -986,7 +1039,8 @@ struct QuestFlowView: View {
                             }
                             .frame(maxWidth: .infinity, minHeight: 54)
                         }
-                        .buttonStyle(PrimaryActionButtonStyle())
+                        .buttonStyle(.bordered)
+                        .tint(PQColor.forest)
                         .accessibilityHint("打开相机与 AR 空间追踪")
                     }
 
@@ -1007,37 +1061,11 @@ struct QuestFlowView: View {
                         .buttonStyle(.bordered)
                     }
 
-                    if
-                        (demoModeEnabled || showDemoFallback),
-                        ARInvestigationView.isSupported
-                    {
-                        Button {
-                            beginPresetPlantRecognition(useAR: true)
-                        } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: "viewfinder")
-                                    .font(.body.weight(.semibold))
-                                    .frame(width: 26, height: 26)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("AR 演示任务")
-                                        .font(.headline)
-                                    Text("真实放置观察钉，拍摄步骤使用示例照片")
-                                        .font(.caption)
-                                        .opacity(0.78)
-                                }
-                                Spacer(minLength: 0)
-                            }
-                            .frame(maxWidth: .infinity, minHeight: 50)
-                        }
-                        .buttonStyle(.bordered)
-                        .tint(PQColor.terracotta)
-                    }
-
-                    if demoModeEnabled || showDemoFallback {
+                    if showDemoFallback || (demoModeEnabled && !ARInvestigationView.isSupported) {
                         Button {
                             beginPresetPlantRecognition(useAR: false)
                         } label: {
-                            Label("离线演示任务", systemImage: "photo.on.rectangle.angled")
+                            Label("设备不支持 AR，使用降级演示", systemImage: "photo.on.rectangle.angled")
                                 .font(.headline)
                                 .frame(maxWidth: .infinity)
                                 .frame(minHeight: 50)
@@ -1374,6 +1402,19 @@ struct QuestFlowView: View {
     private func investigationControlPanel(for evidence: Evidence) -> some View {
         let observationGuide = FieldObservationGuide.guide(for: evidence)
         let fieldMission = quest.fieldMission(at: session.evidenceIndex)
+        let fieldProcessStep = if investigationMode == .augmentedReality {
+            if !isARAreaLocked {
+                0
+            } else if arPlacedEvidenceIndex != session.evidenceIndex {
+                1
+            } else if selectedObservationLens != fieldMission.recommendedLens {
+                2
+            } else {
+                3
+            }
+        } else {
+            2
+        }
 
         return VStack(spacing: 13) {
             if investigationMode == .augmentedReality, let arTrackingIssue {
@@ -1396,6 +1437,13 @@ struct QuestFlowView: View {
                 )
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
+
+            InquiryProcessStrip(
+                currentStep: fieldProcessStep,
+                labels: investigationMode == .augmentedReality
+                    ? ["锁定区域", "放观察钉", "选观察镜", "记录描述"]
+                    : ["找位置", "用工具", "说特征", "记录证据"]
+            )
 
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: evidence.symbol)
@@ -2779,6 +2827,36 @@ private struct FieldObservationGuideStrip: View {
     }
 }
 
+private struct FieldEntryRole: View {
+    let title: String
+    let detail: String
+    let symbol: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.caption.bold())
+                .foregroundStyle(PQColor.forest)
+                .frame(width: 30, height: 30)
+                .background(PQColor.leafAccent.opacity(0.24), in: RoundedRectangle(cornerRadius: 10))
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.caption2.bold())
+                    .foregroundStyle(PQColor.ink)
+                Text(detail)
+                    .font(.caption2)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.78)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+        .padding(.horizontal, 9)
+        .background(PQColor.sageSurface.opacity(0.54), in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
 private struct ARFieldMissionCard: View {
     let mission: EvidenceFieldMission
     let isPinPlaced: Bool
@@ -2821,7 +2899,7 @@ private struct ARFieldMissionCard: View {
                             .font(.caption2.bold())
                             .foregroundStyle(PQColor.mutedInk)
                         Spacer()
-                        Text("先决定怎么看，再拍")
+                        Text("先决定怎么看，再记录")
                             .font(.caption2)
                             .foregroundStyle(PQColor.terracotta)
                     }
@@ -2888,7 +2966,7 @@ private struct ARFieldMissionCard: View {
         .padding(11)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            isPinPlaced ? PQColor.sproutSurface : PQColor.sunlight.opacity(0.12),
+            isPinPlaced ? PQColor.sageSurface.opacity(0.68) : PQColor.leafAccent.opacity(0.14),
             in: RoundedRectangle(cornerRadius: 16)
         )
         .overlay {
@@ -4197,9 +4275,10 @@ private struct PencilExclusionStroke: Shape {
 
 private struct ReasoningStepsStrip: View {
     private let steps = [
-        ("1", "选候选"),
-        ("2", "逐条对证据"),
-        ("3", "保留或排除")
+        ("1", "读知识"),
+        ("2", "应用到证据"),
+        ("3", "处理冲突"),
+        ("4", "讲出解释")
     ]
 
     var body: some View {
@@ -4214,7 +4293,7 @@ private struct ReasoningStepsStrip: View {
         }
         .paperCard(padding: 12)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("推理分三步：选择候选，逐条核对证据，保留或排除")
+        .accessibilityLabel("推理分四步：读取相关知识，应用到现场证据，处理冲突，讲出解释")
     }
 
     private var horizontalSteps: some View {
@@ -4236,13 +4315,13 @@ private struct ReasoningStepsStrip: View {
         HStack(spacing: 6) {
             Text(step.0)
                 .font(.caption2.bold())
-                .foregroundStyle(.white)
+                .foregroundStyle(PQColor.deepCanopy)
                 .frame(width: 22, height: 22)
-                .background(PQColor.forest, in: Circle())
+                .background(PQColor.leafAccent, in: RoundedRectangle(cornerRadius: 8))
             Text(step.1)
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(PQColor.ink)
-                .lineLimit(1)
+                .lineLimit(2)
         }
     }
 }

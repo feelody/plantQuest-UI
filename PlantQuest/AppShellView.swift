@@ -325,11 +325,11 @@ private struct CompletedCaseCard: View {
         VStack(alignment: .leading, spacing: PQSpacing.md) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    SectionEyebrow(text: "最近结案")
+                    SectionEyebrow(text: "最近探索")
                     Text(quest.title)
                         .font(.title3.bold())
                         .foregroundStyle(PQColor.ink)
-                    Text("\(recordedConclusion) · \(quest.confidence)")
+                    Text("\(recordedJudgementCount) 条判断 · \(quest.evidence.count) 次现场观察 · 过程可回看")
                         .font(.caption)
                         .foregroundStyle(PQColor.mutedInk)
                 }
@@ -383,6 +383,25 @@ private struct CompletedCaseCard: View {
             }
             .font(.caption.weight(.semibold))
             .foregroundStyle(PQColor.forest)
+
+            Label(recordedConclusion, systemImage: "checkmark.seal.fill")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(PQColor.mutedInk)
+
+            if let recordedHostPlant {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("知识印记 · 下次复访", systemImage: "arrow.clockwise.circle.fill")
+                        .font(.caption.bold())
+                        .foregroundStyle(PQColor.terracotta)
+                    Text("找到另一株\(recordedHostPlant.name)，先不看名称，尝试说出两个身份特征。提示：\(recordedHostPlant.observationTip)")
+                        .font(.caption2)
+                        .foregroundStyle(PQColor.mutedInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(11)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(PQColor.sageSurface.opacity(0.56), in: RoundedRectangle(cornerRadius: 15))
+            }
 
             HStack {
                 Label("查看完整调查档案", systemImage: "doc.text.magnifyingglass")
