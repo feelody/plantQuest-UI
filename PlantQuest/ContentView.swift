@@ -7,12 +7,26 @@ struct ContentView: View {
         case app
     }
 
-    @StateObject private var appState = AppState.live()
+    @StateObject private var appState: AppState
     @StateObject private var profileStore = InvestigatorProfileStore()
     @StateObject private var classroomStore = ClassroomStore()
     @AppStorage("hasCompletedQuickStart") private var hasCompletedQuickStart = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasDismissedForcedQuickStart = false
+
+    init() {
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-ui-test-fresh-progress") {
+            _appState = StateObject(
+                wrappedValue: AppState(
+                    persistence: UITestProgressPersistence()
+                )
+            )
+            return
+        }
+#endif
+        _appState = StateObject(wrappedValue: AppState.live())
+    }
 
     private var launchArguments: [String] {
         ProcessInfo.processInfo.arguments
@@ -137,6 +151,21 @@ struct ContentView: View {
     }
 
 }
+
+#if DEBUG
+@MainActor
+private final class UITestProgressPersistence: ProgressPersistence {
+    private var snapshot: ProgressSnapshot?
+
+    func load() throws -> ProgressSnapshot? {
+        snapshot
+    }
+
+    func save(_ snapshot: ProgressSnapshot) throws {
+        self.snapshot = snapshot
+    }
+}
+#endif
 
 #Preview {
     ContentView()

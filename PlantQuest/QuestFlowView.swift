@@ -447,7 +447,7 @@ struct QuestFlowView: View {
                     showExitConfirmation = false
                 }
             )
-            .presentationDetents([.medium])
+            .presentationDetents([.large])
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(32)
             .presentationBackground(PQColor.fieldPaper)
@@ -3001,6 +3001,15 @@ private struct InvestigationExitSheet: View {
                         in: RoundedRectangle(cornerRadius: 18)
                     )
 
+                    Button("继续调查", action: onContinue)
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(PQColor.forest)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(
+                            PQColor.sprout.opacity(0.14),
+                            in: RoundedRectangle(cornerRadius: 15)
+                        )
+
                     Button("保存并离开", action: onSaveAndExit)
                         .buttonStyle(PrimaryActionButtonStyle())
 
@@ -3015,11 +3024,6 @@ private struct InvestigationExitSheet: View {
                         Color.red.opacity(0.08),
                         in: RoundedRectangle(cornerRadius: 14)
                     )
-
-                    Button("继续调查", action: onContinue)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(PQColor.forest)
-                        .frame(maxWidth: .infinity, minHeight: 44)
 
                     Label(
                         "照片、证据和推理只保存在这台设备",
