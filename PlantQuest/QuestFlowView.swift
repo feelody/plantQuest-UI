@@ -1071,6 +1071,21 @@ struct QuestFlowView: View {
 
     private var plantRecognition: some View {
         ZStack {
+            if plantPhotoIsReady {
+                plantRecognitionReview
+            } else {
+                plantRecognitionCapture
+            }
+        }
+        .coordinateSpace(name: InvestigationViewportCoordinateSpace.name)
+        .onPreferenceChange(ObservationReticleFramePreferenceKey.self) { frame in
+            guard frame.width > 0, frame.height > 0 else { return }
+            captureGuideFrame = frame
+        }
+    }
+
+    private var plantRecognitionCapture: some View {
+        ZStack {
             if investigationMode == .augmentedReality {
                 ARInvestigationView(
                     purpose: .plantRecognition,
@@ -1086,9 +1101,7 @@ struct QuestFlowView: View {
                     activeObservationLens: .context,
                     totalEvidenceCount: quest.evidence.count,
                     captureGuideFrame: captureGuideFrame,
-                    onCapture: { image in
-                        reviewPlantPhoto(image)
-                    },
+                    onCapture: reviewPlantPhoto,
                     onCaptureFailure: { message in
                         isPlantCapturing = false
                         plantCaptureError = message
@@ -1099,9 +1112,7 @@ struct QuestFlowView: View {
                 CameraEvidenceCaptureView(
                     captureRequestToken: plantCaptureRequestToken,
                     zoomFactor: 1,
-                    onCapture: { image in
-                        reviewPlantPhoto(image)
-                    },
+                    onCapture: reviewPlantPhoto,
                     onFailure: { message in
                         isPlantCapturing = false
                         plantCaptureError = message
@@ -1109,28 +1120,12 @@ struct QuestFlowView: View {
                 )
                 .ignoresSafeArea()
             } else {
-                InvestigationPresetBackdrop(assetName: "PlantChineseElm")
+                InvestigationPresetBackdrop(assetName: plantRecognitionFallbackAssetName)
                     .ignoresSafeArea()
             }
 
             VStack(spacing: 0) {
-                PlantRecognitionTopBar(
-                    isLiveAR: investigationMode == .augmentedReality,
-                    hasPhoto: plantPhotoIsReady,
-                    onBack: returnToPreviousStage,
-                    onReset: {
-                        session.plantRecognitionPhotoPath = nil
-                        session.plantTraitObservations = [:]
-                        session.selectedHostPlantID = nil
-                        session.plantRecognitionCompleted = false
-                        pendingPlantPhotoPath = nil
-                        plantCaptureError = nil
-                        isPlantCapturing = false
-                        arTrackingIssue = nil
-                        arResetToken += 1
-                    },
-                    onClose: { showExitConfirmation = true }
-                )
+                plantRecognitionTopBar
 
                 Spacer()
 
@@ -1144,7 +1139,6 @@ struct QuestFlowView: View {
                     .foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.34), radius: 8)
                 } else if
-                    !plantPhotoIsReady,
                     investigationMode == .camera
                         || (investigationMode == .augmentedReality && isARAreaLocked)
                 {
@@ -1161,24 +1155,6 @@ struct QuestFlowView: View {
                                 )
                             }
                         }
-                } else if plantPhotoIsReady {
-                    PlantRecognitionWorkbench(
-                        plants: recognitionPlants,
-                        selectedPlantID: session.selectedHostPlantID,
-                        observations: session.plantTraitObservations,
-                        photoPath: session.plantRecognitionPhotoPath,
-                        showsDemoPhoto: session.usesPresetMedia,
-                        onSelectPlant: { plantID in
-                            session.selectHostPlant(plantID)
-                        },
-                        onRecordTrait: { trait, observation in
-                            session.recordPlantTrait(trait, observation: observation)
-                        },
-                        onContinue: finishPlantRecognition
-                    )
-                    .frame(maxHeight: 580)
-                    .padding(.horizontal, PQSpacing.md)
-                    .padding(.bottom, 12)
                 } else {
                     PlantRecognitionPrompt(
                         isLiveAR: investigationMode == .augmentedReality,
@@ -1191,11 +1167,87 @@ struct QuestFlowView: View {
                 Spacer(minLength: 0)
             }
         }
-        .coordinateSpace(name: InvestigationViewportCoordinateSpace.name)
-        .onPreferenceChange(ObservationReticleFramePreferenceKey.self) { frame in
-            guard frame.width > 0, frame.height > 0 else { return }
-            captureGuideFrame = frame
+    }
+
+    private var plantRecognitionReview: some View {
+        GeometryReader { proxy in
+            let previewHeight = min(
+                proxy.size.width * 0.72,
+                proxy.size.height * 0.32
+            )
+
+            ZStack {
+                InvestigationPresetBackdrop(
+                    assetName: plantRecognitionFallbackAssetName,
+                    showsFramedPhoto: false
+                )
+                .ignoresSafeArea()
+
+                VStack(spacing: 0) {
+                    plantRecognitionTopBar
+
+                    PlantRecognitionPhotoPreview(
+                        photoPath: session.plantRecognitionPhotoPath,
+                        fallbackAssetName: plantRecognitionFallbackAssetName
+                    )
+                    .frame(height: previewHeight)
+                    .padding(.horizontal, PQSpacing.md)
+                    .padding(.top, 6)
+
+                    ZStack(alignment: .top) {
+                        PlantRecognitionBottomSheetBackground()
+
+                        PlantRecognitionWorkbench(
+                            plants: recognitionPlants,
+                            selectedPlantID: session.selectedHostPlantID,
+                            observations: session.plantTraitObservations,
+                            photoPath: session.plantRecognitionPhotoPath,
+                            showsDemoPhoto: session.usesPresetMedia,
+                            onSelectPlant: { plantID in
+                                session.selectHostPlant(plantID)
+                            },
+                            onRecordTrait: { trait, observation in
+                                session.recordPlantTrait(trait, observation: observation)
+                            },
+                            onContinue: finishPlantRecognition
+                        )
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        .padding(.horizontal, 12)
+                        .padding(.top, 10)
+                        .padding(.bottom, max(proxy.safeAreaInsets.bottom, 8))
+                    }
+                    .padding(.top, 10)
+                    .frame(maxHeight: .infinity)
+                }
+            }
         }
+    }
+
+    private var plantRecognitionTopBar: some View {
+        PlantRecognitionTopBar(
+            isLiveAR: investigationMode == .augmentedReality,
+            hasPhoto: plantPhotoIsReady,
+            onBack: returnToPreviousStage,
+            onReset: resetPlantRecognition,
+            onClose: { showExitConfirmation = true }
+        )
+    }
+
+    private var plantRecognitionFallbackAssetName: String {
+        recognitionPlants.first(where: { UIImage(named: $0.imageName) != nil })?.imageName
+            ?? "PlantChineseElm"
+    }
+
+    private func resetPlantRecognition() {
+        session.plantRecognitionPhotoPath = nil
+        session.plantTraitObservations = [:]
+        session.selectedHostPlantID = nil
+        session.plantRecognitionCompleted = false
+        pendingPlantPhotoPath = nil
+        plantCaptureError = nil
+        isPlantCapturing = false
+        arTrackingIssue = nil
+        arResetToken += 1
     }
 
     private var investigation: some View {
@@ -3666,8 +3718,55 @@ private struct MapSketch: View {
     }
 }
 
+private struct PlantRecognitionPhotoPreview: View {
+    let photoPath: String?
+    let fallbackAssetName: String
+
+    var body: some View {
+        Group {
+            if
+                let photoPath,
+                let image = UIImage(contentsOfFile: photoPath)
+            {
+                Image(uiImage: image)
+                    .resizable()
+            } else {
+                Image(fallbackAssetName)
+                    .resizable()
+            }
+        }
+        .scaledToFit()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black.opacity(0.18))
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(.white.opacity(0.72), lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(0.22), radius: 16, y: 8)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("植物取景照片")
+        .accessibilityIdentifier("plantRecognitionPhotoPreview")
+    }
+}
+
+private struct PlantRecognitionBottomSheetBackground: View {
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 30, style: .continuous)
+                .fill(PQColor.fieldPaper.opacity(0.98))
+            Rectangle()
+                .fill(PQColor.fieldPaper.opacity(0.98))
+                .padding(.top, 30)
+        }
+        .shadow(color: .black.opacity(0.18), radius: 20, y: -6)
+        .accessibilityHidden(true)
+    }
+}
+
 private struct InvestigationPresetBackdrop: View {
     let assetName: String?
+    var showsFramedPhoto = true
 
     var body: some View {
         GeometryReader { proxy in
@@ -3694,20 +3793,23 @@ private struct InvestigationPresetBackdrop: View {
                     let availableHeight = max(proxy.size.height - 340, 180)
                     let imageHeight = min(imageWidth * 0.75, availableHeight)
 
-                    Image(assetName)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: imageWidth, height: imageHeight)
-                        .clipShape(RoundedRectangle(cornerRadius: 24))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 24)
-                                .stroke(.white.opacity(0.72), lineWidth: 1)
-                        }
-                        .shadow(color: .black.opacity(0.28), radius: 18, y: 9)
-                        .position(
-                            x: proxy.size.width / 2,
-                            y: 116 + imageHeight / 2
-                        )
+                    if showsFramedPhoto {
+                        Image(assetName)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: imageWidth, height: imageHeight)
+                            .clipShape(RoundedRectangle(cornerRadius: 24))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 24)
+                                    .stroke(.white.opacity(0.72), lineWidth: 1)
+                            }
+                            .shadow(color: .black.opacity(0.28), radius: 18, y: 9)
+                            .position(
+                                x: proxy.size.width / 2,
+                                y: 116 + imageHeight / 2
+                            )
+                            .accessibilityIdentifier("plantRecognitionPhotoPreview")
+                    }
                 } else {
                     ForEach(0..<8, id: \.self) { index in
                         Image(systemName: "leaf.fill")

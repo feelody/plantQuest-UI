@@ -229,6 +229,7 @@ struct PlantRecognitionWorkbench: View {
             }
             .frame(height: 150)
             .scrollTargetBehavior(.viewAligned)
+            .accessibilityIdentifier("plantCandidateStrip")
         }
     }
 
@@ -283,6 +284,7 @@ struct PlantRecognitionWorkbench: View {
             }
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("plantCandidate-\(plant.id)")
         .accessibilityLabel("选择\(plant.name)作为暂时假设")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

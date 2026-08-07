@@ -184,7 +184,7 @@ final class PlantQuestUITests: XCTestCase {
         add(screenshot)
     }
 
-    func testPlantRecognitionCandidatesStayAttachedToTheirSectionHeading() throws {
+    func testPlantRecognitionReviewStartsBelowTheCapturedPhoto() throws {
         let app = XCUIApplication()
         app.launchArguments = [
             "-skip-onboarding",
@@ -193,19 +193,16 @@ final class PlantQuestUITests: XCTestCase {
         ]
         app.launch()
 
-        let heading = app.staticTexts["暂时假设"]
-        let firstCandidate = app.buttons["选择榆树作为暂时假设"]
-        XCTAssertTrue(heading.waitForExistence(timeout: 3))
-        XCTAssertTrue(firstCandidate.waitForExistence(timeout: 2))
-        XCTAssertLessThan(
-            firstCandidate.frame.minY - heading.frame.maxY,
-            24,
-            "候选卡应紧跟在分区标题下方，不能被弹性高度推到面板底部"
+        let preview = app.descendants(matching: .any)["plantRecognitionPhotoPreview"]
+        let workbenchTitle = app.staticTexts["它可能是哪一种？"]
+        XCTAssertTrue(workbenchTitle.waitForExistence(timeout: 3))
+        XCTAssertTrue(preview.waitForExistence(timeout: 2))
+        XCTAssertGreaterThanOrEqual(
+            workbenchTitle.frame.minY,
+            preview.frame.maxY,
+            "观察面板必须从照片底边之后开始，不能覆盖取景照片"
         )
-        XCTAssertLessThan(
-            firstCandidate.frame.maxY,
-            app.windows.firstMatch.frame.maxY - 34
-        )
+        XCTAssertLessThan(workbenchTitle.frame.maxY, app.windows.firstMatch.frame.maxY - 34)
     }
 
     func testQuestBriefingExplainsTheInquiryMethodBeforeDeparture() throws {
