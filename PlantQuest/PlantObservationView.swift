@@ -11,6 +11,7 @@ struct PlantObservationFlowView: View {
     }
 
     let revisitRecord: PlantObservationRecord?
+    private let initialPhotoImageName: String?
 
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var appState: AppState
@@ -45,8 +46,12 @@ struct PlantObservationFlowView: View {
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var isImportingPhoto = false
 
-    init(revisitRecord: PlantObservationRecord? = nil) {
+    init(
+        revisitRecord: PlantObservationRecord? = nil,
+        initialPhotoImageName: String? = nil
+    ) {
         self.revisitRecord = revisitRecord
+        self.initialPhotoImageName = initialPhotoImageName
         _selectedPlantID = State(initialValue: revisitRecord?.hypothesisPlantID)
         _locationName = State(
             initialValue: revisitRecord.flatMap {
@@ -113,6 +118,9 @@ struct PlantObservationFlowView: View {
         }
         .task(id: selectedPhotoItem) {
             await loadSelectedPhoto()
+        }
+        .task {
+            loadInitialPhotoIfNeeded()
         }
     }
 
@@ -715,17 +723,23 @@ struct PlantObservationFlowView: View {
     }
 
     private var observationBackdrop: some View {
-        Group {
-            if let photoPath, let image = UIImage(contentsOfFile: photoPath) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .overlay(.black.opacity(0.24))
-                    .ignoresSafeArea()
-            } else {
-                PaperBackground()
+        GeometryReader { proxy in
+            Group {
+                if let photoPath, let image = UIImage(contentsOfFile: photoPath) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .clipped()
+                        .overlay(.black.opacity(0.24))
+                } else {
+                    PaperBackground()
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                }
             }
+            .frame(width: proxy.size.width, height: proxy.size.height)
         }
+        .ignoresSafeArea()
     }
 
     private func observationTopBar(title: String, subtitle: String) -> some View {
@@ -882,6 +896,26 @@ struct PlantObservationFlowView: View {
             navigate(to: .identify, from: .trailing)
         } catch {
             saveError = "无法载入这张照片：\(error.localizedDescription)"
+        }
+    }
+
+    private func loadInitialPhotoIfNeeded() {
+        guard
+            let initialPhotoImageName,
+            photoPath == nil,
+            let image = UIImage(named: initialPhotoImageName)
+        else { return }
+
+        do {
+            source = .photoLibrary
+            photoPath = try EvidencePhotoStore.save(
+                image,
+                questID: "free-observations-ui-test",
+                evidenceID: observationID
+            )
+            stage = .identify
+        } catch {
+            saveError = "测试照片无法载入：\(error.localizedDescription)"
         }
     }
 

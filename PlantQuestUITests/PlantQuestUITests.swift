@@ -386,6 +386,31 @@ final class PlantQuestUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["自由发现"].waitForExistence(timeout: 3))
     }
 
+    func testSelectedPhotoKeepsRecognitionWorkbenchInsideViewport() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-skip-onboarding",
+            "-skip-loading",
+            "-ui-test-free-observation-photo"
+        ]
+        app.launch()
+
+        let title = app.staticTexts["它可能是哪一种？"]
+        XCTAssertTrue(title.waitForExistence(timeout: 3))
+        XCTAssertTrue(title.isHittable)
+
+        let candidate = app.buttons["plantCandidate-chinese-elm"]
+        XCTAssertTrue(candidate.waitForExistence(timeout: 2))
+        XCTAssertTrue(candidate.isHittable)
+        XCTAssertGreaterThan(candidate.frame.width, 120)
+        XCTAssertLessThan(candidate.frame.maxY, app.frame.maxY - 24)
+
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Selected Photo Recognition Layout"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
     func testHomeSeparatesFreeDiscoveryFromClickableCommissionProgress() throws {
         let app = XCUIApplication()
         app.launchArguments = [
