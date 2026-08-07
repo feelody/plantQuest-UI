@@ -60,6 +60,7 @@ struct PlantRecognitionWorkbench: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var activeTraitIndex = 0
     @State private var showsCandidatePicker = false
+    @State private var comparisonPlantID: String?
 
     private let requiredTraits: [PlantRecognitionTrait] = [
         .leafShape,
@@ -107,16 +108,17 @@ struct PlantRecognitionWorkbench: View {
     private var workbenchContent: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
-            candidateProgressNote
             compactPhaseBar
 
             if selectedPlantID == nil || showsCandidatePicker {
+                candidateProgressNote
                 candidateStrip
             } else {
-                selectedCandidateSummary
                 if isReady {
+                    candidateComparison
                     confirmation
                 } else {
+                    selectedCandidateSummary
                     observationRows
                 }
             }
@@ -141,7 +143,7 @@ struct PlantRecognitionWorkbench: View {
 
     private var compactPhaseBar: some View {
         let currentStep = isReady ? 2 : (completedTraitCount == 0 ? 0 : 1)
-        let labels = ["学一点", "现场用", "讲原因", "留印记"]
+        let labels = ["先看", "记特征", "比候选", "讲依据"]
 
         return HStack(spacing: 5) {
             ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
@@ -206,13 +208,15 @@ struct PlantRecognitionWorkbench: View {
         HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
                 SectionEyebrow(text: "认识植物 · 1 / 2")
-                Text("它可能是哪一种？")
+                Text(isReady ? "哪一个更吻合？" : "它可能是哪一种？")
                     .font(.title2.bold())
                     .foregroundStyle(PQColor.ink)
-                Text("先选一个暂时假设，再逐项核对四个特征。")
-                    .font(.caption)
-                    .foregroundStyle(PQColor.mutedInk)
-                    .fixedSize(horizontal: false, vertical: true)
+                if !isReady {
+                    Text("先选一个暂时假设，再逐项核对四个特征。")
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
             Spacer(minLength: 0)
@@ -369,20 +373,18 @@ struct PlantRecognitionWorkbench: View {
             )
 
             if let recordedValue = observations[trait.rawValue] {
-                VStack(alignment: .leading, spacing: 5) {
-                    Label("即时反馈 · \(recordedValue)", systemImage: "bolt.fill")
+                HStack(spacing: 8) {
+                    Label(recordedValue, systemImage: "checkmark.circle.fill")
                         .font(.caption.bold())
                         .foregroundStyle(PQColor.forest)
-                    Text(trait.learningNote)
-                        .font(.caption2)
-                        .foregroundStyle(PQColor.mutedInk)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("这条观察已进入推理链：目前约有 \(remainingCandidateCount) 个候选仍值得继续核对。")
-                        .font(.caption2.weight(.semibold))
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Label("\(remainingCandidateCount) 个候选", systemImage: "square.stack.3d.up.fill")
+                        .font(.caption2.bold().monospacedDigit())
                         .foregroundStyle(PQColor.forest)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(11)
+                .padding(.horizontal, 11)
+                .frame(minHeight: 38)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(
                     LinearGradient(
@@ -423,54 +425,211 @@ struct PlantRecognitionWorkbench: View {
     }
 
     private var confirmation: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let selectedPlantID,
-               let selectedPlant = plants.first(where: { $0.id == selectedPlantID })
-            {
-                Text("当前假设：\(selectedPlant.name)")
-                    .font(.subheadline.bold())
-                    .foregroundStyle(PQColor.forest)
-                Text(feedback(for: selectedPlant))
-                    .font(.caption)
-                    .foregroundStyle(PQColor.mutedInk)
-                    .fixedSize(horizontal: false, vertical: true)
-                VStack(alignment: .leading, spacing: 5) {
-                    Label(isReady ? "植物知识卡" : "核对尚未完成", systemImage: "book.pages.fill")
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(PQColor.moss)
-                    if isReady {
-                        Text("叶片：\(selectedPlant.leaf)")
-                        Text("树皮：\(selectedPlant.bark)")
-                        Text("花果与季节：\(selectedPlant.flowerFruit)；\(selectedPlant.season)")
-                        Text("下次再认：\(selectedPlant.observationTip)")
-                            .fontWeight(.semibold)
-                            .foregroundStyle(PQColor.forest)
-                        Label("复访挑战：换一片叶子，不看名称再说出两个身份特征。", systemImage: "arrow.clockwise.circle.fill")
-                            .fontWeight(.semibold)
-                            .foregroundStyle(PQColor.terracotta)
-                    } else {
-                        Text("完成四项现场观察后，再打开知识卡与自己的记录核对。")
-                    }
-                }
-                .font(.caption2)
-                .foregroundStyle(PQColor.mutedInk)
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(PQColor.sprout.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
-            } else {
-                Text("先选一个你暂时相信的候选")
-                    .font(.caption)
-                    .foregroundStyle(PQColor.mutedInk)
-            }
-
+        VStack(alignment: .leading, spacing: 7) {
             Button(action: onContinue) {
-                Label("用观察依据确认，继续调查", systemImage: "arrow.right.circle.fill")
+                Label("带着这个假设继续", systemImage: "arrow.right.circle.fill")
             }
             .buttonStyle(PrimaryActionButtonStyle())
             .disabled(!isReady)
             .opacity(isReady ? 1 : 0.48)
+
         }
         .padding(.top, 3)
+    }
+
+    private var candidateComparison: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Spacer()
+                Text("\(comparisonIndex + 1) / \(rankedCandidates.count)")
+                    .font(.caption2.bold().monospacedDigit())
+                    .foregroundStyle(PQColor.forest)
+            }
+
+            TabView(selection: comparisonSelection) {
+                ForEach(Array(rankedCandidates.enumerated()), id: \.element.id) { rank, plant in
+                    comparisonCard(for: plant, rank: rank)
+                        .tag(plant.id)
+                        .padding(.horizontal, 1)
+                }
+            }
+            .frame(height: 184)
+            .tabViewStyle(.page(indexDisplayMode: .never))
+
+            HStack(spacing: 6) {
+                ForEach(rankedCandidates) { plant in
+                    Capsule()
+                        .fill(
+                            comparisonPlantID == plant.id
+                                ? PQColor.forestSolid
+                                : PQColor.forest.opacity(0.14)
+                        )
+                        .frame(
+                            width: comparisonPlantID == plant.id ? 22 : 7,
+                            height: 7
+                        )
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .animation(
+                reduceMotion ? nil : PQMotion.selection,
+                value: comparisonPlantID
+            )
+            .accessibilityHidden(true)
+        }
+        .padding(10)
+        .background(PQColor.sprout.opacity(0.09), in: RoundedRectangle(cornerRadius: 18))
+        .onAppear {
+            if comparisonPlantID == nil {
+                comparisonPlantID = selectedPlantID ?? rankedCandidates.first?.id
+            }
+        }
+    }
+
+    private var comparisonSelection: Binding<String> {
+        Binding(
+            get: {
+                comparisonPlantID
+                    ?? selectedPlantID
+                    ?? rankedCandidates.first?.id
+                    ?? ""
+            },
+            set: { newValue in
+                comparisonPlantID = newValue
+                HapticFeedback.selection()
+            }
+        )
+    }
+
+    private var rankedCandidates: [PlantProfile] {
+        plants.sorted { lhs, rhs in
+            let lhsScore = score(for: lhs)
+            let rhsScore = score(for: rhs)
+            if lhsScore == rhsScore {
+                if lhs.id == selectedPlantID { return true }
+                if rhs.id == selectedPlantID { return false }
+                return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+            }
+            return lhsScore > rhsScore
+        }
+    }
+
+    private var comparisonIndex: Int {
+        rankedCandidates.firstIndex { $0.id == comparisonPlantID } ?? 0
+    }
+
+    private func comparisonCard(for plant: PlantProfile, rank: Int) -> some View {
+        let isSelected = selectedPlantID == plant.id
+
+        return VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 10) {
+                PlantArtwork(plant: plant)
+                    .frame(width: 50, height: 42)
+                    .clipped()
+                    .clipShape(RoundedRectangle(cornerRadius: 11))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(plant.name)
+                            .font(.subheadline.bold())
+                            .foregroundStyle(PQColor.ink)
+                        if rank == 0 {
+                            Text("吻合最多")
+                                .font(.caption2.bold())
+                                .foregroundStyle(PQColor.forest)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(PQColor.leafAccent.opacity(0.30), in: Capsule())
+                        }
+                    }
+                    Text("与记录吻合 \(score(for: plant)) / \(requiredTraits.count)")
+                        .font(.caption2.bold().monospacedDigit())
+                        .foregroundStyle(PQColor.mutedInk)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: isSelected ? "checkmark.seal.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(isSelected ? PQColor.forest : PQColor.mutedInk)
+            }
+
+            LazyVGrid(
+                columns: [GridItem(.flexible()), GridItem(.flexible())],
+                spacing: 5
+            ) {
+                ForEach(requiredTraits) { trait in
+                    comparisonTraitChip(trait, plant: plant)
+                }
+            }
+
+            if isSelected {
+                Label("当前假设", systemImage: "checkmark.circle.fill")
+                    .font(.caption.bold())
+                    .foregroundStyle(PQColor.forest)
+                    .frame(maxWidth: .infinity, minHeight: 34)
+                    .background(
+                        PQColor.sprout.opacity(0.18),
+                        in: RoundedRectangle(cornerRadius: 11)
+                    )
+            } else {
+                Button {
+                    onSelectPlant(plant.id)
+                    HapticFeedback.hypothesisChanged()
+                } label: {
+                    Label("选它", systemImage: "plus.circle.fill")
+                        .font(.caption.bold())
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(PQColor.forest)
+            }
+        }
+        .padding(9)
+        .background(PQColor.parchment.opacity(0.82), in: RoundedRectangle(cornerRadius: 16))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(
+                    isSelected ? PQColor.forest.opacity(0.45) : PQColor.forest.opacity(0.10),
+                    lineWidth: isSelected ? 1.5 : 1
+                )
+                .allowsHitTesting(false)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("candidate-comparison-\(plant.id)")
+        .accessibilityLabel("候选\(plant.name)，吻合\(score(for: plant))项")
+    }
+
+    private func comparisonTraitChip(
+        _ trait: PlantRecognitionTrait,
+        plant: PlantProfile
+    ) -> some View {
+        let observed = observations[trait.rawValue] ?? "未记录"
+        let candidateValue = trait.value(for: plant)
+        let matches = observed == candidateValue
+
+        return HStack(spacing: 5) {
+            Image(systemName: matches ? "checkmark.circle.fill" : "xmark.circle.fill")
+                .font(.caption.bold())
+                .foregroundStyle(matches ? PQColor.moss : PQColor.terracotta)
+            Text(trait.title)
+                .font(.caption2.bold())
+                .foregroundStyle(PQColor.ink)
+            Spacer(minLength: 2)
+            Text(matches ? "吻合" : "冲突")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(matches ? PQColor.moss : PQColor.terracotta)
+        }
+        .padding(.horizontal, 7)
+        .frame(maxWidth: .infinity, minHeight: 28)
+        .background(
+            (matches ? PQColor.sprout : PQColor.terracotta)
+                .opacity(0.10),
+            in: RoundedRectangle(cornerRadius: 9)
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityIdentifier("comparison-trait-\(trait.rawValue)-\(plant.id)")
+        .accessibilityLabel(
+            "\(trait.title)，你的记录是\(observed)，候选特征是\(candidateValue)，\(matches ? "吻合" : "有冲突")"
+        )
     }
 
     private var remainingCandidateCount: Int {

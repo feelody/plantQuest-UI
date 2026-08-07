@@ -1,8 +1,9 @@
+import PhotosUI
 import SwiftUI
 import UIKit
 
 struct PlantObservationFlowView: View {
-    private enum Stage {
+    private enum Stage: Equatable {
         case chooseMethod
         case capture
         case identify
@@ -14,13 +15,16 @@ struct PlantObservationFlowView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var appState: AppState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @GestureState private var edgeSwipeDistance: CGFloat = 0
 
     @State private var stage: Stage = .chooseMethod
+    @State private var transitionEdge: Edge = .trailing
     @State private var source: PlantObservationSource = .notesOnly
     @State private var observationID = UUID().uuidString
     @State private var photoPath: String?
     @State private var selectedPlantID: String?
     @State private var traitObservations: [String: String] = [:]
+    @State private var selectedEvidenceTraits: Set<String> = []
     @State private var note = ""
     @State private var locationName = "校园内"
     @State private var selectedLens: ObservationLens = .outline
@@ -38,6 +42,8 @@ struct PlantObservationFlowView: View {
     @State private var cameraExplanationSource: PlantObservationSource?
     @State private var cameraIssue: CameraAccessStatus?
     @State private var saveError: String?
+    @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var isImportingPhoto = false
 
     init(revisitRecord: PlantObservationRecord? = nil) {
         self.revisitRecord = revisitRecord
@@ -51,21 +57,20 @@ struct PlantObservationFlowView: View {
 
     var body: some View {
         ZStack {
-            switch stage {
-            case .chooseMethod:
-                methodPicker
-            case .capture:
-                captureStage
-            case .identify:
-                identificationStage
-            case .annotate:
-                annotationStage
-            }
+            PQColor.canvas.ignoresSafeArea()
+            stageContent
+                .id(stage)
+                .transition(
+                    .asymmetric(
+                        insertion: .move(edge: transitionEdge)
+                            .combined(with: .opacity),
+                        removal: .identity
+                    )
+                )
+                .zIndex(1)
         }
-        .animation(
-            PQMotion.respectingReduceMotion(reduceMotion, preferred: PQMotion.page),
-            value: stage
-        )
+        .overlay(alignment: .leading) { edgeBackIndicator }
+        .simultaneousGesture(edgeBackGesture)
         .sheet(
             isPresented: Binding(
                 get: { cameraExplanationSource != nil },
@@ -106,6 +111,94 @@ struct PlantObservationFlowView: View {
         } message: {
             Text(saveError ?? "请稍后重试。")
         }
+        .task(id: selectedPhotoItem) {
+            await loadSelectedPhoto()
+        }
+    }
+
+    @ViewBuilder
+    private var stageContent: some View {
+        switch stage {
+        case .chooseMethod:
+            methodPicker
+        case .capture:
+            captureStage
+        case .identify:
+            identificationStage
+        case .annotate:
+            annotationStage
+        }
+    }
+
+    private var previousStage: Stage? {
+        switch stage {
+        case .chooseMethod:
+            nil
+        case .capture:
+            .chooseMethod
+        case .identify:
+            source == .notesOnly || source == .photoLibrary
+                ? .chooseMethod
+                : .capture
+        case .annotate:
+            .identify
+        }
+    }
+
+    private var edgeBackGesture: some Gesture {
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
+            .updating($edgeSwipeDistance) { value, state, _ in
+                guard
+                    previousStage != nil,
+                    value.startLocation.x <= 30,
+                    value.translation.width > 0,
+                    abs(value.translation.height) < value.translation.width
+                else { return }
+                state = min(value.translation.width, 104)
+            }
+            .onEnded { value in
+                guard
+                    let previousStage,
+                    value.startLocation.x <= 30,
+                    value.translation.width > 74,
+                    abs(value.translation.height) < value.translation.width * 0.7
+                else { return }
+                HapticFeedback.selection()
+                navigate(to: previousStage, from: .leading)
+            }
+    }
+
+    @ViewBuilder
+    private var edgeBackIndicator: some View {
+        if previousStage != nil, edgeSwipeDistance > 0 {
+            Image(systemName: edgeSwipeDistance > 74 ? "arrow.left" : "chevron.right")
+                .font(.caption.bold())
+                .foregroundStyle(PQColor.forest)
+                .frame(width: 38, height: 58)
+                .background(.ultraThinMaterial, in: UnevenRoundedRectangle(
+                    topLeadingRadius: 0,
+                    bottomLeadingRadius: 0,
+                    bottomTrailingRadius: 18,
+                    topTrailingRadius: 18
+                ))
+                .offset(x: min(edgeSwipeDistance * 0.28, 22))
+                .shadow(color: .black.opacity(0.12), radius: 8, x: 3, y: 2)
+                .allowsHitTesting(false)
+                .zIndex(4)
+        }
+    }
+
+    private func navigate(to destination: Stage, from edge: Edge) {
+        guard destination != stage else { return }
+        transitionEdge = edge
+        withAnimation(
+            PQMotion.respectingReduceMotion(
+                reduceMotion,
+                preferred: PQMotion.page
+            )
+        ) {
+            stage = destination
+        }
     }
 
     private var methodPicker: some View {
@@ -116,13 +209,13 @@ struct PlantObservationFlowView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: PQSpacing.lg) {
                         PlantQuestPageIntro(
-                            title: revisitRecord == nil ? "记录一株植物" : "再次看看它",
+                            title: revisitRecord == nil ? "自由发现" : "再次看看它",
                             subtitle: revisitRecord == nil
-                                ? "这不是任务。把今天看到的特征留下来，以后再回来比较。"
+                                ? "从一株好奇的植物开始，留下证据，再作判断。"
                                 : "从相同位置重新观察，看看它与上次相比发生了什么。",
                             symbol: "camera.macro",
                             accent: PQColor.moss,
-                            kicker: revisitRecord == nil ? "自由观察" : "植物复访"
+                            kicker: revisitRecord == nil ? "自主探索" : "植物复访"
                         )
 
                         if let revisitRecord {
@@ -130,8 +223,8 @@ struct PlantObservationFlowView: View {
                         }
 
                         PlantQuestSectionHeading(
-                            title: "怎么开始？",
-                            subtitle: "方式不同，后面的特征记录完全一致"
+                            title: "选择取景方式",
+                            subtitle: nil
                         )
 
                         VStack(spacing: PQSpacing.sm) {
@@ -149,13 +242,30 @@ struct PlantObservationFlowView: View {
 
                             ObservationMethodButton(
                                 title: "拍一张现场照片",
-                                subtitle: "使用真实相机保存整株或局部细节",
+                                subtitle: "记录眼前的整株或局部细节",
                                 symbol: "camera.fill",
                                 accent: PQColor.sky,
                                 isPrimary: !ARInvestigationView.isSupported
                             ) {
                                 prepareLiveCapture(.camera)
                             }
+
+                            PhotosPicker(
+                                selection: $selectedPhotoItem,
+                                matching: .images,
+                                photoLibrary: .shared()
+                            ) {
+                                ObservationMethodLabel(
+                                    title: isImportingPhoto ? "正在载入…" : "从相册选择",
+                                    subtitle: "用刚刚拍下的植物开始观察",
+                                    symbol: "photo.on.rectangle.angled",
+                                    accent: PQColor.terracotta,
+                                    isPrimary: false
+                                )
+                            }
+                            .buttonStyle(ObservationMethodCardButtonStyle())
+                            .disabled(isImportingPhoto)
+                            .accessibilityIdentifier("free-discovery-photo-library")
 
                             ObservationMethodButton(
                                 title: "只记下眼前所见",
@@ -168,13 +278,15 @@ struct PlantObservationFlowView: View {
                             }
                         }
 
-                        Label(
-                            "自由观察不会出现示例照片，也不会直接替你确认植物名称。",
-                            systemImage: "hand.raised.fill"
-                        )
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(PQColor.mutedInk)
-                        .padding(.horizontal, 4)
+                        HStack(spacing: 7) {
+                            ForEach(["候选", "观察", "推理", "收录"], id: \.self) { title in
+                                Text(title)
+                                    .font(.caption2.bold())
+                                    .foregroundStyle(PQColor.forest)
+                                    .frame(maxWidth: .infinity, minHeight: 32)
+                                    .background(PQColor.sprout.opacity(0.12), in: Capsule())
+                            }
+                        }
                     }
                     .frame(maxWidth: 720)
                     .frame(maxWidth: .infinity)
@@ -259,7 +371,7 @@ struct PlantObservationFlowView: View {
     private var liveCaptureHeader: some View {
         HStack {
             Button {
-                stage = .chooseMethod
+                navigate(to: .chooseMethod, from: .leading)
             } label: {
                 Image(systemName: "chevron.left")
                     .frame(width: 46, height: 46)
@@ -378,7 +490,7 @@ struct PlantObservationFlowView: View {
                 observationTopBar(title: "记录可见特征", subtitle: "先提出假设，再逐项核对")
                 Spacer()
                 PlantRecognitionWorkbench(
-                    plants: Array(SampleContent.plants.prefix(8)),
+                    plants: Array(SampleContent.plants.prefix(4)),
                     selectedPlantID: selectedPlantID,
                     observations: traitObservations,
                     photoPath: photoPath,
@@ -387,7 +499,7 @@ struct PlantObservationFlowView: View {
                     onRecordTrait: { trait, value in
                         traitObservations[trait.rawValue] = value
                     },
-                    onContinue: { stage = .annotate }
+                    onContinue: { navigate(to: .annotate, from: .trailing) }
                 )
                 .frame(maxHeight: 590)
                 .padding(.horizontal, PQSpacing.md)
@@ -414,6 +526,98 @@ struct PlantObservationFlowView: View {
 
                         observationSummary
 
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                Label("拼出判断依据", systemImage: "link")
+                                    .font(.headline)
+                                    .foregroundStyle(PQColor.ink)
+                                Spacer()
+                                Text("\(selectedEvidenceTraits.count) / 2")
+                                    .font(.caption.bold().monospacedDigit())
+                                    .foregroundStyle(PQColor.forest)
+                            }
+
+                            Text("选两条最能支持当前假设的观察")
+                                .font(.caption)
+                                .foregroundStyle(PQColor.mutedInk)
+
+                            LazyVGrid(
+                                columns: [GridItem(.flexible()), GridItem(.flexible())],
+                                spacing: 8
+                            ) {
+                                ForEach(recordedTraitPairs, id: \.key) { evidence in
+                                    let isSelected = selectedEvidenceTraits.contains(evidence.key)
+                                    Button {
+                                        toggleEvidence(evidence.key)
+                                    } label: {
+                                        HStack(spacing: 7) {
+                                            Image(
+                                                systemName: isSelected
+                                                    ? "checkmark.circle.fill"
+                                                    : "circle"
+                                            )
+                                            VStack(alignment: .leading, spacing: 2) {
+                                                Text(evidence.title)
+                                                    .font(.caption2.bold())
+                                                Text(evidence.value)
+                                                    .font(.caption2)
+                                                    .lineLimit(2)
+                                            }
+                                            Spacer(minLength: 0)
+                                            if let order = evidenceSelectionOrder(evidence.key) {
+                                                Text("\(order)")
+                                                    .font(.caption2.bold().monospacedDigit())
+                                                    .foregroundStyle(PQColor.deepCanopy)
+                                                    .frame(width: 22, height: 22)
+                                                    .background(PQColor.leafAccent, in: Circle())
+                                                    .transition(.scale.combined(with: .opacity))
+                                            }
+                                        }
+                                        .foregroundStyle(
+                                            isSelected
+                                                ? Color.white
+                                                : PQColor.forest
+                                        )
+                                        .padding(10)
+                                        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+                                        .background {
+                                            Group {
+                                                if isSelected {
+                                                    LinearGradient(
+                                                        colors: [PQColor.forestSolid, PQColor.mossSolid],
+                                                        startPoint: .topLeading,
+                                                        endPoint: .bottomTrailing
+                                                    )
+                                                } else {
+                                                    LinearGradient(
+                                                        colors: [PQColor.sageSurface, PQColor.parchment],
+                                                        startPoint: .topLeading,
+                                                        endPoint: .bottomTrailing
+                                                    )
+                                                }
+                                            }
+                                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                                        }
+                                        .overlay {
+                                            RoundedRectangle(cornerRadius: 14)
+                                                .stroke(
+                                                    isSelected
+                                                        ? PQColor.leafAccent.opacity(0.72)
+                                                        : PQColor.forest.opacity(0.10),
+                                                    lineWidth: isSelected ? 1.5 : 1
+                                                )
+                                        }
+                                    }
+                                    .buttonStyle(EvidenceChoiceButtonStyle(isSelected: isSelected))
+                                    .accessibilityLabel("用\(evidence.title)：\(evidence.value)作为判断依据")
+                                    .accessibilityAddTraits(
+                                        isSelected ? .isSelected : []
+                                    )
+                                }
+                            }
+                        }
+                        .paperCard()
+
                         VStack(alignment: .leading, spacing: 8) {
                             Label("观察地点", systemImage: "mappin.and.ellipse")
                                 .font(.headline)
@@ -425,11 +629,11 @@ struct PlantObservationFlowView: View {
                         }
 
                         VStack(alignment: .leading, spacing: 8) {
-                            Label("我还注意到", systemImage: "text.bubble.fill")
+                            Label("补充发现", systemImage: "text.bubble.fill")
                                 .font(.headline)
                                 .foregroundStyle(PQColor.ink)
                             TextField(
-                                "气味、树皮、花果、周围环境，或你还不确定的地方……",
+                                "气味、树皮、花果，或仍然不能确定的地方……",
                                 text: $note,
                                 axis: .vertical
                             )
@@ -439,12 +643,6 @@ struct PlantObservationFlowView: View {
                             .background(PQColor.parchment, in: RoundedRectangle(cornerRadius: 16))
                         }
 
-                        Label(
-                            "保存的是你的观察与暂时假设，不是系统替你宣布的答案。",
-                            systemImage: "checkmark.message.fill"
-                        )
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(PQColor.moss)
                     }
                     .frame(maxWidth: 720)
                     .frame(maxWidth: .infinity)
@@ -454,16 +652,20 @@ struct PlantObservationFlowView: View {
             }
             .safeAreaInset(edge: .bottom) {
                 Button(action: saveObservation) {
-                    Label("保存这次观察", systemImage: "tray.and.arrow.down.fill")
+                    Label(
+                        canSaveObservation ? "收录这次发现" : "选择两条依据",
+                        systemImage: canSaveObservation ? "leaf.fill" : "link"
+                    )
                 }
                 .buttonStyle(PrimaryActionButtonStyle())
+                .disabled(!canSaveObservation)
                 .padding(.horizontal, PQSpacing.md)
                 .padding(.vertical, 12)
                 .background(.ultraThinMaterial)
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("上一步") { stage = .identify }
+                    Button("上一步") { navigate(to: .identify, from: .leading) }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("关闭") { dismiss() }
@@ -493,12 +695,12 @@ struct PlantObservationFlowView: View {
             }
 
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                ForEach(recordedTraitPairs, id: \.0) { title, value in
+                ForEach(recordedTraitPairs, id: \.key) { evidence in
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(title)
+                        Text(evidence.title)
                             .font(.caption2.bold())
                             .foregroundStyle(PQColor.moss)
-                        Text(value)
+                        Text(evidence.value)
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(PQColor.ink)
                             .lineLimit(2)
@@ -527,11 +729,20 @@ struct PlantObservationFlowView: View {
     }
 
     private func observationTopBar(title: String, subtitle: String) -> some View {
-        HStack(spacing: 10) {
-            Button { stage = source == .notesOnly ? .chooseMethod : .capture } label: {
+        let usesPhotoBackdrop = photoPath != nil
+
+        return HStack(spacing: 10) {
+            Button {
+                navigate(to: previousStage ?? .chooseMethod, from: .leading)
+            } label: {
                 Image(systemName: "chevron.left")
                     .frame(width: 44, height: 44)
-                    .background(.black.opacity(0.34), in: Circle())
+                    .background(
+                        usesPhotoBackdrop
+                            ? Color.black.opacity(0.34)
+                            : PQColor.forest.opacity(0.10),
+                        in: Circle()
+                    )
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline.bold())
@@ -541,10 +752,15 @@ struct PlantObservationFlowView: View {
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
                     .frame(width: 44, height: 44)
-                    .background(.black.opacity(0.34), in: Circle())
+                    .background(
+                        usesPhotoBackdrop
+                            ? Color.black.opacity(0.34)
+                            : PQColor.forest.opacity(0.10),
+                        in: Circle()
+                    )
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(usesPhotoBackdrop ? Color.white : PQColor.ink)
         .padding(.horizontal, PQSpacing.md)
         .safeAreaPadding(.top, 8)
     }
@@ -574,15 +790,44 @@ struct PlantObservationFlowView: View {
         return SampleContent.plants.first { $0.id == selectedPlantID }
     }
 
-    private var recordedTraitPairs: [(String, String)] {
+    private var recordedTraitPairs: [(key: String, title: String, value: String)] {
         [
             PlantRecognitionTrait.leafShape,
             .leafMargin,
             .leafArrangement,
             .leafVein
         ].compactMap { trait in
-            traitObservations[trait.rawValue].map { (trait.title, $0) }
+            traitObservations[trait.rawValue].map { (trait.rawValue, trait.title, $0) }
         }
+    }
+
+    private var canSaveObservation: Bool {
+        selectedPlantID != nil
+            && recordedTraitPairs.count >= 4
+            && selectedEvidenceTraits.count >= 2
+    }
+
+    private func toggleEvidence(_ key: String) {
+        withAnimation(PQMotion.selection) {
+            if selectedEvidenceTraits.contains(key) {
+                selectedEvidenceTraits.remove(key)
+            } else if selectedEvidenceTraits.count < 2 {
+                selectedEvidenceTraits.insert(key)
+            } else if let firstSelected = recordedTraitPairs.first(where: {
+                selectedEvidenceTraits.contains($0.key)
+            }) {
+                selectedEvidenceTraits.remove(firstSelected.key)
+                selectedEvidenceTraits.insert(key)
+            }
+        }
+        HapticFeedback.selection()
+    }
+
+    private func evidenceSelectionOrder(_ key: String) -> Int? {
+        recordedTraitPairs
+            .filter { selectedEvidenceTraits.contains($0.key) }
+            .firstIndex { $0.key == key }
+            .map { $0 + 1 }
     }
 
     private func prepareLiveCapture(_ source: PlantObservationSource) {
@@ -602,13 +847,42 @@ struct PlantObservationFlowView: View {
         isARAreaLocked = false
         placedMarkerIndex = nil
         arResetToken += 1
-        stage = .capture
+        navigate(to: .capture, from: .trailing)
     }
 
     private func beginNotesOnly() {
         source = .notesOnly
         photoPath = nil
-        stage = .identify
+        navigate(to: .identify, from: .trailing)
+    }
+
+    @MainActor
+    private func loadSelectedPhoto() async {
+        guard let selectedPhotoItem else { return }
+        isImportingPhoto = true
+        defer {
+            isImportingPhoto = false
+            self.selectedPhotoItem = nil
+        }
+
+        do {
+            guard
+                let data = try await selectedPhotoItem.loadTransferable(type: Data.self),
+                let image = UIImage(data: data)
+            else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            source = .photoLibrary
+            photoPath = try EvidencePhotoStore.save(
+                image,
+                questID: "free-observations",
+                evidenceID: observationID
+            )
+            HapticFeedback.evidenceFound()
+            navigate(to: .identify, from: .trailing)
+        } catch {
+            saveError = "无法载入这张照片：\(error.localizedDescription)"
+        }
     }
 
     private func requestCameraAndBegin() {
@@ -633,7 +907,7 @@ struct PlantObservationFlowView: View {
                 evidenceID: observationID
             )
             HapticFeedback.evidenceFound()
-            stage = .identify
+            navigate(to: .identify, from: .trailing)
         } catch {
             saveError = "照片无法写入本地观察记录：\(error.localizedDescription)"
         }
@@ -645,7 +919,7 @@ struct PlantObservationFlowView: View {
             source: source,
             hypothesisPlantID: selectedPlantID,
             traitObservations: traitObservations,
-            note: note.trimmingCharacters(in: .whitespacesAndNewlines),
+            note: observationReasoningNote,
             locationName: locationName.trimmingCharacters(in: .whitespacesAndNewlines),
             photoPath: photoPath,
             observationLens: source == .augmentedReality ? selectedLens : nil,
@@ -654,6 +928,15 @@ struct PlantObservationFlowView: View {
         appState.savePlantObservation(record)
         HapticFeedback.investigationCompleted()
         dismiss()
+    }
+
+    private var observationReasoningNote: String {
+        let evidence = recordedTraitPairs
+            .filter { selectedEvidenceTraits.contains($0.key) }
+            .map { "\($0.title)：\($0.value)" }
+            .joined(separator: "；")
+        let extra = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        return extra.isEmpty ? evidence : "\(evidence)。补充：\(extra)"
     }
 
     private func openAppSettings() {
@@ -724,42 +1007,96 @@ private struct ObservationMethodButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 14) {
-                Image(systemName: symbol)
-                    .font(.title2.bold())
-                    .foregroundStyle(isPrimary ? .white : accent)
-                    .frame(width: 52, height: 52)
-                    .background(
-                        isPrimary ? accent : accent.opacity(0.12),
-                        in: RoundedRectangle(cornerRadius: 16)
-                    )
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.headline)
-                        .foregroundStyle(PQColor.ink)
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(PQColor.mutedInk)
-                        .multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.caption.bold())
-                    .foregroundStyle(accent)
-            }
-            .padding(14)
-            .background(
-                isPrimary
-                    ? accent.opacity(0.10)
-                    : PQColor.parchment.opacity(0.88),
-                in: RoundedRectangle(cornerRadius: 22)
+            ObservationMethodLabel(
+                title: title,
+                subtitle: subtitle,
+                symbol: symbol,
+                accent: accent,
+                isPrimary: isPrimary
             )
-            .overlay {
-                RoundedRectangle(cornerRadius: 22)
-                    .stroke(accent.opacity(isPrimary ? 0.28 : 0.10), lineWidth: 1)
-            }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ObservationMethodCardButtonStyle())
+    }
+}
+
+private struct ObservationMethodCardButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.982 : 1)
+            .brightness(configuration.isPressed ? -0.025 : 0)
+            .shadow(
+                color: PQColor.forest.opacity(configuration.isPressed ? 0.03 : 0.07),
+                radius: configuration.isPressed ? 2 : 7,
+                y: configuration.isPressed ? 1 : 4
+            )
+            .animation(reduceMotion ? nil : PQMotion.press, value: configuration.isPressed)
+    }
+}
+
+private struct EvidenceChoiceButtonStyle: ButtonStyle {
+    let isSelected: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.965 : 1)
+            .shadow(
+                color: isSelected
+                    ? PQColor.forest.opacity(configuration.isPressed ? 0.08 : 0.16)
+                    : .clear,
+                radius: configuration.isPressed ? 2 : 6,
+                y: configuration.isPressed ? 1 : 3
+            )
+            .animation(reduceMotion ? nil : PQMotion.selection, value: isSelected)
+            .animation(reduceMotion ? nil : PQMotion.press, value: configuration.isPressed)
+    }
+}
+
+private struct ObservationMethodLabel: View {
+    let title: String
+    let subtitle: String
+    let symbol: String
+    let accent: Color
+    let isPrimary: Bool
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: symbol)
+                .font(.title2.bold())
+                .foregroundStyle(isPrimary ? .white : accent)
+                .frame(width: 52, height: 52)
+                .background(
+                    isPrimary ? accent : accent.opacity(0.12),
+                    in: RoundedRectangle(cornerRadius: 16)
+                )
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(PQColor.ink)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .multilineTextAlignment(.leading)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.caption.bold())
+                .foregroundStyle(accent)
+        }
+        .padding(14)
+        .background(
+            isPrimary
+                ? accent.opacity(0.10)
+                : PQColor.parchment.opacity(0.88),
+            in: RoundedRectangle(cornerRadius: 22)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 22)
+                .stroke(accent.opacity(isPrimary ? 0.28 : 0.10), lineWidth: 1)
+        }
+        .contentShape(Rectangle())
     }
 }
 

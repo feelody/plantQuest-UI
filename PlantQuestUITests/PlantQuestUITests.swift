@@ -316,8 +316,8 @@ final class PlantQuestUITests: XCTestCase {
         ]
         app.launch()
 
-        XCTAssertTrue(app.staticTexts["记录一株植物"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["自由观察"].exists)
+        XCTAssertTrue(app.staticTexts["自由发现"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["自主探索"].exists)
         XCTAssertTrue(
             app.buttons.matching(
                 NSPredicate(format: "label CONTAINS %@", "拍一张现场照片")
@@ -329,14 +329,91 @@ final class PlantQuestUITests: XCTestCase {
         XCTAssertTrue(notesButton.exists)
         XCTAssertFalse(app.staticTexts["演示素材"].exists)
         XCTAssertFalse(app.staticTexts["示例照片"].exists)
+        XCTAssertTrue(app.buttons["free-discovery-photo-library"].exists)
 
         notesButton.tap()
         XCTAssertTrue(app.staticTexts["它可能是哪一种？"].waitForExistence(timeout: 2))
 
+        let elmCandidate = app.buttons["plantCandidate-chinese-elm"]
+        XCTAssertTrue(elmCandidate.waitForExistence(timeout: 2))
+        elmCandidate.tap()
+
+        let traitChoices = [
+            "卵形至椭圆形",
+            "单锯齿",
+            "互生",
+            "羽状脉，侧脉直达锯齿"
+        ]
+        for (index, choice) in traitChoices.enumerated() {
+            let choiceButton = app.buttons.matching(
+                NSPredicate(format: "label == %@", choice)
+            ).firstMatch
+            XCTAssertTrue(choiceButton.waitForExistence(timeout: 2))
+            choiceButton.tap()
+
+            if index < traitChoices.count - 1 {
+                let nextButton = app.buttons.matching(
+                    NSPredicate(format: "label CONTAINS %@", "收下印记")
+                ).firstMatch
+                XCTAssertTrue(nextButton.waitForExistence(timeout: 2))
+                nextButton.tap()
+            }
+        }
+
+        XCTAssertTrue(app.staticTexts["哪一个更吻合？"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["吻合最多"].exists)
+        XCTAssertTrue(
+            app.descendants(matching: .any)[
+                "comparison-trait-leafShape-chinese-elm"
+            ].exists
+        )
+
         let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "Free Plant Observation"
+        screenshot.name = "Free Plant Candidate Comparison"
         screenshot.lifetime = .keepAlways
         add(screenshot)
+
+        app.descendants(matching: .any)["candidate-comparison-chinese-elm"].swipeLeft()
+        XCTAssertTrue(app.staticTexts["2 / 4"].waitForExistence(timeout: 2))
+
+        let edgeStart = app.coordinate(
+            withNormalizedOffset: CGVector(dx: 0.01, dy: 0.52)
+        )
+        let edgeEnd = app.coordinate(
+            withNormalizedOffset: CGVector(dx: 0.66, dy: 0.52)
+        )
+        edgeStart.press(forDuration: 0.08, thenDragTo: edgeEnd)
+        XCTAssertTrue(app.staticTexts["自由发现"].waitForExistence(timeout: 3))
+    }
+
+    func testHomeSeparatesFreeDiscoveryFromClickableCommissionProgress() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-skip-onboarding",
+            "-skip-loading",
+            "-ui-test-fresh-progress"
+        ]
+        app.launch()
+
+        let freeDiscovery = app.buttons["home-free-discovery"]
+        XCTAssertTrue(freeDiscovery.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["主题委托"].exists)
+
+        let stepPicker = app.segmentedControls["journey-step-picker"]
+        XCTAssertTrue(stepPicker.exists)
+        stepPicker.coordinate(
+            withNormalizedOffset: CGVector(dx: 0.70, dy: 0.50)
+        ).tap()
+        XCTAssertTrue(app.staticTexts["尚未解锁"].waitForExistence(timeout: 2))
+
+        stepPicker.coordinate(
+            withNormalizedOffset: CGVector(dx: 0.10, dy: 0.50)
+        ).tap()
+        XCTAssertTrue(app.staticTexts["继续 · 读委托"].waitForExistence(timeout: 2))
+
+        freeDiscovery.tap()
+        XCTAssertTrue(app.staticTexts["自由发现"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["free-discovery-photo-library"].exists)
     }
 
     func testCampusLibraryExposesOfflineReferenceCardsBeforeDiscovery() throws {

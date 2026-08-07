@@ -6,6 +6,10 @@ private struct QuestLaunch: Identifiable {
     let session: QuestSession
 }
 
+private struct HomeObservationLaunch: Identifiable {
+    let id = UUID()
+}
+
 private enum HomeSheetRoute: Identifiable {
     case questStart(Quest)
     case questResume(Quest)
@@ -32,6 +36,8 @@ struct HomeView: View {
     @State private var sheetRoute: HomeSheetRoute?
     @State private var pendingQuestLaunch: QuestLaunch?
     @State private var pendingQuestStart: Quest?
+    @State private var observationLaunch: HomeObservationLaunch?
+    @State private var selectedJourneyStep: Int?
 
     private let quest = SampleContent.flagshipQuest
 
@@ -81,6 +87,7 @@ struct HomeView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
                         header
+                        freeDiscoveryHero
                         explorationJourney
                         heroCaseFile
                         classroomTasks
@@ -108,10 +115,16 @@ struct HomeView: View {
                     )
                 }
             }
+            .fullScreenCover(item: $observationLaunch) { _ in
+                PlantObservationFlowView()
+            }
             .sheet(item: $sheetRoute, onDismiss: handleSheetDismiss) { route in
                 homeSheet(for: route)
             }
             .toolbarBackground(.hidden, for: .navigationBar)
+            .onChange(of: explorationStep) { _, newValue in
+                selectedJourneyStep = newValue
+            }
         }
     }
 
@@ -171,13 +184,110 @@ struct HomeView: View {
         }
     }
 
+    private var freeDiscoveryHero: some View {
+        Button {
+            HapticFeedback.selection()
+            observationLaunch = HomeObservationLaunch()
+        } label: {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack(alignment: .top, spacing: 16) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            .fill(PQColor.leafAccent)
+                        Image(systemName: "viewfinder.circle.fill")
+                            .font(.system(size: 34, weight: .bold))
+                            .foregroundStyle(PQColor.deepCanopy)
+                    }
+                    .frame(width: 68, height: 68)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("自由发现")
+                            .font(.caption.bold())
+                            .foregroundStyle(PQColor.leafAccent)
+                        Text("遇见不认识的植物？")
+                            .font(.system(.title2, design: .rounded, weight: .bold))
+                            .foregroundStyle(.white)
+                        Text("拍下它，开始一场自己的观察。")
+                            .font(.subheadline)
+                            .foregroundStyle(.white.opacity(0.76))
+                    }
+
+                    Spacer(minLength: 0)
+
+                    VStack(spacing: 1) {
+                        Text("\(appState.discoveredPlantCount)")
+                            .font(.headline.bold().monospacedDigit())
+                        Text("已收录")
+                            .font(.caption2.bold())
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 8)
+                    .background(.white.opacity(0.10), in: Capsule())
+                }
+
+                HStack(spacing: 8) {
+                    DiscoveryStagePill(symbol: "camera.fill", title: "取景")
+                    DiscoveryStageConnector()
+                    DiscoveryStagePill(symbol: "list.bullet.rectangle", title: "候选")
+                    DiscoveryStageConnector()
+                    DiscoveryStagePill(symbol: "eye.fill", title: "观察")
+                    DiscoveryStageConnector()
+                    DiscoveryStagePill(symbol: "point.3.connected.trianglepath.dotted", title: "推理")
+                    DiscoveryStageConnector()
+                    DiscoveryStagePill(symbol: "leaf.fill", title: "收录")
+                }
+
+                HStack {
+                    Text("开始探索")
+                        .font(.headline.bold())
+                    Spacer()
+                    Image(systemName: "arrow.up.right")
+                        .font(.headline.bold())
+                        .frame(width: 38, height: 38)
+                        .background(.white, in: Circle())
+                        .foregroundStyle(PQColor.deepCanopy)
+                }
+                .foregroundStyle(.white)
+            }
+            .padding(20)
+            .background(
+                LinearGradient(
+                    colors: [PQColor.deepCanopy, PQColor.forestSolid],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                in: RoundedRectangle(cornerRadius: 28, style: .continuous)
+            )
+            .overlay(alignment: .topTrailing) {
+                Circle()
+                    .fill(PQColor.leafAccent.opacity(0.14))
+                    .frame(width: 150, height: 150)
+                    .offset(x: 50, y: -62)
+                    .allowsHitTesting(false)
+            }
+        }
+        .buttonStyle(DiscoveryHeroButtonStyle())
+        .accessibilityIdentifier("home-free-discovery")
+        .accessibilityHint("拍照、从相册选择或记录眼前植物，完成观察后收录到图鉴")
+    }
+
     private var explorationJourney: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        let selectedStep = min(max(selectedJourneyStep ?? explorationStep, 0), 4)
+        let stepSelection = Binding<Int>(
+            get: { min(max(selectedJourneyStep ?? explorationStep, 0), 4) },
+            set: { selectJourneyStep($0) }
+        )
+
+        return VStack(alignment: .leading, spacing: 13) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("今天怎么探索")
+                    Text("主题委托")
                         .font(.title3.bold())
                         .foregroundStyle(PQColor.ink)
+                    Text(quest.title)
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
                 }
 
                 Spacer(minLength: 8)
@@ -190,89 +300,129 @@ struct HomeView: View {
                     .background(PQColor.leafAccent.opacity(0.22), in: Capsule())
             }
 
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(spacing: 8) {
-                    ForEach(Array(explorationSteps.enumerated()), id: \.offset) { index, step in
-                        ExplorationJourneyStep(
-                            number: index + 1,
-                            symbol: step.symbol,
-                            title: step.title,
-                            isCurrent: index == explorationStep,
-                            isCompleted: index < explorationStep,
-                            isVertical: true
-                        )
-                    }
-                }
-            } else {
-                HStack(alignment: .top, spacing: 5) {
-                    ForEach(Array(explorationSteps.enumerated()), id: \.offset) { index, step in
-                        ExplorationJourneyStep(
-                            number: index + 1,
-                            symbol: step.symbol,
-                            title: step.title,
-                            isCurrent: index == explorationStep,
-                            isCompleted: index < explorationStep
-                        )
-
-                        if index < explorationSteps.count - 1 {
-                            Rectangle()
-                                .fill(PQColor.forest.opacity(index < explorationStep ? 0.42 : 0.12))
-                                .frame(maxWidth: 16, minHeight: 2, maxHeight: 2)
-                                .padding(.top, 17)
-                        }
-                    }
+            Picker("委托步骤", selection: stepSelection) {
+                ForEach(Array(explorationSteps.enumerated()), id: \.offset) { index, step in
+                    Image(
+                        systemName: index > explorationStep
+                            ? "lock.fill"
+                            : index < explorationStep
+                                ? "checkmark"
+                                : step.symbol
+                    )
+                    .tag(index)
+                    .accessibilityIdentifier("journey-step-\(index + 1)")
+                    .accessibilityLabel(journeyStepAccessibilityLabel(index))
                 }
             }
+            .pickerStyle(.segmented)
+            .tint(PQColor.leafAccent)
+            .accessibilityIdentifier("journey-step-picker")
 
             Button {
-                if !hasAcceptedQuest {
-                    appState.accept(quest.id)
-                }
-                requestQuestStart(quest)
+                handleJourneyAction(for: selectedStep)
             } label: {
                 HStack(spacing: 11) {
-                    Image(systemName: explorationSteps[explorationStep].symbol)
-                        .font(.headline.bold())
-                        .foregroundStyle(PQColor.deepCanopy)
-                        .frame(width: 42, height: 42)
-                        .background(PQColor.leafAccent, in: RoundedRectangle(cornerRadius: 13))
+                    Image(systemName: selectedStep > explorationStep ? "lock.fill" : explorationSteps[selectedStep].symbol)
+                        .font(.subheadline.bold())
+                        .foregroundStyle(selectedStep == explorationStep ? .white : PQColor.forest)
+                        .frame(width: 36, height: 36)
+                        .background(
+                            selectedStep == explorationStep
+                                ? PQColor.terracotta
+                                : PQColor.sprout.opacity(0.15),
+                            in: RoundedRectangle(cornerRadius: 12)
+                        )
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("现在先做 · \(explorationActionTitle)")
-                            .font(.caption.bold())
-                            .foregroundStyle(.white)
-                        Text(explorationStepPrompt)
-                            .font(.caption2)
-                            .foregroundStyle(.white.opacity(0.76))
-                            .fixedSize(horizontal: false, vertical: true)
+                        Text(journeyActionTitle(for: selectedStep))
+                            .font(.subheadline.bold())
+                            .foregroundStyle(PQColor.ink)
+                        Text(journeyPrompt(for: selectedStep))
+                            .font(.caption)
+                            .foregroundStyle(PQColor.mutedInk)
+                            .lineLimit(1)
                     }
 
                     Spacer(minLength: 0)
 
-                    Image(systemName: "arrow.right")
+                    Image(systemName: selectedStep > explorationStep ? "lock" : "arrow.right")
                         .font(.caption.bold())
-                        .foregroundStyle(PQColor.leafAccent)
+                        .foregroundStyle(PQColor.forest)
                 }
-                .padding(11)
-                .background(PQColor.forestSolid, in: RoundedRectangle(cornerRadius: 17))
+                .padding(10)
+                .background(PQColor.sageSurface, in: RoundedRectangle(cornerRadius: 16))
             }
-            .buttonStyle(.plain)
-            .accessibilityHint("进入当前探索步骤")
-
-            Label(
-                "\(SampleContent.plants.count) 种校园常见植物 · 本地知识库",
-                systemImage: "leaf.circle.fill"
+            .buttonStyle(
+                JourneyActionButtonStyle(
+                    isCurrent: selectedStep == explorationStep
+                )
             )
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(PQColor.forest)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .disabled(selectedStep > explorationStep)
+            .accessibilityIdentifier("journey-selected-action")
         }
-        .padding(17)
+        .padding(16)
         .background(PQColor.elevated, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .stroke(PQColor.forest.opacity(0.12), lineWidth: 1)
+                .allowsHitTesting(false)
         }
+    }
+
+    private func selectJourneyStep(_ index: Int) {
+        guard selectedJourneyStep != index else { return }
+        withAnimation(.easeInOut(duration: 0.24)) {
+            selectedJourneyStep = index
+        }
+        HapticFeedback.selection()
+    }
+
+    private func journeyStepAccessibilityLabel(_ index: Int) -> String {
+        let state = index == explorationStep
+            ? "，当前步骤"
+            : index < explorationStep
+                ? "，已完成"
+                : "，尚未解锁"
+        return "第\(index + 1)步，\(explorationSteps[index].title)\(state)"
+    }
+
+    private func handleJourneyAction(for index: Int) {
+        guard index <= explorationStep else { return }
+        HapticFeedback.selection()
+
+        if index < explorationStep {
+            if index == 1 {
+                sheetRoute = .map
+            } else {
+                withAnimation(.easeInOut(duration: 0.24)) {
+                    selectedJourneyStep = explorationStep
+                }
+            }
+            return
+        }
+
+        if !hasAcceptedQuest {
+            appState.accept(quest.id)
+        }
+        requestQuestStart(quest)
+    }
+
+    private func journeyActionTitle(for index: Int) -> String {
+        if index > explorationStep { return "尚未解锁" }
+        if index < explorationStep {
+            return index == 1 ? "查看调查点" : "已完成 · 回到当前步骤"
+        }
+        return hasCompletedQuest ? "再次验证" : "继续 · \(explorationSteps[index].title)"
+    }
+
+    private func journeyPrompt(for index: Int) -> String {
+        if index > explorationStep {
+            return "完成“\(explorationSteps[index - 1].title)”后开启"
+        }
+        if index < explorationStep {
+            return index == 1 ? "回看校园调查位置" : "这一环已记录"
+        }
+        return journeyPrompts[index]
     }
 
     private var explorationSteps: [(symbol: String, title: String)] {
@@ -299,21 +449,14 @@ struct HomeView: View {
         }
     }
 
-    private var explorationStepPrompt: String {
-        if hasCompletedQuest {
-            return "换一处或换一片叶子，再检验一次原来的判断。"
-        }
-        return switch explorationStep {
-        case 0: "读完案件档案，先记住要寻找的线索。"
-        case 1: "到达调查点，固定需要反复核对的位置。"
-        case 2: "依次观察叶缘、叶背和周围环境。"
-        case 3: "逐项比较候选，找出吻合与冲突。"
-        default: "把证据连起来，用自己的话说明判断。"
-        }
-    }
-
-    private var explorationActionTitle: String {
-        hasCompletedQuest ? "再次验证" : explorationSteps[explorationStep].title
+    private var journeyPrompts: [String] {
+        [
+            "先看案件目标",
+            "找到校园调查点",
+            "收集可见特征",
+            "核对吻合与冲突",
+            "用证据解释判断"
+        ]
     }
 
     private var header: some View {
@@ -344,6 +487,8 @@ struct HomeView: View {
                     .frame(height: 210)
                     .frame(maxWidth: .infinity)
                     .clipped()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
 
                 LinearGradient(
                     colors: [Color.black.opacity(0.42), Color.clear],
@@ -758,73 +903,64 @@ private struct StudentClassroomAssignmentCard: View {
     }
 }
 
-private struct ExplorationJourneyStep: View {
-    let number: Int
+private struct DiscoveryStagePill: View {
     let symbol: String
     let title: String
-    let isCurrent: Bool
-    let isCompleted: Bool
-    var isVertical = false
 
     var body: some View {
-        Group {
-            if isVertical {
-                HStack(spacing: 10) {
-                    marker
-                    Text(title)
-                        .font(.caption.weight(isCurrent ? .bold : .semibold))
-                    Spacer()
-                    if isCurrent {
-                        Text("当前")
-                            .font(.caption2.bold())
-                            .foregroundStyle(PQColor.forest)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
-                .background(
-                    isCurrent ? PQColor.leafAccent.opacity(0.18) : Color.clear,
-                    in: RoundedRectangle(cornerRadius: 14)
-                )
-            } else {
-                VStack(spacing: 6) {
-                    marker
-                    Text(title)
-                        .font(.caption2.weight(isCurrent ? .bold : .semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.78)
-                }
-                .frame(maxWidth: .infinity)
-            }
+        VStack(spacing: 5) {
+            Image(systemName: symbol)
+                .font(.caption.bold())
+            Text(title)
+                .font(.caption2.bold())
         }
-        .foregroundStyle(isCurrent || isCompleted ? PQColor.forest : PQColor.mutedInk)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("第\(number)步，\(title)" + (isCurrent ? "，当前步骤" : isCompleted ? "，已完成" : ""))
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity, minHeight: 48)
+        .background(.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
     }
+}
 
-    private var marker: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .fill(
-                    isCurrent
-                        ? PQColor.leafAccent
-                        : isCompleted
-                            ? PQColor.forest
-                            : PQColor.sageSurface
-                )
+private struct DiscoveryStageConnector: View {
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.caption2.bold())
+            .foregroundStyle(PQColor.leafAccent.opacity(0.78))
+            .frame(width: 7)
+    }
+}
 
-            if isCompleted {
-                Image(systemName: "checkmark")
-                    .font(.caption.bold())
-                    .foregroundStyle(.white)
-            } else {
-                Image(systemName: symbol)
-                    .font(.caption.bold())
-                    .foregroundStyle(isCurrent ? PQColor.deepCanopy : PQColor.mutedInk)
-            }
-        }
-        .frame(width: 34, height: 34)
+private struct DiscoveryHeroButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)
+            .brightness(configuration.isPressed ? -0.035 : 0)
+            .shadow(
+                color: PQColor.deepCanopy.opacity(configuration.isPressed ? 0.08 : 0.18),
+                radius: configuration.isPressed ? 4 : 13,
+                y: configuration.isPressed ? 2 : 8
+            )
+            .animation(reduceMotion ? nil : PQMotion.press, value: configuration.isPressed)
+    }
+}
+
+private struct JourneyActionButtonStyle: ButtonStyle {
+    let isCurrent: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.982 : 1)
+            .brightness(configuration.isPressed ? -0.025 : 0)
+            .shadow(
+                color: isCurrent
+                    ? PQColor.terracotta.opacity(configuration.isPressed ? 0.06 : 0.13)
+                    : PQColor.forest.opacity(configuration.isPressed ? 0.02 : 0.06),
+                radius: configuration.isPressed ? 2 : 6,
+                y: configuration.isPressed ? 1 : 3
+            )
+            .animation(reduceMotion ? nil : PQMotion.press, value: configuration.isPressed)
     }
 }
 

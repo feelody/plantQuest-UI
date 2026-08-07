@@ -457,12 +457,14 @@ struct PlantProfile: Identifiable, Hashable, Codable {
 
 enum PlantObservationSource: String, Codable, CaseIterable {
     case camera
+    case photoLibrary
     case augmentedReality
     case notesOnly
 
     var title: String {
         switch self {
         case .camera: "相机观察"
+        case .photoLibrary: "相册照片"
         case .augmentedReality: "AR 空间观察"
         case .notesOnly: "现场笔记"
         }
@@ -471,6 +473,7 @@ enum PlantObservationSource: String, Codable, CaseIterable {
     var symbol: String {
         switch self {
         case .camera: "camera.fill"
+        case .photoLibrary: "photo.on.rectangle.angled"
         case .augmentedReality: "arkit"
         case .notesOnly: "square.and.pencil"
         }
