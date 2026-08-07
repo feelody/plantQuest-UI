@@ -957,7 +957,7 @@ struct QuestFlowView: View {
                     Label("过程与真实调查一致", systemImage: "checkmark.shield.fill")
                         .font(.headline)
                         .foregroundStyle(PQColor.forest)
-                    Text("演示任务必须先进入 AR 放置观察钉；示例照片只替代拍摄，不会跳过观察、比较和推理。")
+                    Text("示例照片只替代拍摄，观察与推理流程完整保留。")
                         .font(.subheadline)
                         .foregroundStyle(PQColor.mutedInk)
 

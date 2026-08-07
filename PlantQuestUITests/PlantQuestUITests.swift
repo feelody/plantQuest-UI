@@ -18,13 +18,11 @@ final class PlantQuestUITests: XCTestCase {
         tap("查看案件档案", in: app)
         tap("接受委托，前往现场", in: app)
 
-        let liveAR = app.buttons["进入现场 AR"]
-        if liveAR.waitForExistence(timeout: 1) {
-            tap("离线演示任务", in: app)
-        } else if app.buttons["进入镜头观察模式"].waitForExistence(timeout: 1) {
-            tap("离线演示任务", in: app)
+        let arDemo = app.buttons["进入 AR 演示现场"]
+        if arDemo.waitForExistence(timeout: 1) {
+            arDemo.tap()
         } else {
-            tap("离线演示任务", in: app)
+            tap("设备不支持 AR，使用降级演示", in: app)
         }
 
         let elmCandidate = app.buttons["plantCandidate-chinese-elm"]

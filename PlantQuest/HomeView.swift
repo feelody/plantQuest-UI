@@ -178,9 +178,6 @@ struct HomeView: View {
                     Text("今天怎么探索")
                         .font(.title3.bold())
                         .foregroundStyle(PQColor.ink)
-                    Text("每完成一次观察，下一步就会亮起。")
-                        .font(.caption)
-                        .foregroundStyle(PQColor.mutedInk)
                 }
 
                 Spacer(minLength: 8)
@@ -227,31 +224,40 @@ struct HomeView: View {
                 }
             }
 
-            HStack(spacing: 11) {
-                Image(systemName: explorationSteps[explorationStep].symbol)
-                    .font(.headline.bold())
-                    .foregroundStyle(PQColor.deepCanopy)
-                    .frame(width: 42, height: 42)
-                    .background(PQColor.leafAccent, in: RoundedRectangle(cornerRadius: 13))
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("现在先做 · \(explorationSteps[explorationStep].title)")
-                        .font(.caption.bold())
-                        .foregroundStyle(.white)
-                    Text(explorationStepPrompt)
-                        .font(.caption2)
-                        .foregroundStyle(.white.opacity(0.76))
-                        .fixedSize(horizontal: false, vertical: true)
+            Button {
+                if !hasAcceptedQuest {
+                    appState.accept(quest.id)
                 }
+                requestQuestStart(quest)
+            } label: {
+                HStack(spacing: 11) {
+                    Image(systemName: explorationSteps[explorationStep].symbol)
+                        .font(.headline.bold())
+                        .foregroundStyle(PQColor.deepCanopy)
+                        .frame(width: 42, height: 42)
+                        .background(PQColor.leafAccent, in: RoundedRectangle(cornerRadius: 13))
 
-                Spacer(minLength: 0)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("现在先做 · \(explorationActionTitle)")
+                            .font(.caption.bold())
+                            .foregroundStyle(.white)
+                        Text(explorationStepPrompt)
+                            .font(.caption2)
+                            .foregroundStyle(.white.opacity(0.76))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
-                Image(systemName: "arrow.right")
-                    .font(.caption.bold())
-                    .foregroundStyle(PQColor.leafAccent)
+                    Spacer(minLength: 0)
+
+                    Image(systemName: "arrow.right")
+                        .font(.caption.bold())
+                        .foregroundStyle(PQColor.leafAccent)
+                }
+                .padding(11)
+                .background(PQColor.forestSolid, in: RoundedRectangle(cornerRadius: 17))
             }
-            .padding(11)
-            .background(PQColor.forestSolid, in: RoundedRectangle(cornerRadius: 17))
+            .buttonStyle(.plain)
+            .accessibilityHint("进入当前探索步骤")
 
             Label(
                 "\(SampleContent.plants.count) 种校园常见植物 · 本地知识库",
@@ -294,13 +300,20 @@ struct HomeView: View {
     }
 
     private var explorationStepPrompt: String {
-        switch explorationStep {
+        if hasCompletedQuest {
+            return "换一处或换一片叶子，再检验一次原来的判断。"
+        }
+        return switch explorationStep {
         case 0: "读完案件档案，先记住要寻找的线索。"
         case 1: "到达调查点，固定需要反复核对的位置。"
         case 2: "依次观察叶缘、叶背和周围环境。"
         case 3: "逐项比较候选，找出吻合与冲突。"
         default: "把证据连起来，用自己的话说明判断。"
         }
+    }
+
+    private var explorationActionTitle: String {
+        hasCompletedQuest ? "再次验证" : explorationSteps[explorationStep].title
     }
 
     private var header: some View {

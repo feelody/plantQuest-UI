@@ -209,7 +209,7 @@ struct PlantRecognitionWorkbench: View {
                 Text("它可能是哪一种？")
                     .font(.title2.bold())
                     .foregroundStyle(PQColor.ink)
-                Text("先从校园常见植物中选一个暂时假设，再用叶形、叶缘、叶序和叶脉核对。")
+                Text("先选一个暂时假设，再逐项核对四个特征。")
                     .font(.caption)
                     .foregroundStyle(PQColor.mutedInk)
                     .fixedSize(horizontal: false, vertical: true)
