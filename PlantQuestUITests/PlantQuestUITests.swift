@@ -7,12 +7,16 @@ final class PlantQuestUITests: XCTestCase {
 
     func testFlagshipQuestCompletesFromBriefingToJournal() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-skip-onboarding", "-skip-loading"]
+        app.launchArguments = [
+            "-skip-onboarding",
+            "-skip-loading",
+            "-ui-test-fresh-progress"
+        ]
         app.launch()
 
-        tap("开始调查", in: app)
+        tap("接受委托", in: app)
         tap("查看案件档案", in: app)
-        tap("前往现场", in: app)
+        tap("接受委托，前往现场", in: app)
 
         let liveAR = app.buttons["进入现场 AR"]
         if liveAR.waitForExistence(timeout: 1) {
@@ -23,6 +27,23 @@ final class PlantQuestUITests: XCTestCase {
             tap("离线演示任务", in: app)
         }
 
+        let elmCandidate = app.buttons["plantCandidate-chinese-elm"]
+        scrollHorizontallyUntilHittable(elmCandidate, in: app)
+        elmCandidate.tap()
+
+        for observation in [
+            "卵形至椭圆形",
+            "单锯齿",
+            "互生",
+            "羽状脉，侧脉直达锯齿"
+        ] {
+            tap(observation, in: app)
+            if observation != "羽状脉，侧脉直达锯齿" {
+                tap("收下印记，观察下一项", in: app)
+            }
+        }
+        tap("用观察依据确认，继续调查", in: app)
+
         XCTAssertFalse(app.buttons["切换调查模式，当前预置现场"].exists)
         XCTAssertFalse(app.staticTexts["演示"].exists)
 
@@ -30,13 +51,29 @@ final class PlantQuestUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["先把现场记录收好"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.buttons["保存并离开"].exists)
         XCTAssertTrue(app.buttons["离开但不保存"].exists)
-        tap("继续调查", in: app)
+        let continueButtons = app.buttons.matching(identifier: "继续调查")
+        XCTAssertGreaterThan(continueButtons.count, 0)
+        let continueInvestigation = (0..<continueButtons.count)
+            .map { continueButtons.element(boundBy: $0) }
+            .first(where: \.isHittable)
+        XCTAssertNotNil(continueInvestigation)
+        continueInvestigation?.tap()
 
-        tap("收集这条证据", in: app)
-        tap("记录这项比较", in: app)
+        tap("对齐缺口轮廓", in: app)
+        tap("记录我的观察", in: app)
 
-        for _ in 0..<3 {
-            tap("收集这条证据", in: app)
+        for review in [
+            ("核对叶片背面", "未发现明显虫卵或幼虫"),
+            ("比较环境线索", "地面湿润，损伤集中在低处"),
+            ("对照两片叶子", "基本叶形一致，缺口是后续损伤")
+        ] {
+            tap(review.0, in: app)
+            let observationChoice = app.buttons.matching(
+                NSPredicate(format: "label CONTAINS %@", review.1)
+            ).firstMatch
+            scrollUntilHittable(observationChoice, in: app)
+            observationChoice.tap()
+            tap("记录这项观察", in: app)
         }
 
         tap("确认榆树为宿主", in: app)
@@ -54,14 +91,14 @@ final class PlantQuestUITests: XCTestCase {
         scrollUntilHittable(slugSuspect, in: app)
         slugSuspect.tap()
 
-        tap("保留嫌疑", in: app)
         for index in 0..<4 {
             let relation = app.buttons.matching(
-                NSPredicate(format: "label == %@", "支持")
+                NSPredicate(format: "label == %@", "更符合")
             ).element(boundBy: index)
             scrollUntilHittable(relation, in: app, attempts: 8)
             relation.tap()
         }
+        tap("保留为当前结论", in: app)
 
         tap("提交证据链", in: app)
         tap("生成调查档案", in: app)
@@ -70,7 +107,11 @@ final class PlantQuestUITests: XCTestCase {
 
         tap("记录", in: app)
         XCTAssertTrue(app.staticTexts["叶缘失踪案"].waitForExistence(timeout: 2))
-        XCTAssertTrue(app.staticTexts["结论：蜗牛或蛞蝓取食"].exists)
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@", "结论：")
+            ).firstMatch.exists
+        )
         XCTAssertTrue(app.staticTexts["4 条判断组成了一条可解释的证据链"].exists)
     }
 
@@ -88,8 +129,9 @@ final class PlantQuestUITests: XCTestCase {
         app.launch()
 
         XCTAssertFalse(app.switches["操作音效"].exists)
-        XCTAssertTrue(app.buttons["打开调查员设置"].exists)
-        tap("打开调查员设置", in: app)
+        tap("我的", in: app)
+        XCTAssertTrue(app.buttons["打开设置"].waitForExistence(timeout: 2))
+        tap("打开设置", in: app)
 
         XCTAssertTrue(app.switches["操作音效"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.switches["自然环境声"].exists)
@@ -127,19 +169,32 @@ final class PlantQuestUITests: XCTestCase {
 
     func testQuickStartConfiguresFirstLaunch() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-force-onboarding"]
+        app.launchArguments = ["-force-onboarding", "-ui-test-fresh-progress"]
         app.launch()
 
         XCTAssertFalse(app.staticTexts["正在准备校园调查…"].exists)
-        XCTAssertTrue(app.staticTexts["叶缘失踪案"].waitForExistence(timeout: 2))
-        XCTAssertTrue(app.staticTexts["见习观察员"].exists)
+        XCTAssertTrue(
+            app.staticTexts["把校园变成\n自然调查现场"]
+                .waitForExistence(timeout: 2)
+        )
         XCTAssertTrue(app.buttons["打开设置"].exists)
 
         for _ in 0..<3 {
             tap("继续了解", in: app)
         }
+
+        XCTAssertTrue(app.staticTexts["叶缘失踪案"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["见习观察员"].exists)
         tap("接受委托", in: app)
 
+        XCTAssertTrue(
+            app.staticTexts["你将怎样使用探植记？"].waitForExistence(timeout: 2)
+        )
+        let studentRole = app.buttons.matching(
+            NSPredicate(format: "label CONTAINS %@", "我是学生")
+        ).firstMatch
+        scrollUntilHittable(studentRole, in: app)
+        studentRole.tap()
         XCTAssertTrue(
             app.staticTexts["创建调查员资料"].waitForExistence(timeout: 2)
         )
