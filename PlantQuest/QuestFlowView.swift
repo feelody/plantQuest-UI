@@ -970,8 +970,9 @@ struct QuestFlowView: View {
                             prepareCameraEntry(.augmentedReality)
                         } label: {
                             HStack(spacing: 12) {
-                                Image(systemName: "arkit")
-                                    .font(.title2.bold())
+                                Image(systemName: "viewfinder")
+                                    .font(.title3.weight(.semibold))
+                                    .frame(width: 28, height: 28)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("进入 AR 现场")
                                         .font(.headline)
@@ -1014,7 +1015,9 @@ struct QuestFlowView: View {
                             beginPresetPlantRecognition(useAR: true)
                         } label: {
                             HStack(spacing: 10) {
-                                Image(systemName: "arkit")
+                                Image(systemName: "viewfinder")
+                                    .font(.body.weight(.semibold))
+                                    .frame(width: 26, height: 26)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("AR 演示任务")
                                         .font(.headline)

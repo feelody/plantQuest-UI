@@ -67,6 +67,11 @@ struct ContentView: View {
                 quest: SampleContent.flagshipQuest,
                 initialSession: plantRecognitionTestSession
             )
+        } else if launchArguments.contains("-ui-test-plant-recognition-picker") {
+            QuestFlowView(
+                quest: SampleContent.flagshipQuest,
+                initialSession: plantRecognitionPickerTestSession
+            )
         } else if launchArguments.contains("-ui-test-quest-briefing") {
             QuestFlowView(
                 quest: SampleContent.flagshipQuest,
@@ -109,6 +114,14 @@ struct ContentView: View {
         session.stage = .plantRecognition
         session.investigationMode = .demo
         session.selectHostPlant("chinese-elm")
+        return session
+    }
+
+    private var plantRecognitionPickerTestSession: QuestSession {
+        var session = QuestSession(questID: SampleContent.flagshipQuest.id)
+        session.stage = .plantRecognition
+        session.investigationMode = .demo
+        session.usesPresetMedia = true
         return session
     }
 #endif

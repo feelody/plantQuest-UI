@@ -184,6 +184,30 @@ final class PlantQuestUITests: XCTestCase {
         add(screenshot)
     }
 
+    func testPlantRecognitionCandidatesStayAttachedToTheirSectionHeading() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-skip-onboarding",
+            "-skip-loading",
+            "-ui-test-plant-recognition-picker"
+        ]
+        app.launch()
+
+        let heading = app.staticTexts["暂时假设"]
+        let firstCandidate = app.buttons["选择榆树作为暂时假设"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 3))
+        XCTAssertTrue(firstCandidate.waitForExistence(timeout: 2))
+        XCTAssertLessThan(
+            firstCandidate.frame.minY - heading.frame.maxY,
+            24,
+            "候选卡应紧跟在分区标题下方，不能被弹性高度推到面板底部"
+        )
+        XCTAssertLessThan(
+            firstCandidate.frame.maxY,
+            app.windows.firstMatch.frame.maxY - 34
+        )
+    }
+
     func testQuestBriefingExplainsTheInquiryMethodBeforeDeparture() throws {
         let app = XCUIApplication()
         app.launchArguments = [

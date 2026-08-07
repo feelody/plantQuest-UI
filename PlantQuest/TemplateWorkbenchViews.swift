@@ -227,6 +227,7 @@ struct PlantRecognitionWorkbench: View {
                 }
                 .scrollTargetLayout()
             }
+            .frame(height: 150)
             .scrollTargetBehavior(.viewAligned)
         }
     }
