@@ -578,6 +578,49 @@ enum PlantPhenologyMarker: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+enum PlantObservationFinding: String, Codable, CaseIterable, Identifiable {
+    case noVisibleChange
+    case leafDamage
+    case discoloration
+    case spots
+    case attachedMaterial
+    case branchDamage
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .noVisibleChange: "状态稳定"
+        case .leafDamage: "叶片有缺损"
+        case .discoloration: "颜色有变化"
+        case .spots: "出现斑点"
+        case .attachedMaterial: "发现附着物"
+        case .branchDamage: "枝条有折损"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .noVisibleChange: "checkmark.circle.fill"
+        case .leafDamage: "leaf.arrow.triangle.circlepath"
+        case .discoloration: "paintpalette.fill"
+        case .spots: "circle.grid.3x3.fill"
+        case .attachedMaterial: "magnifyingglass"
+        case .branchDamage: "bolt.fill"
+        }
+    }
+}
+
+struct PlantSubject: Identifiable, Codable, Equatable {
+    let id: String
+    var plantID: String?
+    var nickname: String
+    var locationName: String
+    var referencePhotoPath: String?
+    let createdAt: Date
+    var updatedAt: Date
+}
+
 struct PlantObservationRecord: Identifiable, Codable, Equatable {
     let id: String
     let createdAt: Date
@@ -591,6 +634,8 @@ struct PlantObservationRecord: Identifiable, Codable, Equatable {
     let revisitOfID: String?
     let seriesID: String?
     let phenologyMarkers: [PlantPhenologyMarker]?
+    let subjectID: String?
+    let findings: [PlantObservationFinding]?
 
     init(
         id: String = UUID().uuidString,
@@ -604,7 +649,9 @@ struct PlantObservationRecord: Identifiable, Codable, Equatable {
         observationLens: ObservationLens? = nil,
         revisitOfID: String? = nil,
         seriesID: String? = nil,
-        phenologyMarkers: [PlantPhenologyMarker]? = nil
+        phenologyMarkers: [PlantPhenologyMarker]? = nil,
+        subjectID: String? = nil,
+        findings: [PlantObservationFinding]? = nil
     ) {
         self.id = id
         self.createdAt = createdAt
@@ -618,6 +665,8 @@ struct PlantObservationRecord: Identifiable, Codable, Equatable {
         self.revisitOfID = revisitOfID
         self.seriesID = seriesID
         self.phenologyMarkers = phenologyMarkers
+        self.subjectID = subjectID
+        self.findings = findings
     }
 
     var season: ObservationSeason {
@@ -626,6 +675,10 @@ struct PlantObservationRecord: Identifiable, Codable, Equatable {
 
     var recordedPhenologyMarkers: [PlantPhenologyMarker] {
         phenologyMarkers ?? []
+    }
+
+    var recordedFindings: [PlantObservationFinding] {
+        findings ?? []
     }
 }
 

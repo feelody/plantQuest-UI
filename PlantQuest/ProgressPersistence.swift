@@ -16,6 +16,7 @@ struct ProgressSnapshot: Codable, Equatable {
     var activeSessions: [String: QuestSession] = [:]
     var preservedSessions: [String: [QuestSession]] = [:]
     var plantObservations: [PlantObservationRecord] = []
+    var plantSubjects: [PlantSubject] = []
 
     init(
         schemaVersion: Int = currentSchemaVersion,
@@ -29,7 +30,8 @@ struct ProgressSnapshot: Codable, Equatable {
         completedSessions: [String: QuestSession] = [:],
         activeSessions: [String: QuestSession] = [:],
         preservedSessions: [String: [QuestSession]] = [:],
-        plantObservations: [PlantObservationRecord] = []
+        plantObservations: [PlantObservationRecord] = [],
+        plantSubjects: [PlantSubject] = []
     ) {
         self.schemaVersion = schemaVersion
         self.acceptedQuestIDs = acceptedQuestIDs
@@ -43,6 +45,7 @@ struct ProgressSnapshot: Codable, Equatable {
         self.activeSessions = activeSessions
         self.preservedSessions = preservedSessions
         self.plantObservations = plantObservations
+        self.plantSubjects = plantSubjects
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -58,6 +61,7 @@ struct ProgressSnapshot: Codable, Equatable {
         case activeSessions
         case preservedSessions
         case plantObservations
+        case plantSubjects
     }
 
     init(from decoder: Decoder) throws {
@@ -109,6 +113,10 @@ struct ProgressSnapshot: Codable, Equatable {
         plantObservations = try container.decodeIfPresent(
             [PlantObservationRecord].self,
             forKey: .plantObservations
+        ) ?? []
+        plantSubjects = try container.decodeIfPresent(
+            [PlantSubject].self,
+            forKey: .plantSubjects
         ) ?? []
     }
 }
@@ -273,6 +281,7 @@ final class UserDefaultsProgressPersistence: ProgressPersistence {
         static let completedSessions = "completedQuestSessions"
         static let preservedSessions = "preservedQuestSessions"
         static let plantObservations = "plantObservationRecords"
+        static let plantSubjects = "plantSubjects"
     }
 
     private let defaults: UserDefaults
@@ -336,6 +345,19 @@ final class UserDefaultsProgressPersistence: ProgressPersistence {
             plantObservations = []
         }
 
+        let plantSubjects: [PlantSubject]
+        if
+            let data = defaults.data(forKey: Key.plantSubjects),
+            let subjects = try? JSONDecoder().decode(
+                [PlantSubject].self,
+                from: data
+            )
+        {
+            plantSubjects = subjects
+        } else {
+            plantSubjects = []
+        }
+
         return ProgressSnapshot(
             acceptedQuestIDs: Set(
                 defaults.stringArray(forKey: Key.acceptedQuestIDs) ?? []
@@ -361,7 +383,8 @@ final class UserDefaultsProgressPersistence: ProgressPersistence {
             completedSessions: completedSessions,
             activeSessions: activeSessions,
             preservedSessions: preservedSessions,
-            plantObservations: plantObservations
+            plantObservations: plantObservations,
+            plantSubjects: plantSubjects
         )
     }
 
@@ -405,6 +428,10 @@ final class UserDefaultsProgressPersistence: ProgressPersistence {
         defaults.set(
             try JSONEncoder().encode(snapshot.plantObservations),
             forKey: Key.plantObservations
+        )
+        defaults.set(
+            try JSONEncoder().encode(snapshot.plantSubjects),
+            forKey: Key.plantSubjects
         )
 
         for quest in SampleContent.allQuests {

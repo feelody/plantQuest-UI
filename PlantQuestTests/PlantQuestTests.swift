@@ -169,6 +169,8 @@ struct PlantQuestTests {
         let restored = AppState(defaults: defaults)
 
         #expect(restored.plantObservations == [record])
+        #expect(restored.plantSubjects.count == 1)
+        #expect(restored.plantSubjects[0].plantID == "chinese-elm")
         #expect(restored.hasDiscoveredPlant("chinese-elm"))
         #expect(restored.completedQuestCount == 0)
 
@@ -190,6 +192,7 @@ struct PlantQuestTests {
 
         let snapshot = try JSONDecoder().decode(ProgressSnapshot.self, from: data)
         #expect(snapshot.plantObservations.isEmpty)
+        #expect(snapshot.plantSubjects.isEmpty)
     }
 
     @Test func observationSeasonUsesCalendarMonthBoundaries() {
@@ -248,6 +251,38 @@ struct PlantQuestTests {
         )
     }
 
+    @Test func sameSeasonAllowsUnlimitedVisitsToOnePlantSubject() {
+        let persistence = MemoryProgressPersistence()
+        let state = AppState(persistence: persistence)
+        let dates = [1_744_502_400.0, 1_745_366_400.0, 1_746_230_400.0]
+
+        for (index, timestamp) in dates.enumerated() {
+            state.savePlantObservation(
+                PlantObservationRecord(
+                    id: "spring-\(index)",
+                    createdAt: Date(timeIntervalSince1970: timestamp),
+                    source: .notesOnly,
+                    hypothesisPlantID: "chinese-elm",
+                    traitObservations: [:],
+                    note: "第\(index + 1)次",
+                    locationName: "图书馆花园",
+                    photoPath: nil,
+                    revisitOfID: index == 0 ? nil : "spring-\(index - 1)",
+                    seriesID: "elm-subject",
+                    phenologyMarkers: [.newLeaf],
+                    subjectID: "elm-subject",
+                    findings: index == 1 ? [.leafDamage] : [.noVisibleChange]
+                )
+            )
+        }
+
+        #expect(state.plantObservationSeries.count == 1)
+        #expect(state.plantObservationSeries[0].observations.count == 3)
+        #expect(state.plantObservationSeries[0].subject.id == "elm-subject")
+        #expect(state.seasonalRevisitCount == 0)
+        #expect(state.plantObservationSeries[0].latest.recordedFindings == [.noVisibleChange])
+    }
+
     @Test func legacyObservationRecordWithoutSeasonFieldsStillDecodes() throws {
         let data = Data(
             """
@@ -270,6 +305,8 @@ struct PlantQuestTests {
         #expect(record.seriesID == nil)
         #expect(record.phenologyMarkers == nil)
         #expect(record.recordedPhenologyMarkers.isEmpty)
+        #expect(record.subjectID == nil)
+        #expect(record.recordedFindings.isEmpty)
     }
 
     @Test func presetMediaChoiceSurvivesQuestResume() throws {

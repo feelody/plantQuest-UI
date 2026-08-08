@@ -2,8 +2,10 @@ import Combine
 import Foundation
 
 struct PlantObservationSeries: Identifiable, Equatable {
-    let id: String
+    let subject: PlantSubject
     let observations: [PlantObservationRecord]
+
+    var id: String { subject.id }
 
     var latest: PlantObservationRecord {
         observations.max { $0.createdAt < $1.createdAt } ?? observations[0]
@@ -25,6 +27,7 @@ final class AppState: ObservableObject {
     @Published private(set) var seasonalRevisitCount: Int
     @Published private(set) var completedSessions: [String: QuestSession]
     @Published private(set) var plantObservations: [PlantObservationRecord]
+    @Published private(set) var plantSubjects: [PlantSubject]
 
     convenience init(defaults: UserDefaults = .standard) {
         self.init(
@@ -59,6 +62,10 @@ final class AppState: ObservableObject {
         plantObservations = snapshot.plantObservations.sorted {
             $0.createdAt > $1.createdAt
         }
+        plantSubjects = Self.migratedPlantSubjects(
+            stored: snapshot.plantSubjects,
+            observations: snapshot.plantObservations
+        )
         activeSessions = snapshot.activeSessions.filter {
             $0.value.stage != .completed
                 && !storedCompletedQuestIDs.contains($0.key)
@@ -115,6 +122,7 @@ final class AppState: ObservableObject {
         plantObservations.removeAll { $0.id == observation.id }
         plantObservations.append(observation)
         plantObservations.sort { $0.createdAt > $1.createdAt }
+        upsertPlantSubject(for: observation)
         if isNewObservation,
            let previousVisit,
            previousVisit.season != observation.season {
@@ -166,8 +174,10 @@ final class AppState: ObservableObject {
         }
 
         return grouped.map { key, records in
-            PlantObservationSeries(
-                id: key,
+            let subject = plantSubjects.first { $0.id == key }
+                ?? Self.makePlantSubject(id: key, records: records)
+            return PlantObservationSeries(
+                subject: subject,
                 observations: records.sorted { $0.createdAt < $1.createdAt }
             )
         }
@@ -178,6 +188,9 @@ final class AppState: ObservableObject {
         for observation: PlantObservationRecord,
         observationsByID: [String: PlantObservationRecord]
     ) -> String {
+        if let subjectID = observation.subjectID, !subjectID.isEmpty {
+            return subjectID
+        }
         if let seriesID = observation.seriesID, !seriesID.isEmpty {
             return seriesID
         }
@@ -194,6 +207,79 @@ final class AppState: ObservableObject {
             current = parent
         }
         return current.id
+    }
+
+    private func upsertPlantSubject(for observation: PlantObservationRecord) {
+        let observationsByID = Dictionary(
+            uniqueKeysWithValues: plantObservations.map { ($0.id, $0) }
+        )
+        let subjectID = observationSeriesKey(
+            for: observation,
+            observationsByID: observationsByID
+        )
+        if let index = plantSubjects.firstIndex(where: { $0.id == subjectID }) {
+            if let plantID = observation.hypothesisPlantID {
+                plantSubjects[index].plantID = plantID
+            }
+            if !observation.locationName.isEmpty {
+                plantSubjects[index].locationName = observation.locationName
+            }
+            if plantSubjects[index].referencePhotoPath == nil {
+                plantSubjects[index].referencePhotoPath = observation.photoPath
+            }
+            plantSubjects[index].updatedAt = observation.createdAt
+        } else {
+            plantSubjects.append(
+                Self.makePlantSubject(id: subjectID, records: [observation])
+            )
+        }
+    }
+
+    private static func migratedPlantSubjects(
+        stored: [PlantSubject],
+        observations: [PlantObservationRecord]
+    ) -> [PlantSubject] {
+        var result = Dictionary(uniqueKeysWithValues: stored.map { ($0.id, $0) })
+        let observationsByID = Dictionary(uniqueKeysWithValues: observations.map { ($0.id, $0) })
+        var grouped: [String: [PlantObservationRecord]] = [:]
+        for observation in observations {
+            let key: String
+            if let subjectID = observation.subjectID, !subjectID.isEmpty {
+                key = subjectID
+            } else if let seriesID = observation.seriesID, !seriesID.isEmpty {
+                key = seriesID
+            } else if let parentID = observation.revisitOfID,
+                      let parent = observationsByID[parentID] {
+                key = parent.subjectID ?? parent.seriesID ?? parent.id
+            } else {
+                key = observation.id
+            }
+            grouped[key, default: []].append(observation)
+        }
+        for (id, records) in grouped where result[id] == nil {
+            result[id] = makePlantSubject(id: id, records: records)
+        }
+        return result.values.sorted { $0.updatedAt > $1.updatedAt }
+    }
+
+    private static func makePlantSubject(
+        id: String,
+        records: [PlantObservationRecord]
+    ) -> PlantSubject {
+        let ordered = records.sorted { $0.createdAt < $1.createdAt }
+        let first = ordered.first!
+        let latest = ordered.last!
+        let plantID = latest.hypothesisPlantID ?? first.hypothesisPlantID
+        let plantName = SampleContent.plants.first { $0.id == plantID }?.name ?? "未命名植物"
+        return PlantSubject(
+            id: id,
+            plantID: plantID,
+            nickname: plantName,
+            locationName: latest.locationName.isEmpty ? first.locationName : latest.locationName,
+            referencePhotoPath: ordered.compactMap(\.photoPath).first,
+            createdAt: first.createdAt,
+            updatedAt: latest.createdAt
+        )
     }
 
     func activeSession(for questID: String) -> QuestSession? {
@@ -301,7 +387,8 @@ final class AppState: ObservableObject {
                 completedSessions: completedSessions,
                 activeSessions: activeSessions,
                 preservedSessions: preservedSessions,
-                plantObservations: plantObservations
+                plantObservations: plantObservations,
+                plantSubjects: plantSubjects
             )
         )
     }

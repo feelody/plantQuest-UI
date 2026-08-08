@@ -27,6 +27,8 @@ struct PlantObservationFlowView: View {
     @State private var traitObservations: [String: String] = [:]
     @State private var selectedEvidenceTraits: Set<String> = []
     @State private var selectedPhenologyMarkers: Set<PlantPhenologyMarker> = []
+    @State private var selectedFindings: Set<PlantObservationFinding> = []
+    @State private var continuesRevisit: Bool
     @State private var note = ""
     @State private var locationName = "校园内"
     @State private var selectedLens: ObservationLens = .outline
@@ -54,6 +56,7 @@ struct PlantObservationFlowView: View {
         self.revisitRecord = revisitRecord
         self.initialPhotoImageName = initialPhotoImageName
         _selectedPlantID = State(initialValue: revisitRecord?.hypothesisPlantID)
+        _continuesRevisit = State(initialValue: revisitRecord != nil)
         _locationName = State(
             initialValue: revisitRecord.flatMap {
                 $0.locationName.isEmpty ? nil : $0.locationName
@@ -496,23 +499,32 @@ struct PlantObservationFlowView: View {
             observationBackdrop
 
             VStack(spacing: 0) {
-                observationTopBar(title: "确认植物身份", subtitle: "候选不会替你作决定")
-                Spacer()
-                PlantRecognitionWorkbench(
-                    plants: Array(SampleContent.plants.prefix(4)),
-                    selectedPlantID: selectedPlantID,
-                    observations: traitObservations,
-                    photoPath: photoPath,
-                    showsDemoPhoto: false,
-                    onSelectPlant: { selectedPlantID = $0 },
-                    onRecordTrait: { trait, value in
-                        traitObservations[trait.rawValue] = value
-                    },
-                    onContinue: { navigate(to: .annotate, from: .trailing) }
+                observationTopBar(
+                    title: continuesRevisit ? "确认是同一株" : "确认植物身份",
+                    subtitle: continuesRevisit ? "对照位置与上次记录" : "候选不会替你作决定"
                 )
-                .frame(maxHeight: 590)
-                .padding(.horizontal, PQSpacing.md)
-                .padding(.bottom, 12)
+                Spacer()
+                if continuesRevisit, let revisitRecord {
+                    revisitConfirmation(record: revisitRecord)
+                        .padding(.horizontal, PQSpacing.md)
+                        .padding(.bottom, 12)
+                } else {
+                    PlantRecognitionWorkbench(
+                        plants: Array(SampleContent.plants.prefix(4)),
+                        selectedPlantID: selectedPlantID,
+                        observations: traitObservations,
+                        photoPath: photoPath,
+                        showsDemoPhoto: false,
+                        onSelectPlant: { selectedPlantID = $0 },
+                        onRecordTrait: { trait, value in
+                            traitObservations[trait.rawValue] = value
+                        },
+                        onContinue: { navigate(to: .annotate, from: .trailing) }
+                    )
+                    .frame(maxHeight: 590)
+                    .padding(.horizontal, PQSpacing.md)
+                    .padding(.bottom, 12)
+                }
                 Spacer(minLength: 0)
             }
         }
@@ -537,7 +549,10 @@ struct PlantObservationFlowView: View {
 
                         phenologySection
 
-                        VStack(alignment: .leading, spacing: 10) {
+                        findingSection
+
+                        if !continuesRevisit {
+                            VStack(alignment: .leading, spacing: 10) {
                             HStack {
                                 Label("拼出判断依据", systemImage: "link")
                                     .font(.headline)
@@ -631,7 +646,8 @@ struct PlantObservationFlowView: View {
                                 }
                             }
                         }
-                        .paperCard()
+                            .paperCard()
+                        }
 
                         VStack(alignment: .leading, spacing: 8) {
                             Label("观察地点", systemImage: "mappin.and.ellipse")
@@ -669,9 +685,9 @@ struct PlantObservationFlowView: View {
                 Button(action: saveObservation) {
                     Label(
                         canSaveObservation
-                            ? "收录这次发现"
-                            : "选择\(requiredEvidenceCount)条依据",
-                        systemImage: canSaveObservation ? "leaf.fill" : "link"
+                            ? (continuesRevisit ? "保存本次复访" : "建立植物档案")
+                            : (continuesRevisit ? "记录今天的状态" : "选择\(requiredEvidenceCount)条依据"),
+                        systemImage: canSaveObservation ? "leaf.fill" : "circle.dashed"
                     )
                 }
                 .buttonStyle(PrimaryActionButtonStyle())
@@ -802,6 +818,89 @@ struct PlantObservationFlowView: View {
         .accessibilityIdentifier("phenology-marker-section")
     }
 
+    private var findingSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("当次发现", systemImage: "eye.circle.fill")
+                .font(.headline)
+                .foregroundStyle(PQColor.ink)
+
+            LazyVGrid(
+                columns: [GridItem(.flexible()), GridItem(.flexible())],
+                spacing: 8
+            ) {
+                ForEach(PlantObservationFinding.allCases) { finding in
+                    let isSelected = selectedFindings.contains(finding)
+                    Button {
+                        toggleFinding(finding)
+                    } label: {
+                        Label(finding.title, systemImage: finding.symbol)
+                            .font(.caption.bold())
+                            .foregroundStyle(isSelected ? Color.white : PQColor.forest)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(
+                                isSelected ? PQColor.forestSolid : PQColor.sprout.opacity(0.10),
+                                in: RoundedRectangle(cornerRadius: 14)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                }
+            }
+        }
+        .paperCard()
+        .accessibilityIdentifier("observation-finding-section")
+    }
+
+    private func revisitConfirmation(record: PlantObservationRecord) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 12) {
+                ObservationThumbnail(
+                    photoPath: record.photoPath,
+                    plant: selectedPlant,
+                    size: 92,
+                    accessibilityLabel: "上次观察照片",
+                    accessibilityIdentifier: "revisit-reference-thumbnail"
+                )
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(selectedPlant?.name ?? "这株植物")
+                        .font(.title2.bold())
+                        .foregroundStyle(PQColor.ink)
+                    Label(
+                        record.locationName.isEmpty ? "地点未填写" : record.locationName,
+                        systemImage: "mappin.and.ellipse"
+                    )
+                    Text("上次 · \(record.createdAt.formatted(date: .abbreviated, time: .omitted))")
+                }
+                .font(.caption)
+                .foregroundStyle(PQColor.mutedInk)
+                Spacer(minLength: 0)
+            }
+
+            Button {
+                navigate(to: .annotate, from: .trailing)
+                HapticFeedback.selection()
+            } label: {
+                Label("是同一株，记录今天", systemImage: "checkmark.circle.fill")
+            }
+            .buttonStyle(PrimaryActionButtonStyle())
+
+            Button {
+                continuesRevisit = false
+                selectedPlantID = nil
+                traitObservations = [:]
+                selectedEvidenceTraits = []
+                HapticFeedback.selection()
+            } label: {
+                Label("不是同一株，重新确认", systemImage: "arrow.triangle.2.circlepath")
+                    .frame(maxWidth: .infinity, minHeight: 48)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(PQColor.forest)
+        }
+        .paperCard()
+        .accessibilityIdentifier("revisit-plant-confirmation")
+    }
+
     private var observationBackdrop: some View {
         GeometryReader { proxy in
             Group {
@@ -875,8 +974,13 @@ struct PlantObservationFlowView: View {
     }
 
     private var canSaveObservation: Bool {
-        selectedPlantID != nil
-            && requiredEvidenceCount > 0
+        guard selectedPlantID != nil else { return false }
+        if continuesRevisit {
+            return !selectedPhenologyMarkers.isEmpty
+                || !selectedFindings.isEmpty
+                || !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        return requiredEvidenceCount > 0
             && selectedEvidenceTraits.count >= requiredEvidenceCount
     }
 
@@ -905,6 +1009,20 @@ struct PlantObservationFlowView: View {
                     selectedPhenologyMarkers.filter { $0.category != marker.category }
                 )
                 selectedPhenologyMarkers.insert(marker)
+            }
+        }
+        HapticFeedback.selection()
+    }
+
+    private func toggleFinding(_ finding: PlantObservationFinding) {
+        withAnimation(PQMotion.selection) {
+            if selectedFindings.contains(finding) {
+                selectedFindings.remove(finding)
+            } else if finding == .noVisibleChange {
+                selectedFindings = [.noVisibleChange]
+            } else {
+                selectedFindings.remove(.noVisibleChange)
+                selectedFindings.insert(finding)
             }
         }
         HapticFeedback.selection()
@@ -1021,6 +1139,9 @@ struct PlantObservationFlowView: View {
     }
 
     private func saveObservation() {
+        let subjectID = continuesRevisit
+            ? (revisitRecord?.subjectID ?? revisitRecord?.seriesID ?? revisitRecord?.id)
+            : observationID
         let record = PlantObservationRecord(
             id: observationID,
             source: source,
@@ -1030,10 +1151,12 @@ struct PlantObservationFlowView: View {
             locationName: locationName.trimmingCharacters(in: .whitespacesAndNewlines),
             photoPath: photoPath,
             observationLens: source == .augmentedReality ? selectedLens : nil,
-            revisitOfID: revisitRecord?.id,
-            seriesID: revisitRecord?.seriesID ?? revisitRecord?.id ?? observationID,
+            revisitOfID: continuesRevisit ? revisitRecord?.id : nil,
+            seriesID: subjectID,
             phenologyMarkers: selectedPhenologyMarkers
-                .sorted { $0.rawValue < $1.rawValue }
+                .sorted { $0.rawValue < $1.rawValue },
+            subjectID: subjectID,
+            findings: selectedFindings.sorted { $0.rawValue < $1.rawValue }
         )
         appState.savePlantObservation(record)
         HapticFeedback.investigationCompleted()
