@@ -1565,6 +1565,28 @@ struct PlantObservationDetailView: View {
                             }
                         }
 
+                        if !record.recordedFindings.isEmpty {
+                            detailSection(title: "当次发现", symbol: "eye.circle.fill") {
+                                LazyVGrid(
+                                    columns: [GridItem(.adaptive(minimum: 132), spacing: 7)],
+                                    alignment: .leading,
+                                    spacing: 7
+                                ) {
+                                    ForEach(record.recordedFindings) { finding in
+                                        Label(finding.title, systemImage: finding.symbol)
+                                            .font(.caption.bold())
+                                            .foregroundStyle(PQColor.forest)
+                                            .padding(.horizontal, 10)
+                                            .frame(minHeight: 34)
+                                            .background(
+                                                PQColor.sprout.opacity(0.10),
+                                                in: Capsule()
+                                            )
+                                    }
+                                }
+                            }
+                        }
+
                         detailSection(title: "我看到的特征", symbol: "eye.fill") {
                             VStack(alignment: .leading, spacing: 8) {
                                 ForEach(traitPairs, id: \.0) { title, value in
@@ -1775,10 +1797,18 @@ struct PlantObservationDetailView: View {
                             color: PQColor.sky
                         )
                     }
+                    ForEach(addedFindings) { finding in
+                        comparisonChangeRow(
+                            symbol: finding.symbol,
+                            text: "本次发现：\(finding.title)",
+                            color: PQColor.terracotta
+                        )
+                    }
 
                     if addedPhenologyMarkers.isEmpty,
                        missingPhenologyMarkers.isEmpty,
-                       changedTraits.isEmpty {
+                       changedTraits.isEmpty,
+                       addedFindings.isEmpty {
                         comparisonChangeRow(
                             symbol: "equal.circle",
                             text: "两次记录暂未显示明确变化",
@@ -1817,6 +1847,12 @@ struct PlantObservationDetailView: View {
             else { return nil }
             return (trait.title, before, after)
         }
+    }
+
+    private var addedFindings: [PlantObservationFinding] {
+        guard let previousRecord else { return [] }
+        let previous = Set(previousRecord.recordedFindings)
+        return record.recordedFindings.filter { !previous.contains($0) }
     }
 
     private func comparisonSnapshot(

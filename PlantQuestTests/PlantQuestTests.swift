@@ -946,6 +946,37 @@ struct PlantQuestTests {
         #expect(restoredState.activeSession(for: quest.id) == nil)
     }
 
+    @Test func completedTeacherQuestUsesThePlantObservationArchive() {
+        let persistence = MemoryProgressPersistence()
+        let state = AppState(persistence: persistence)
+        var session = QuestSession(questID: quest.id)
+        session.begin()
+        session.enterInvestigation(mode: .camera)
+        session.selectedHostPlantID = "chinese-elm"
+        session.plantRecognitionCompleted = true
+        session.plantRecognitionPhotoPath = "/tmp/teacher-task-elm.jpg"
+        session.plantTraitObservations = [
+            PlantRecognitionTrait.leafMargin.rawValue: "单锯齿"
+        ]
+        session.complete()
+
+        state.recordCompletion(
+            of: quest.id,
+            evidenceCount: quest.evidence.count,
+            session: session
+        )
+        state.recordCompletion(
+            of: quest.id,
+            evidenceCount: quest.evidence.count,
+            session: session
+        )
+
+        #expect(state.plantObservations.count == 1)
+        #expect(state.plantObservationSeries.count == 1)
+        #expect(state.plantObservationSeries[0].subject.plantID == "chinese-elm")
+        #expect(state.plantObservations[0].source == .camera)
+    }
+
     @Test func SwiftDataPersistsActiveAndCompletedInvestigations() throws {
         let container = try inMemoryProgressContainer()
         let store = SwiftDataProgressPersistence(container: container)

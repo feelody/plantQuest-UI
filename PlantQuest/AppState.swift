@@ -136,12 +136,27 @@ final class AppState: ObservableObject {
     }
 
     func deletePlantObservation(id: String) {
+        let subjectID = plantObservationSeries.first { series in
+            series.observations.contains { $0.id == id }
+        }?.id
         if
             let photoPath = plantObservations.first(where: { $0.id == id })?.photoPath
         {
             try? FileManager.default.removeItem(atPath: photoPath)
         }
         plantObservations.removeAll { $0.id == id }
+        if let subjectID {
+            let remaining = plantObservations.filter { observation in
+                observation.subjectID == subjectID || observation.seriesID == subjectID
+            }
+            if remaining.isEmpty {
+                plantSubjects.removeAll { $0.id == subjectID }
+            } else if let latest = remaining.max(by: { $0.createdAt < $1.createdAt }),
+                      let index = plantSubjects.firstIndex(where: { $0.id == subjectID }) {
+                plantSubjects[index].updatedAt = latest.createdAt
+                plantSubjects[index].locationName = latest.locationName
+            }
+        }
         persist()
     }
 
@@ -369,9 +384,62 @@ final class AppState: ObservableObject {
                     : completedSessions[questID]?.awardedExperience
             }
             completedSessions[questID] = archivedSession
+            archiveQuestObservationIfNeeded(
+                questID: questID,
+                session: archivedSession
+            )
         }
         activeSessions.removeValue(forKey: questID)
         persist()
+    }
+
+    private func archiveQuestObservationIfNeeded(
+        questID: String,
+        session: QuestSession
+    ) {
+        let observationID = "quest-observation-\(questID)"
+        guard
+            !plantObservations.contains(where: { $0.id == observationID }),
+            session.plantRecognitionCompleted,
+            let plantID = session.selectedHostPlantID,
+            let quest = SampleContent.quest(id: questID)
+        else { return }
+
+        let matchingSubject = plantSubjects.first {
+            $0.plantID == plantID && $0.locationName == quest.location
+        }
+        let subjectID = matchingSubject?.id ?? "quest-subject-\(questID)-\(plantID)"
+        let source: PlantObservationSource = switch session.investigationMode {
+        case .augmentedReality: .augmentedReality
+        case .camera: .camera
+        case .demo: .photoLibrary
+        case nil: .notesOnly
+        }
+        let note = session.evidenceObservations
+            .sorted { $0.key < $1.key }
+            .map(\.value)
+            .filter { !$0.isEmpty }
+            .joined(separator: "；")
+        let record = PlantObservationRecord(
+            id: observationID,
+            createdAt: session.completedAt ?? .now,
+            source: source,
+            hypothesisPlantID: plantID,
+            traitObservations: session.plantTraitObservations,
+            note: note,
+            locationName: quest.location,
+            photoPath: session.plantRecognitionPhotoPath,
+            observationLens: nil,
+            revisitOfID: matchingSubject.flatMap { subject in
+                plantObservationSeries.first { $0.id == subject.id }?.latest.id
+            },
+            seriesID: subjectID,
+            subjectID: subjectID,
+            findings: []
+        )
+        plantObservations.append(record)
+        plantObservations.sort { $0.createdAt > $1.createdAt }
+        upsertPlantSubject(for: record)
     }
 
     private func persist() {

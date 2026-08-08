@@ -119,8 +119,8 @@ private struct JournalView: View {
                         .buttonStyle(.plain)
 
                         PlantQuestSectionHeading(
-                            title: "自由观察",
-                            subtitle: "不属于任务，也不会自动公布答案",
+                            title: "我的植物档案",
+                            subtitle: "同一株植物可以在每个季节反复观察",
                             trailingText: "\(appState.plantObservationSeries.count) 株"
                         )
 
@@ -257,7 +257,7 @@ private struct JournalView: View {
 
     @ViewBuilder
     private var journalStats: some View {
-        StatCard(value: "\(appState.plantObservations.count)", label: "自由观察")
+        StatCard(value: "\(appState.plantObservations.count)", label: "观察次数")
         StatCard(value: "\(appState.completedQuestCount)", label: "调查档案")
         StatCard(value: "\(appState.discoveredPlantCount)", label: "发现植物")
     }
