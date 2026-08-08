@@ -2,6 +2,7 @@ import SwiftUI
 
 enum AchievementRequirement: Hashable {
     case evidence(Int)
+    case observationCount(Int)
     case completedQuest(String)
     case completedQuestCount(Int)
     case plantCount(Int)
@@ -18,7 +19,9 @@ struct Achievement: Identifiable, Hashable {
 
     var badgeForeground: Color {
         switch id {
-        case "leaf-detective", "control-observer", "season-keeper", "detail-finder":
+        case "leaf-detective", "control-observer", "season-keeper", "detail-finder",
+             "first-walk", "evidence-chain", "returning-witness", "case-starter",
+             "case-collector", "feature-learner":
             Color(red: 0.03, green: 0.09, blue: 0.05)
         default:
             .white
@@ -29,6 +32,8 @@ struct Achievement: Identifiable, Hashable {
         switch requirement {
         case .evidence(let count):
             "收集 \(count) 条有效证据"
+        case .observationCount(let count):
+            "完成 \(count) 次植物观察"
         case .completedQuest:
             "完成指定自然案件"
         case .completedQuestCount(let count):
@@ -84,6 +89,54 @@ enum AchievementCatalog {
             requirement: .evidence(12)
         ),
         Achievement(
+            id: "first-walk",
+            title: "走近自然",
+            description: "第一次把手机带到植物身边，留下自己的观察记录。",
+            symbol: "figure.walk",
+            accent: Color(red: 0.35, green: 0.65, blue: 0.72),
+            requirement: .observationCount(1)
+        ),
+        Achievement(
+            id: "evidence-chain",
+            title: "证据连线",
+            description: "把零散的叶形、叶缘和叶脉观察连成一条证据链。",
+            symbol: "link",
+            accent: Color(red: 0.60, green: 0.45, blue: 0.82),
+            requirement: .evidence(4)
+        ),
+        Achievement(
+            id: "returning-witness",
+            title: "回到原地",
+            description: "再次走到同一株植物身边，看看它有没有新的变化。",
+            symbol: "arrow.clockwise",
+            accent: Color(red: 0.23, green: 0.58, blue: 0.50),
+            requirement: .observationCount(3)
+        ),
+        Achievement(
+            id: "case-starter",
+            title: "接下第一案",
+            description: "完成第一份调查档案，把观察变成可以回看的故事。",
+            symbol: "flag.fill",
+            accent: Color(red: 0.91, green: 0.48, blue: 0.22),
+            requirement: .completedQuestCount(1)
+        ),
+        Achievement(
+            id: "case-collector",
+            title: "校园线索网",
+            description: "完成 5 份调查档案，逐渐熟悉校园里的植物线索。",
+            symbol: "point.3.connected.trianglepath.dotted",
+            accent: Color(red: 0.31, green: 0.53, blue: 0.30),
+            requirement: .completedQuestCount(5)
+        ),
+        Achievement(
+            id: "feature-learner",
+            title: "特征记忆家",
+            description: "累计记录 8 条有效证据，把观察方法真正记在手账里。",
+            symbol: "brain.head.profile",
+            accent: Color(red: 0.87, green: 0.65, blue: 0.22),
+            requirement: .evidence(8)
+        ),
+        Achievement(
             id: "campus-naturalist",
             title: "校园博物家",
             description: "完成 3 个案件并解锁 8 种校园植物档案。",
@@ -99,6 +152,8 @@ extension AppState {
         switch achievement.requirement {
         case .evidence(let count):
             collectedEvidenceCount >= count
+        case .observationCount(let count):
+            plantObservations.count >= count
         case .completedQuest(let questID):
             hasCompleted(questID)
         case .completedQuestCount(let count):
@@ -114,6 +169,8 @@ extension AppState {
         switch achievement.requirement {
         case .evidence(let target):
             (min(collectedEvidenceCount, target), target)
+        case .observationCount(let target):
+            (min(plantObservations.count, target), target)
         case .completedQuest(let questID):
             (hasCompleted(questID) ? 1 : 0, 1)
         case .completedQuestCount(let target):
