@@ -1055,6 +1055,8 @@ struct SeasonalRevisitWorkbench: View {
                 Image("SpringBudBaseline")
                     .resizable()
                     .scaledToFill()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
 
                 currentObservationLayer
                     .opacity(opacity)
@@ -1160,6 +1162,7 @@ struct SeasonalRevisitWorkbench: View {
             .disabled(!isReady)
             .opacity(isReady ? 1 : 0.48)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(PQSpacing.md)
         .background(PQColor.parchment.opacity(0.80), in: RoundedRectangle(cornerRadius: 24))
         .overlay {
@@ -1177,6 +1180,8 @@ struct SeasonalRevisitWorkbench: View {
             Image(uiImage: image)
                 .resizable()
                 .scaledToFill()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
         } else {
             ZStack {
                 PQColor.sprout.opacity(0.28)
@@ -1188,6 +1193,7 @@ struct SeasonalRevisitWorkbench: View {
                     .font(.system(size: 78, weight: .light))
                     .foregroundStyle(.white.opacity(0.72))
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 

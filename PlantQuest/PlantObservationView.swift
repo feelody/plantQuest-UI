@@ -665,6 +665,11 @@ struct PlantObservationFlowView: View {
 
                         observationSummary
 
+                        CodexContributionPreview(
+                            topics: codexTopicsFromCurrentState,
+                            hasStateSelection: canSaveObservation
+                        )
+
                         phenologySection
 
                         findingSection
@@ -1256,6 +1261,39 @@ struct PlantObservationFlowView: View {
         return extra.isEmpty ? evidence : "\(evidence)。补充：\(extra)"
     }
 
+    private var codexTopicsFromCurrentState: [CodexKnowledgeTopic] {
+        let observedTraits = Set(traitObservations.keys)
+        let leafTraits = Set([
+            PlantRecognitionTrait.leafShape.rawValue,
+            PlantRecognitionTrait.leafMargin.rawValue,
+            PlantRecognitionTrait.leafArrangement.rawValue,
+            PlantRecognitionTrait.leafVein.rawValue
+        ])
+        var topics: [CodexKnowledgeTopic] = []
+
+        if observedTraits.intersection(leafTraits).count >= 2 {
+            topics.append(.leaf)
+        }
+        if observedTraits.contains(PlantRecognitionTrait.bark.rawValue) {
+            topics.append(.bark)
+        }
+        if selectedPhenologyMarkers.contains(where: { $0.category == .flowerAndFruit }) {
+            topics.append(.flowerFruit)
+        }
+        if !selectedPhenologyMarkers.isEmpty {
+            topics.append(.season)
+        }
+        if !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !selectedFindings.isEmpty
+        {
+            topics.append(.habitat)
+        }
+        if observedTraits.intersection(leafTraits).count >= 3 {
+            topics.append(.comparison)
+        }
+        return topics
+    }
+
     private func openAppSettings() {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
         UIApplication.shared.open(url)
@@ -1349,6 +1387,71 @@ private struct ObservationSavedFeedback: View {
         .shadow(color: .black.opacity(0.14), radius: 18, y: 8)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("观察已记下")
+    }
+}
+
+private struct CodexContributionPreview: View {
+    let topics: [CodexKnowledgeTopic]
+    let hasStateSelection: Bool
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 11) {
+            Image(systemName: hasStateSelection ? "books.vertical.fill" : "lock.open.fill")
+                .font(.headline.bold())
+                .foregroundStyle(hasStateSelection ? PQColor.forest : PQColor.mutedInk)
+                .frame(width: 38, height: 38)
+                .background(
+                    hasStateSelection ? PQColor.sprout.opacity(0.22) : PQColor.parchment,
+                    in: RoundedRectangle(cornerRadius: 12)
+                )
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text(hasStateSelection ? "本次记录会点亮" : "记录一项状态")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(PQColor.ink)
+
+                if topics.isEmpty {
+                    Text("选择今天看到的状态，图鉴会标记对应知识。")
+                        .font(.caption)
+                        .foregroundStyle(PQColor.mutedInk)
+                } else {
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 48), spacing: 6)],
+                        alignment: .leading,
+                        spacing: 6
+                    ) {
+                        ForEach(topics, id: \.self) { topic in
+                            Text(topic.title)
+                                .font(.caption2.bold())
+                                .foregroundStyle(PQColor.forest)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 5)
+                                .background(PQColor.sprout.opacity(0.16), in: Capsule())
+                        }
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(13)
+        .background(
+            LinearGradient(
+                colors: [PQColor.sprout.opacity(0.12), PQColor.sunlight.opacity(0.10)],
+                startPoint: .leading,
+                endPoint: .trailing
+            ),
+            in: RoundedRectangle(cornerRadius: 18)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(PQColor.forest.opacity(0.10), lineWidth: 1)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+            topics.isEmpty
+                ? "选择一项状态后，图鉴会标记对应知识"
+                : "本次记录会点亮：\(topics.map(\.title).joined(separator: "、"))"
+        )
     }
 }
 

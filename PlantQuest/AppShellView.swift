@@ -497,10 +497,31 @@ private struct StatCard: View {
     }
 }
 
+private enum CodexFilter: String, CaseIterable, Identifiable {
+    case all
+    case seen
+    case learning
+    case unseen
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .all: "全部"
+        case .seen: "已遇见"
+        case .learning: "学习中"
+        case .unseen: "未遇见"
+        }
+    }
+}
+
 private struct PlantLibraryView: View {
     @EnvironmentObject private var appState: AppState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedPlant: PlantProfile?
+    @State private var searchText = ""
+    @State private var showsSearch = false
+    @State private var filter: CodexFilter = .all
 
     var body: some View {
         NavigationStack {
@@ -516,11 +537,38 @@ private struct PlantLibraryView: View {
                             total: SampleContent.plants.count
                         )
 
+                        if showsSearch {
+                            HStack(spacing: 9) {
+                                Image(systemName: "magnifyingglass")
+                                    .foregroundStyle(PQColor.moss)
+                                TextField("搜索校园植物", text: $searchText)
+                                    .textInputAutocapitalization(.never)
+                                if !searchText.isEmpty {
+                                    Button {
+                                        searchText = ""
+                                    } label: {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .foregroundStyle(PQColor.mutedInk)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(.horizontal, 13)
+                            .frame(minHeight: 44)
+                            .background(PQColor.parchment.opacity(0.84), in: Capsule())
+                            .overlay {
+                                Capsule().stroke(PQColor.forest.opacity(0.10), lineWidth: 1)
+                            }
+                        }
+
                         HStack(alignment: .firstTextBaseline) {
                             Text("图鉴墙")
                                 .font(.title2.bold())
                                 .foregroundStyle(PQColor.ink)
-                            Spacer(minLength: 0)
+                            Spacer(minLength: 8)
+                            Text("\(visiblePlants.count) / \(SampleContent.plants.count)")
+                                .font(.caption.bold().monospacedDigit())
+                                .foregroundStyle(PQColor.mutedInk)
                         }
 
                         if visiblePlants.isEmpty {
@@ -582,7 +630,19 @@ private struct PlantLibraryView: View {
     }
 
     private var visiblePlants: [PlantProfile] {
-        return SampleContent.plants
+        SampleContent.plants.filter { plant in
+            let matchesSearch = searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                || plant.name.localizedCaseInsensitiveContains(searchText)
+                || plant.scientificName.localizedCaseInsensitiveContains(searchText)
+            let progress = codexProgress(for: plant)
+            let matchesFilter: Bool = switch filter {
+            case .all: true
+            case .seen: progress.hasBeenSeen
+            case .learning: progress.isConfirmed && progress.learnedCount < CodexKnowledgeTopic.allCases.count
+            case .unseen: !progress.hasBeenSeen
+            }
+            return matchesSearch && matchesFilter
+        }
     }
 
     private var codexHeader: some View {
@@ -605,12 +665,37 @@ private struct PlantLibraryView: View {
                 .foregroundStyle(PQColor.moss)
             }
             Spacer(minLength: 0)
-            Image(systemName: "books.vertical.fill")
-                .font(.title2)
-                .foregroundStyle(PQColor.terracotta)
-                .frame(width: 48, height: 48)
-                .background(PQColor.sunlight.opacity(0.28), in: Circle())
-                .accessibilityHidden(true)
+            HStack(spacing: 9) {
+                Button {
+                    withAnimation(reduceMotion ? nil : PQMotion.selection) {
+                        showsSearch.toggle()
+                    }
+                    HapticFeedback.selection()
+                } label: {
+                    Image(systemName: "magnifyingglass")
+                        .font(.headline.bold())
+                        .foregroundStyle(PQColor.ink)
+                        .frame(width: 44, height: 44)
+                        .background(PQColor.parchment.opacity(0.86), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("搜索植物")
+
+                Menu {
+                    Picker("筛选图鉴", selection: $filter) {
+                        ForEach(CodexFilter.allCases) { filter in
+                            Text(filter.title).tag(filter)
+                        }
+                    }
+                } label: {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.headline.bold())
+                        .foregroundStyle(PQColor.ink)
+                        .frame(width: 44, height: 44)
+                        .background(PQColor.parchment.opacity(0.86), in: Circle())
+                }
+                .accessibilityLabel("筛选图鉴")
+            }
         }
     }
 
@@ -634,7 +719,7 @@ private struct PlantLibraryView: View {
     }
 }
 
-private enum CodexKnowledgeTopic: String, CaseIterable, Hashable {
+enum CodexKnowledgeTopic: String, CaseIterable, Hashable {
     case identity
     case leaf
     case bark
@@ -1020,13 +1105,12 @@ private struct CodexPlantCard: View {
                     .lineLimit(1)
                 HStack(spacing: 5) {
                     if progress.isConfirmed {
-                        Text("已学")
-                        Text("\(progress.learnedCount)/\(CodexKnowledgeTopic.allCases.count)")
+                        Text("已学 \(progress.learnedCount)/\(CodexKnowledgeTopic.allCases.count)")
                             .monospacedDigit()
                     } else if progress.hasBeenSeen {
-                        Text("现场记录")
+                        Text("已记录 · 待确认")
                     } else {
-                        Text("探索后解锁")
+                        Text("遇见后解锁")
                     }
                     Spacer(minLength: 0)
                 }
@@ -1048,7 +1132,7 @@ private struct CodexPlantCard: View {
             .padding(.horizontal, 11)
             .padding(.bottom, 12)
         }
-        .background(PQColor.parchment.opacity(0.82), in: RoundedRectangle(cornerRadius: 23, style: .continuous))
+        .background(PQColor.fieldPaper.opacity(0.92), in: RoundedRectangle(cornerRadius: 23, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 23, style: .continuous)
                 .stroke(accent.opacity(progress.hasBeenSeen ? 0.48 : 0.18), lineWidth: progress.isConfirmed ? 1.4 : 1)
@@ -1102,16 +1186,18 @@ private struct PlantLibraryProgressCard: View {
             .frame(width: 62, height: 62)
 
             VStack(alignment: .leading, spacing: 5) {
-                Text("已现场记录 \(unlocked) / \(total) 种植物")
+                Text("已遇见 \(unlocked) / \(total) 种植物")
                     .font(.headline)
                     .foregroundStyle(PQColor.ink)
                 Text(
                     unlocked == 0
-                        ? "基础特征都能查；完成调查后会留下你自己的观察证据。"
-                        : "继续观察叶形、树皮与物候，把知识卡变成你的现场档案。"
+                        ? "从校园里遇见一株，图鉴就会为它留一页。"
+                        : "每学会一个特征，植物卡就多亮起一格。"
                 )
                 .font(.caption)
                 .foregroundStyle(PQColor.mutedInk)
+                ProgressView(value: progress)
+                    .tint(PQColor.moss)
             }
             Spacer(minLength: 0)
         }
