@@ -456,6 +456,33 @@ final class PlantQuestUITests: XCTestCase {
         add(screenshot)
     }
 
+    func testSeasonalObservationTimelineSwitchesRecordsAndShowsChanges() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-skip-onboarding",
+            "-skip-loading",
+            "-ui-test-seasonal-observation-detail"
+        ]
+        app.launch()
+
+        XCTAssertTrue(app.staticTexts["季节时间线"].waitForExistence(timeout: 3))
+        let autumn = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label == %@", "秋季")
+        ).firstMatch
+        XCTAssertTrue(autumn.waitForExistence(timeout: 2))
+        autumn.tap()
+
+        XCTAssertTrue(app.staticTexts["部分叶片开始变黄。"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["与上次相比"].exists)
+        XCTAssertTrue(app.staticTexts["本次记录：叶色变化"].exists)
+        XCTAssertTrue(app.staticTexts["本次记录：结果"].exists)
+
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Seasonal Plant Observation Timeline"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
     func testHomeSeparatesFreeDiscoveryFromClickableCommissionProgress() throws {
         let app = XCUIApplication()
         app.launchArguments = [

@@ -121,15 +121,18 @@ private struct JournalView: View {
                         PlantQuestSectionHeading(
                             title: "自由观察",
                             subtitle: "不属于任务，也不会自动公布答案",
-                            trailingText: "\(appState.plantObservations.count) 条"
+                            trailingText: "\(appState.plantObservationSeries.count) 株"
                         )
 
                         if appState.plantObservations.isEmpty {
                             FreeObservationEmptyState()
                         } else {
-                            ForEach(appState.plantObservations) { observation in
-                                PlantObservationRecordCard(record: observation) {
-                                    selectedObservation = observation
+                            ForEach(appState.plantObservationSeries) { series in
+                                PlantObservationRecordCard(
+                                    record: series.latest,
+                                    visitCount: series.observations.count
+                                ) {
+                                    selectedObservation = series.latest
                                 }
                             }
                         }
@@ -222,17 +225,18 @@ private struct JournalView: View {
             .sheet(item: $selectedObservation) { observation in
                 PlantObservationDetailView(
                     record: observation,
-                    onRevisit: {
+                    records: appState.observationTimeline(containing: observation),
+                    onRevisit: { selectedRecord in
                         selectedObservation = nil
                         Task { @MainActor in
                             await Task.yield()
                             observationFlowRequest = ObservationFlowRequest(
-                                revisitRecord: observation
+                                revisitRecord: selectedRecord
                             )
                         }
                     },
-                    onDelete: {
-                        appState.deletePlantObservation(id: observation.id)
+                    onDelete: { selectedRecord in
+                        appState.deletePlantObservation(id: selectedRecord.id)
                         selectedObservation = nil
                     }
                 )

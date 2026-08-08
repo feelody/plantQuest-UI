@@ -142,6 +142,86 @@ struct PlantQuestTests {
         #expect(snapshot.plantObservations.isEmpty)
     }
 
+    @Test func observationSeasonUsesCalendarMonthBoundaries() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+
+        func date(month: Int) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: month, day: 15))!
+        }
+
+        #expect(ObservationSeason(date: date(month: 3), calendar: calendar) == .spring)
+        #expect(ObservationSeason(date: date(month: 6), calendar: calendar) == .summer)
+        #expect(ObservationSeason(date: date(month: 9), calendar: calendar) == .autumn)
+        #expect(ObservationSeason(date: date(month: 12), calendar: calendar) == .winter)
+        #expect(ObservationSeason(date: date(month: 2), calendar: calendar) == .winter)
+    }
+
+    @Test func freeObservationRevisitsFormOneChronologicalSeasonalSeries() {
+        let persistence = MemoryProgressPersistence()
+        let state = AppState(persistence: persistence)
+        let spring = PlantObservationRecord(
+            id: "spring-visit",
+            createdAt: Date(timeIntervalSince1970: 1_744_502_400),
+            source: .notesOnly,
+            hypothesisPlantID: "chinese-elm",
+            traitObservations: [:],
+            note: "嫩叶",
+            locationName: "图书馆花园",
+            photoPath: nil,
+            seriesID: "elm-series",
+            phenologyMarkers: [.newLeaf]
+        )
+        let autumn = PlantObservationRecord(
+            id: "autumn-visit",
+            createdAt: Date(timeIntervalSince1970: 1_760_486_400),
+            source: .notesOnly,
+            hypothesisPlantID: "chinese-elm",
+            traitObservations: [:],
+            note: "叶色变化",
+            locationName: "图书馆花园",
+            photoPath: nil,
+            revisitOfID: spring.id,
+            seriesID: "elm-series",
+            phenologyMarkers: [.changingLeaf]
+        )
+
+        state.savePlantObservation(spring)
+        state.savePlantObservation(autumn)
+
+        #expect(state.plantObservationSeries.count == 1)
+        #expect(state.plantObservationSeries[0].latest.id == autumn.id)
+        #expect(state.seasonalRevisitCount == 1)
+        #expect(
+            state.observationTimeline(containing: autumn).map(\.id)
+                == [spring.id, autumn.id]
+        )
+    }
+
+    @Test func legacyObservationRecordWithoutSeasonFieldsStillDecodes() throws {
+        let data = Data(
+            """
+            {
+              "id": "legacy-observation",
+              "createdAt": 0,
+              "source": "notesOnly",
+              "hypothesisPlantID": "chinese-elm",
+              "traitObservations": {},
+              "note": "旧记录",
+              "locationName": "校园内",
+              "photoPath": null,
+              "observationLens": null,
+              "revisitOfID": null
+            }
+            """.utf8
+        )
+
+        let record = try JSONDecoder().decode(PlantObservationRecord.self, from: data)
+        #expect(record.seriesID == nil)
+        #expect(record.phenologyMarkers == nil)
+        #expect(record.recordedPhenologyMarkers.isEmpty)
+    }
+
     @Test func presetMediaChoiceSurvivesQuestResume() throws {
         var session = QuestSession(questID: quest.id)
         session.usesPresetMedia = true

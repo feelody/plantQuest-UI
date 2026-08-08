@@ -480,6 +480,104 @@ enum PlantObservationSource: String, Codable, CaseIterable {
     }
 }
 
+enum ObservationSeason: String, Codable, CaseIterable, Identifiable {
+    case spring
+    case summer
+    case autumn
+    case winter
+
+    var id: String { rawValue }
+
+    init(date: Date, calendar: Calendar = .current) {
+        switch calendar.component(.month, from: date) {
+        case 3...5: self = .spring
+        case 6...8: self = .summer
+        case 9...11: self = .autumn
+        default: self = .winter
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .spring: "春"
+        case .summer: "夏"
+        case .autumn: "秋"
+        case .winter: "冬"
+        }
+    }
+
+    var fullTitle: String { "\(title)季" }
+
+    var symbol: String {
+        switch self {
+        case .spring: "leaf.fill"
+        case .summer: "sun.max.fill"
+        case .autumn: "wind"
+        case .winter: "snowflake"
+        }
+    }
+}
+
+enum PlantPhenologyCategory: String, Codable, CaseIterable {
+    case foliage
+    case flowerAndFruit
+
+    var title: String {
+        switch self {
+        case .foliage: "芽与叶"
+        case .flowerAndFruit: "花与果"
+        }
+    }
+}
+
+enum PlantPhenologyMarker: String, Codable, CaseIterable, Identifiable {
+    case swellingBud
+    case newLeaf
+    case matureLeaf
+    case changingLeaf
+    case sparseOrFallenLeaf
+    case flowerBud
+    case flowering
+    case fruiting
+
+    var id: String { rawValue }
+
+    var category: PlantPhenologyCategory {
+        switch self {
+        case .swellingBud, .newLeaf, .matureLeaf, .changingLeaf, .sparseOrFallenLeaf:
+            .foliage
+        case .flowerBud, .flowering, .fruiting:
+            .flowerAndFruit
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .swellingBud: "芽膨大"
+        case .newLeaf: "嫩叶"
+        case .matureLeaf: "叶片展开"
+        case .changingLeaf: "叶色变化"
+        case .sparseOrFallenLeaf: "稀疏或落叶"
+        case .flowerBud: "花蕾"
+        case .flowering: "开花"
+        case .fruiting: "结果"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .swellingBud: "drop.fill"
+        case .newLeaf: "leaf.fill"
+        case .matureLeaf: "camera.macro"
+        case .changingLeaf: "paintpalette.fill"
+        case .sparseOrFallenLeaf: "wind"
+        case .flowerBud: "circle.hexagongrid.fill"
+        case .flowering: "camera.macro"
+        case .fruiting: "circle.grid.cross.fill"
+        }
+    }
+}
+
 struct PlantObservationRecord: Identifiable, Codable, Equatable {
     let id: String
     let createdAt: Date
@@ -491,6 +589,8 @@ struct PlantObservationRecord: Identifiable, Codable, Equatable {
     let photoPath: String?
     let observationLens: ObservationLens?
     let revisitOfID: String?
+    let seriesID: String?
+    let phenologyMarkers: [PlantPhenologyMarker]?
 
     init(
         id: String = UUID().uuidString,
@@ -502,7 +602,9 @@ struct PlantObservationRecord: Identifiable, Codable, Equatable {
         locationName: String,
         photoPath: String?,
         observationLens: ObservationLens? = nil,
-        revisitOfID: String? = nil
+        revisitOfID: String? = nil,
+        seriesID: String? = nil,
+        phenologyMarkers: [PlantPhenologyMarker]? = nil
     ) {
         self.id = id
         self.createdAt = createdAt
@@ -514,6 +616,16 @@ struct PlantObservationRecord: Identifiable, Codable, Equatable {
         self.photoPath = photoPath
         self.observationLens = observationLens
         self.revisitOfID = revisitOfID
+        self.seriesID = seriesID
+        self.phenologyMarkers = phenologyMarkers
+    }
+
+    var season: ObservationSeason {
+        ObservationSeason(date: createdAt)
+    }
+
+    var recordedPhenologyMarkers: [PlantPhenologyMarker] {
+        phenologyMarkers ?? []
     }
 }
 

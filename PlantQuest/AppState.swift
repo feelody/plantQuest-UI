@@ -1,6 +1,15 @@
 import Combine
 import Foundation
 
+struct PlantObservationSeries: Identifiable, Equatable {
+    let id: String
+    let observations: [PlantObservationRecord]
+
+    var latest: PlantObservationRecord {
+        observations.max { $0.createdAt < $1.createdAt } ?? observations[0]
+    }
+}
+
 @MainActor
 final class AppState: ObservableObject {
     private let persistence: any ProgressPersistence
@@ -82,6 +91,10 @@ final class AppState: ObservableObject {
         completedQuestIDs.count
     }
 
+    var plantObservationSeries: [PlantObservationSeries] {
+        makeObservationSeries(from: plantObservations)
+    }
+
     func hasCompleted(_ questID: String) -> Bool {
         completedQuestIDs.contains(questID)
     }
@@ -95,9 +108,18 @@ final class AppState: ObservableObject {
     }
 
     func savePlantObservation(_ observation: PlantObservationRecord) {
+        let isNewObservation = !plantObservations.contains { $0.id == observation.id }
+        let previousVisit = observation.revisitOfID.flatMap { parentID in
+            plantObservations.first { $0.id == parentID }
+        }
         plantObservations.removeAll { $0.id == observation.id }
         plantObservations.append(observation)
         plantObservations.sort { $0.createdAt > $1.createdAt }
+        if isNewObservation,
+           let previousVisit,
+           previousVisit.season != observation.season {
+            seasonalRevisitCount += 1
+        }
         if let plantID = observation.hypothesisPlantID {
             discoveredPlantIDs.insert(plantID)
             discoveredPlantCount = max(discoveredPlantCount, discoveredPlantIDs.count)
@@ -115,8 +137,63 @@ final class AppState: ObservableObject {
         persist()
     }
 
+    func observationTimeline(containing observation: PlantObservationRecord) -> [PlantObservationRecord] {
+        plantObservationSeries
+            .first { series in
+                series.observations.contains { $0.id == observation.id }
+            }?
+            .observations
+            .sorted { $0.createdAt < $1.createdAt }
+            ?? [observation]
+    }
+
     func completedSession(for questID: String) -> QuestSession? {
         completedSessions[questID]
+    }
+
+    private func makeObservationSeries(
+        from observations: [PlantObservationRecord]
+    ) -> [PlantObservationSeries] {
+        let observationsByID = Dictionary(uniqueKeysWithValues: observations.map { ($0.id, $0) })
+        var grouped: [String: [PlantObservationRecord]] = [:]
+
+        for observation in observations {
+            let key = observationSeriesKey(
+                for: observation,
+                observationsByID: observationsByID
+            )
+            grouped[key, default: []].append(observation)
+        }
+
+        return grouped.map { key, records in
+            PlantObservationSeries(
+                id: key,
+                observations: records.sorted { $0.createdAt < $1.createdAt }
+            )
+        }
+        .sorted { $0.latest.createdAt > $1.latest.createdAt }
+    }
+
+    private func observationSeriesKey(
+        for observation: PlantObservationRecord,
+        observationsByID: [String: PlantObservationRecord]
+    ) -> String {
+        if let seriesID = observation.seriesID, !seriesID.isEmpty {
+            return seriesID
+        }
+
+        var current = observation
+        var visited = Set([observation.id])
+        while let parentID = current.revisitOfID {
+            guard !visited.contains(parentID) else { return observation.id }
+            visited.insert(parentID)
+            guard let parent = observationsByID[parentID] else { return parentID }
+            if let seriesID = parent.seriesID, !seriesID.isEmpty {
+                return seriesID
+            }
+            current = parent
+        }
+        return current.id
     }
 
     func activeSession(for questID: String) -> QuestSession? {

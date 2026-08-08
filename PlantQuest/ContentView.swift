@@ -101,6 +101,8 @@ struct ContentView: View {
             PlantObservationFlowView(initialPhotoImageName: "PlantChineseElm")
         } else if launchArguments.contains("-ui-test-observation-record-photo") {
             UITestObservationRecordFixture()
+        } else if launchArguments.contains("-ui-test-seasonal-observation-detail") {
+            UITestSeasonalObservationDetailFixture()
         } else if launchArguments.contains("-ui-test-free-observation") {
             PlantObservationFlowView()
         } else {
@@ -200,6 +202,88 @@ private struct UITestObservationRecordFixture: View {
             locationName: "校园内",
             photoPath: photoPath
         )
+    }
+}
+
+private struct UITestSeasonalObservationDetailFixture: View {
+    private let records: [PlantObservationRecord] = [
+        PlantObservationRecord(
+            id: "season-spring",
+            createdAt: Self.date(year: 2026, month: 4, day: 12),
+            source: .notesOnly,
+            hypothesisPlantID: "chinese-elm",
+            traitObservations: [
+                PlantRecognitionTrait.leafShape.rawValue: "嫩叶尚未完全展开",
+                PlantRecognitionTrait.leafMargin.rawValue: "细锯齿"
+            ],
+            note: "枝端刚出现嫩叶。",
+            locationName: "图书馆花园",
+            photoPath: nil,
+            seriesID: "seasonal-elm",
+            phenologyMarkers: [.newLeaf, .flowerBud]
+        ),
+        PlantObservationRecord(
+            id: "season-summer",
+            createdAt: Self.date(year: 2026, month: 7, day: 18),
+            source: .notesOnly,
+            hypothesisPlantID: "chinese-elm",
+            traitObservations: [
+                PlantRecognitionTrait.leafShape.rawValue: "卵形至椭圆形",
+                PlantRecognitionTrait.leafMargin.rawValue: "单锯齿"
+            ],
+            note: "树冠浓密，叶片已经展开。",
+            locationName: "图书馆花园",
+            photoPath: nil,
+            seriesID: "seasonal-elm",
+            phenologyMarkers: [.matureLeaf]
+        ),
+        PlantObservationRecord(
+            id: "season-autumn",
+            createdAt: Self.date(year: 2026, month: 10, day: 9),
+            source: .notesOnly,
+            hypothesisPlantID: "chinese-elm",
+            traitObservations: [
+                PlantRecognitionTrait.leafShape.rawValue: "卵形至椭圆形",
+                PlantRecognitionTrait.leafMargin.rawValue: "单锯齿"
+            ],
+            note: "部分叶片开始变黄。",
+            locationName: "图书馆花园",
+            photoPath: nil,
+            seriesID: "seasonal-elm",
+            phenologyMarkers: [.changingLeaf, .fruiting]
+        ),
+        PlantObservationRecord(
+            id: "season-winter",
+            createdAt: Self.date(year: 2027, month: 1, day: 16),
+            source: .notesOnly,
+            hypothesisPlantID: "chinese-elm",
+            traitObservations: [
+                PlantRecognitionTrait.leafShape.rawValue: "枝条清晰可见",
+                PlantRecognitionTrait.leafMargin.rawValue: "暂时无法观察"
+            ],
+            note: "叶片稀疏，可以看清枝条结构。",
+            locationName: "图书馆花园",
+            photoPath: nil,
+            seriesID: "seasonal-elm",
+            phenologyMarkers: [.sparseOrFallenLeaf]
+        )
+    ]
+
+    var body: some View {
+        PlantObservationDetailView(
+            record: records.last!,
+            records: records,
+            onRevisit: { _ in },
+            onDelete: { _ in }
+        )
+    }
+
+    private static func date(year: Int, month: Int, day: Int) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        return calendar.date(
+            from: DateComponents(year: year, month: month, day: day)
+        )!
     }
 }
 #endif
