@@ -691,6 +691,178 @@ private struct CodexEmptyState: View {
     }
 }
 
+private struct CodexBotanicalIllustration: View {
+    let plant: PlantProfile
+
+    private var accent: Color {
+        switch plant.id {
+        case "ginkgo":
+            PQColor.sunlight
+        case "cherry", "magnolia", "southern-magnolia", "crape-myrtle", "chinese-flowering-crabapple":
+            PQColor.terracotta
+        case "deodar-cedar", "dawn-redwood":
+            PQColor.sky
+        default:
+            PQColor.moss
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    PQColor.sageSurface.opacity(0.88),
+                    PQColor.parchment.opacity(0.94)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            Circle()
+                .fill(accent.opacity(0.12))
+                .frame(width: 150, height: 150)
+                .offset(x: 54, y: -36)
+
+            illustration
+                .foregroundStyle(accent)
+                .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 136)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    @ViewBuilder
+    private var illustration: some View {
+        switch plant.id {
+        case "ginkgo":
+            CodexFanLeafIllustration(accent: accent)
+        case "cherry", "magnolia", "southern-magnolia", "crape-myrtle", "chinese-flowering-crabapple":
+            CodexFlowerBranchIllustration(accent: accent)
+        case "deodar-cedar", "dawn-redwood":
+            CodexNeedleBranchIllustration(accent: accent)
+        default:
+            CodexLeafSprigIllustration(accent: accent)
+        }
+    }
+}
+
+private struct CodexLeafSprigIllustration: View {
+    let accent: Color
+
+    var body: some View {
+        ZStack {
+            Capsule()
+                .fill(PQColor.deepCanopy.opacity(0.46))
+                .frame(width: 132, height: 5)
+                .rotationEffect(.degrees(-20))
+
+            Image(systemName: "leaf.fill")
+                .font(.system(size: 42, weight: .medium))
+                .offset(x: -34, y: -18)
+                .rotationEffect(.degrees(-52))
+            Image(systemName: "leaf.fill")
+                .font(.system(size: 48, weight: .medium))
+                .offset(x: 2, y: -4)
+                .rotationEffect(.degrees(-16))
+            Image(systemName: "leaf.fill")
+                .font(.system(size: 38, weight: .medium))
+                .offset(x: 35, y: 22)
+                .rotationEffect(.degrees(20))
+            Image(systemName: "leaf.fill")
+                .font(.system(size: 30, weight: .medium))
+                .offset(x: -3, y: 32)
+                .rotationEffect(.degrees(150))
+        }
+        .frame(width: 180, height: 115)
+    }
+}
+
+private struct CodexFanLeafIllustration: View {
+    let accent: Color
+
+    var body: some View {
+        ZStack {
+            Capsule()
+                .fill(PQColor.deepCanopy.opacity(0.46))
+                .frame(width: 5, height: 108)
+                .rotationEffect(.degrees(18))
+                .offset(y: 18)
+
+            ForEach([-42.0, -22.0, 0.0, 22.0, 42.0], id: \.self) { angle in
+                Image(systemName: "leaf.fill")
+                    .font(.system(size: 38, weight: .medium))
+                    .rotationEffect(.degrees(angle - 90))
+                    .offset(y: -25)
+                    .rotationEffect(.degrees(angle * 0.18))
+            }
+
+            Circle()
+                .fill(PQColor.sunlight)
+                .frame(width: 15, height: 15)
+                .offset(y: 25)
+        }
+        .frame(width: 180, height: 115)
+    }
+}
+
+private struct CodexFlowerBranchIllustration: View {
+    let accent: Color
+
+    var body: some View {
+        ZStack {
+            Capsule()
+                .fill(PQColor.deepCanopy.opacity(0.46))
+                .frame(width: 150, height: 5)
+                .rotationEffect(.degrees(-14))
+
+            flower(at: CGPoint(x: -48, y: -20), scale: 0.9)
+            flower(at: CGPoint(x: 2, y: -2), scale: 1.1)
+            flower(at: CGPoint(x: 46, y: 22), scale: 0.78)
+        }
+        .frame(width: 180, height: 115)
+    }
+
+    private func flower(at point: CGPoint, scale: CGFloat) -> some View {
+        ZStack {
+            ForEach(0..<5, id: \.self) { index in
+                Capsule()
+                    .fill(accent.opacity(0.84))
+                    .frame(width: 12, height: 28)
+                    .offset(y: -14)
+                    .rotationEffect(.degrees(Double(index) * 72))
+            }
+            Circle()
+                .fill(PQColor.sunlight)
+                .frame(width: 13, height: 13)
+        }
+        .scaleEffect(scale)
+        .offset(x: point.x, y: point.y)
+    }
+}
+
+private struct CodexNeedleBranchIllustration: View {
+    let accent: Color
+
+    var body: some View {
+        ZStack {
+            Capsule()
+                .fill(PQColor.deepCanopy.opacity(0.52))
+                .frame(width: 148, height: 6)
+                .rotationEffect(.degrees(-18))
+
+            ForEach(0..<7, id: \.self) { index in
+                Capsule()
+                    .fill(accent.opacity(0.82))
+                    .frame(width: 5, height: 31)
+                    .rotationEffect(.degrees(Double(index % 2 == 0 ? -28 : 28)))
+                    .offset(x: CGFloat(index - 3) * 20, y: CGFloat(index - 3) * -7)
+            }
+        }
+        .frame(width: 180, height: 115)
+    }
+}
+
 private struct CodexPlantCard: View {
     let plant: PlantProfile
     let progress: PlantCodexProgress
@@ -704,11 +876,10 @@ private struct CodexPlantCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             ZStack(alignment: .topTrailing) {
-                PlantArtwork(plant: plant)
-                    .saturation(progress.isConfirmed ? 1 : 0)
+                CodexBotanicalIllustration(plant: plant)
+                    .saturation(progress.isConfirmed ? 1 : 0.38)
                     .opacity(progress.hasBeenSeen ? 1 : 0.32)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 144)
                     .clipped()
 
                 if !progress.hasBeenSeen {
@@ -928,7 +1099,7 @@ private struct PlantDetailView: View {
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: PQSpacing.lg) {
                         ZStack(alignment: .bottomLeading) {
-                            PlantArtwork(plant: plant)
+                            CodexBotanicalIllustration(plant: plant)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 292)
                                 .clipped()

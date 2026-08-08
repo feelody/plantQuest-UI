@@ -413,7 +413,7 @@ struct PlantRecognitionWorkbench: View {
         VStack(alignment: .leading, spacing: 7) {
             Button(action: onContinue) {
                 Label(
-                    "确认是\(selectedPlantName)，继续观察",
+                    "确认是\(selectedPlantName)",
                     systemImage: "checkmark.seal.fill"
                 )
             }

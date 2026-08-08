@@ -7,6 +7,7 @@ struct PlantObservationFlowView: View {
         case chooseMethod
         case capture
         case identify
+        case identityConfirmed
         case annotate
     }
 
@@ -152,6 +153,8 @@ struct PlantObservationFlowView: View {
             captureStage
         case .identify:
             identificationStage
+        case .identityConfirmed:
+            identityConfirmationStage
         case .annotate:
             annotationStage
         }
@@ -167,8 +170,10 @@ struct PlantObservationFlowView: View {
             source == .notesOnly || source == .photoLibrary
                 ? .chooseMethod
                 : .capture
-        case .annotate:
+        case .identityConfirmed:
             .identify
+        case .annotate:
+            continuesRevisit ? .identify : .identityConfirmed
         }
     }
 
@@ -568,12 +573,76 @@ struct PlantObservationFlowView: View {
                         onRecordTrait: { trait, value in
                             traitObservations[trait.rawValue] = value
                         },
-                        onContinue: { navigate(to: .annotate, from: .trailing) }
+                        onContinue: {
+                            navigate(to: .identityConfirmed, from: .trailing)
+                        }
                     )
                     .frame(maxHeight: 590)
                     .padding(.horizontal, PQSpacing.md)
                     .padding(.bottom, 12)
                 }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    private var identityConfirmationStage: some View {
+        ZStack {
+            observationBackdrop
+
+            VStack(spacing: 0) {
+                observationTopBar(
+                    title: "身份已确认",
+                    subtitle: "要不要把今天的状态也留下？"
+                )
+
+                Spacer(minLength: 0)
+
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "checkmark.seal.fill")
+                            .font(.title2.bold())
+                            .foregroundStyle(.white)
+                            .frame(width: 52, height: 52)
+                            .background(PQColor.forestSolid, in: RoundedRectangle(cornerRadius: 16))
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(selectedPlant?.name ?? "这株植物")
+                                .font(.title2.bold())
+                                .foregroundStyle(PQColor.ink)
+                            Text("你的判断已经记下")
+                                .font(.subheadline)
+                                .foregroundStyle(PQColor.mutedInk)
+                        }
+                        Spacer(minLength: 0)
+                    }
+
+                    Button {
+                        navigate(to: .annotate, from: .trailing)
+                        HapticFeedback.selection()
+                    } label: {
+                        Label("记录今天的状态", systemImage: "bookmark.fill")
+                    }
+                    .buttonStyle(PrimaryActionButtonStyle())
+
+                    Button {
+                        saveIdentityOnlyObservation()
+                    } label: {
+                        Label("先到这里", systemImage: "checkmark")
+                            .frame(maxWidth: .infinity, minHeight: 46)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(PQColor.forest)
+                }
+                .padding(20)
+                .background(PQColor.elevated.opacity(0.97), in: RoundedRectangle(cornerRadius: 28))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 28)
+                        .stroke(.white.opacity(0.30), lineWidth: 1)
+                }
+                .shadow(color: .black.opacity(0.16), radius: 18, y: 10)
+                .padding(.horizontal, PQSpacing.md)
+
                 Spacer(minLength: 0)
             }
         }
@@ -599,108 +668,6 @@ struct PlantObservationFlowView: View {
                         phenologySection
 
                         findingSection
-
-                        if !continuesRevisit {
-                            VStack(alignment: .leading, spacing: 10) {
-                            HStack {
-                                Label("拼出判断依据", systemImage: "link")
-                                    .font(.headline)
-                                    .foregroundStyle(PQColor.ink)
-                                Spacer()
-                                Text("\(selectedEvidenceTraits.count) / \(requiredEvidenceCount)")
-                                    .font(.caption.bold().monospacedDigit())
-                                    .foregroundStyle(PQColor.forest)
-                            }
-
-                            Text(
-                                requiredEvidenceCount == 1
-                                    ? "留下最能支持身份确认的观察"
-                                    : "留下两条最能支持身份确认的观察"
-                            )
-                                .font(.caption)
-                                .foregroundStyle(PQColor.mutedInk)
-
-                            LazyVGrid(
-                                columns: [GridItem(.flexible()), GridItem(.flexible())],
-                                spacing: 8
-                            ) {
-                                ForEach(recordedTraitPairs, id: \.key) { evidence in
-                                    let isSelected = selectedEvidenceTraits.contains(evidence.key)
-                                    Button {
-                                        toggleEvidence(evidence.key)
-                                    } label: {
-                                        HStack(spacing: 7) {
-                                            Image(
-                                                systemName: isSelected
-                                                    ? "checkmark.circle.fill"
-                                                    : "circle"
-                                            )
-                                            VStack(alignment: .leading, spacing: 2) {
-                                                Text(evidence.title)
-                                                    .font(.caption2.bold())
-                                                Text(evidence.value)
-                                                    .font(.caption2)
-                                                    .lineLimit(2)
-                                            }
-                                            Spacer(minLength: 0)
-                                            if let order = evidenceSelectionOrder(evidence.key) {
-                                                Text("\(order)")
-                                                    .font(.caption2.bold().monospacedDigit())
-                                                    .foregroundStyle(PQColor.deepCanopy)
-                                                    .frame(width: 22, height: 22)
-                                                    .background(PQColor.leafAccent, in: Circle())
-                                                    .transition(
-                                                        reduceMotion
-                                                            ? .opacity
-                                                            : .scale.combined(with: .opacity)
-                                                    )
-                                            }
-                                        }
-                                        .foregroundStyle(
-                                            isSelected
-                                                ? Color.white
-                                                : PQColor.forest
-                                        )
-                                        .padding(10)
-                                        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-                                        .background {
-                                            Group {
-                                                if isSelected {
-                                                    LinearGradient(
-                                                        colors: [PQColor.forestSolid, PQColor.mossSolid],
-                                                        startPoint: .topLeading,
-                                                        endPoint: .bottomTrailing
-                                                    )
-                                                } else {
-                                                    LinearGradient(
-                                                        colors: [PQColor.sageSurface, PQColor.parchment],
-                                                        startPoint: .topLeading,
-                                                        endPoint: .bottomTrailing
-                                                    )
-                                                }
-                                            }
-                                            .clipShape(RoundedRectangle(cornerRadius: 14))
-                                        }
-                                        .overlay {
-                                            RoundedRectangle(cornerRadius: 14)
-                                                .stroke(
-                                                    isSelected
-                                                        ? PQColor.leafAccent.opacity(0.72)
-                                                        : PQColor.forest.opacity(0.10),
-                                                    lineWidth: isSelected ? 1.5 : 1
-                                                )
-                                        }
-                                    }
-                                    .buttonStyle(EvidenceChoiceButtonStyle(isSelected: isSelected))
-                                    .accessibilityLabel("用\(evidence.title)：\(evidence.value)作为判断依据")
-                                    .accessibilityAddTraits(
-                                        isSelected ? .isSelected : []
-                                    )
-                                }
-                            }
-                        }
-                            .paperCard()
-                        }
 
                         VStack(alignment: .leading, spacing: 8) {
                             Label("观察地点", systemImage: "mappin.and.ellipse")
@@ -738,8 +705,8 @@ struct PlantObservationFlowView: View {
                 Button(action: saveObservation) {
                     Label(
                         canSaveObservation
-                            ? (continuesRevisit ? "保存本次复访" : "建立植物档案")
-                            : (continuesRevisit ? "记录今天的状态" : "选择\(requiredEvidenceCount)条依据"),
+                            ? (continuesRevisit ? "保存本次复访" : "保存今天的状态")
+                            : "选择一项今天的状态",
                         systemImage: canSaveObservation ? "leaf.fill" : "circle.dashed"
                     )
                 }
@@ -751,7 +718,9 @@ struct PlantObservationFlowView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("上一步") { navigate(to: .identify, from: .leading) }
+                    Button("上一步") {
+                        navigate(to: previousStage ?? .chooseMethod, from: .leading)
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("关闭") { dismiss() }
@@ -1046,13 +1015,9 @@ struct PlantObservationFlowView: View {
 
     private var canSaveObservation: Bool {
         guard selectedPlantID != nil else { return false }
-        if continuesRevisit {
-            return !selectedPhenologyMarkers.isEmpty
-                || !selectedFindings.isEmpty
-                || !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        }
-        return requiredEvidenceCount > 0
-            && selectedEvidenceTraits.count >= requiredEvidenceCount
+        return !selectedPhenologyMarkers.isEmpty
+            || !selectedFindings.isEmpty
+            || !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func toggleEvidence(_ key: String) {
@@ -1225,6 +1190,22 @@ struct PlantObservationFlowView: View {
     }
 
     private func saveObservation() {
+        persistObservation(
+            identityConfirmed: continuesRevisit
+                ? (revisitRecord?.identityConfirmed ?? false)
+                : true,
+            includeCurrentState: true
+        )
+    }
+
+    private func saveIdentityOnlyObservation() {
+        persistObservation(identityConfirmed: true, includeCurrentState: false)
+    }
+
+    private func persistObservation(
+        identityConfirmed: Bool,
+        includeCurrentState: Bool
+    ) {
         let subjectID = continuesRevisit
             ? (revisitRecord?.subjectID ?? revisitRecord?.seriesID ?? revisitRecord?.id)
             : observationID
@@ -1233,19 +1214,20 @@ struct PlantObservationFlowView: View {
             source: source,
             hypothesisPlantID: selectedPlantID,
             traitObservations: traitObservations,
-            note: observationReasoningNote,
+            note: includeCurrentState ? observationReasoningNote : "完成植物身份判断",
             locationName: locationName.trimmingCharacters(in: .whitespacesAndNewlines),
             photoPath: photoPath,
             observationLens: source == .augmentedReality ? selectedLens : nil,
             revisitOfID: continuesRevisit ? revisitRecord?.id : nil,
             seriesID: subjectID,
-            phenologyMarkers: selectedPhenologyMarkers
-                .sorted { $0.rawValue < $1.rawValue },
+            phenologyMarkers: includeCurrentState
+                ? selectedPhenologyMarkers.sorted { $0.rawValue < $1.rawValue }
+                : [],
             subjectID: subjectID,
-            findings: selectedFindings.sorted { $0.rawValue < $1.rawValue },
-            identityConfirmed: continuesRevisit
-                ? (revisitRecord?.identityConfirmed ?? false)
-                : selectedEvidenceTraits.count >= requiredEvidenceCount
+            findings: includeCurrentState
+                ? selectedFindings.sorted { $0.rawValue < $1.rawValue }
+                : [],
+            identityConfirmed: identityConfirmed
         )
         appState.savePlantObservation(record)
         HapticFeedback.investigationCompleted()
@@ -1264,8 +1246,10 @@ struct PlantObservationFlowView: View {
     }
 
     private var observationReasoningNote: String {
-        let evidence = recordedTraitPairs
-            .filter { selectedEvidenceTraits.contains($0.key) }
+        let evidencePairs = selectedEvidenceTraits.isEmpty
+            ? recordedTraitPairs
+            : recordedTraitPairs.filter { selectedEvidenceTraits.contains($0.key) }
+        let evidence = evidencePairs
             .map { "\($0.title)：\($0.value)" }
             .joined(separator: "；")
         let extra = note.trimmingCharacters(in: .whitespacesAndNewlines)
