@@ -213,18 +213,15 @@ final class PlantQuestUITests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 3))
         XCTAssertGreaterThan(title.frame.minY, 48)
 
-        let processLabels = ["先看", "记特征", "比候选", "说明依据"].map {
-            app.staticTexts[$0]
-        }
-        for label in processLabels {
-            XCTAssertTrue(label.waitForExistence(timeout: 2))
-        }
-        let firstMidY = processLabels[0].frame.midY
-        for label in processLabels.dropFirst() {
-            XCTAssertLessThan(abs(label.frame.midY - firstMidY), 16)
-        }
+        XCTAssertTrue(
+            app.staticTexts["第一步 · 确认植物"].waitForExistence(timeout: 2)
+        )
+        XCTAssertFalse(app.staticTexts["记特征"].exists)
+        XCTAssertFalse(app.staticTexts["比候选"].exists)
 
-        let challenge = app.staticTexts["观察挑战 · 叶形"]
+        let challenge = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "观察挑战")
+        ).firstMatch
         XCTAssertTrue(challenge.waitForExistence(timeout: 2))
         XCTAssertLessThan(
             challenge.frame.maxY,
@@ -256,6 +253,28 @@ final class PlantQuestUITests: XCTestCase {
             "观察面板必须从照片底边之后开始，不能覆盖取景照片"
         )
         XCTAssertLessThan(workbenchTitle.frame.maxY, app.windows.firstMatch.frame.maxY - 34)
+    }
+
+    func testOneDiscriminatingObservationCanConfirmPlantIdentity() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-skip-onboarding",
+            "-skip-loading",
+            "-ui-test-plant-recognition"
+        ]
+        app.launch()
+
+        let leafShape = app.buttons["卵形至椭圆形"]
+        XCTAssertTrue(leafShape.waitForExistence(timeout: 3))
+        leafShape.tap()
+
+        XCTAssertTrue(app.staticTexts["可以确认它了"].waitForExistence(timeout: 2))
+        XCTAssertTrue(
+            app.buttons.matching(
+                NSPredicate(format: "label CONTAINS %@", "确认是榆树")
+            ).firstMatch.waitForExistence(timeout: 2)
+        )
+        XCTAssertFalse(app.staticTexts["观察挑战 · 叶缘"].exists)
     }
 
     func testQuestBriefingExplainsTheInquiryMethodBeforeDeparture() throws {

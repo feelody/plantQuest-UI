@@ -53,6 +53,56 @@ struct PlantQuestTests {
         #expect(session.plantRecognitionCompleted)
     }
 
+    @Test func adaptiveIdentificationStopsWhenOneObservationSeparatesTheCandidate() {
+        let candidates = Array(SampleContent.plants.prefix(4))
+        let plant = candidates[0]
+        let identification = AdaptivePlantIdentification(
+            candidates: candidates,
+            observations: [
+                PlantRecognitionTrait.leafShape.rawValue: plant.leafShape
+            ],
+            selectedPlantID: plant.id
+        )
+
+        #expect(identification.viableCandidates.map(\.id) == [plant.id])
+        #expect(identification.canConfirmSelection)
+        #expect(identification.observedTraits == [.leafShape])
+    }
+
+    @Test func adaptiveIdentificationChoosesAnotherDiscriminatingTraitAfterObservation() throws {
+        let candidates = Array(SampleContent.plants.prefix(4))
+        let first = AdaptivePlantIdentification(
+            candidates: candidates,
+            observations: [:],
+            selectedPlantID: candidates[0].id
+        )
+        let firstTrait = try #require(first.nextTrait)
+        let observation = firstTrait.value(for: candidates[0])
+        let next = AdaptivePlantIdentification(
+            candidates: candidates,
+            observations: [firstTrait.rawValue: observation],
+            selectedPlantID: candidates[0].id
+        )
+
+        #expect(next.nextTrait != firstTrait)
+    }
+
+    @Test func adaptiveIdentificationBlocksAConflictingHypothesis() {
+        let candidates = Array(SampleContent.plants.prefix(4))
+        let selected = candidates[0]
+        let conflictingValue = PlantRecognitionTrait.leafShape.value(for: candidates[1])
+        let identification = AdaptivePlantIdentification(
+            candidates: candidates,
+            observations: [
+                PlantRecognitionTrait.leafShape.rawValue: conflictingValue
+            ],
+            selectedPlantID: selected.id
+        )
+
+        #expect(!identification.canConfirmSelection)
+        #expect(identification.selectedMatch?.conflictingTraits == 1)
+    }
+
     @Test func evidenceReviewPersistsTheStudentObservationForReasoning() {
         var session = QuestSession(questID: quest.id)
         let evidence = quest.evidence[0]

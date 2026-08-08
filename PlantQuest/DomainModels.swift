@@ -793,19 +793,20 @@ struct QuestSession: Equatable, Codable {
     }
 
     func isPlantRecognitionReady(
-        requiredTraits: [PlantRecognitionTrait] = [
-            .leafShape,
-            .leafMargin,
-            .leafArrangement,
-            .leafVein
-        ]
+        candidates: [PlantProfile] = SampleContent.plants
     ) -> Bool {
-        requiredTraits.allSatisfy { plantTraitObservations[$0.rawValue] != nil }
-            && selectedHostPlantID != nil
+        AdaptivePlantIdentification(
+            candidates: candidates,
+            observations: plantTraitObservations,
+            selectedPlantID: selectedHostPlantID
+        )
+        .canConfirmSelection
     }
 
-    mutating func finishPlantRecognition() {
-        guard isPlantRecognitionReady() else { return }
+    mutating func finishPlantRecognition(
+        candidates: [PlantProfile] = SampleContent.plants
+    ) {
+        guard isPlantRecognitionReady(candidates: candidates) else { return }
         plantRecognitionCompleted = true
         stage = .investigating
     }

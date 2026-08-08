@@ -58,24 +58,24 @@ struct PlantRecognitionWorkbench: View {
     let onContinue: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var activeTraitIndex = 0
+    @State private var activeTrait: PlantRecognitionTrait?
     @State private var showsCandidatePicker = false
     @State private var comparisonPlantID: String?
 
-    private let requiredTraits: [PlantRecognitionTrait] = [
-        .leafShape,
-        .leafMargin,
-        .leafArrangement,
-        .leafVein
-    ]
+    private var identification: AdaptivePlantIdentification {
+        AdaptivePlantIdentification(
+            candidates: plants,
+            observations: observations,
+            selectedPlantID: selectedPlantID
+        )
+    }
 
     private var isReady: Bool {
-        selectedPlantID != nil
-            && requiredTraits.allSatisfy { observations[$0.rawValue] != nil }
+        identification.canConfirmSelection
     }
 
     private var completedTraitCount: Int {
-        requiredTraits.filter { observations[$0.rawValue] != nil }.count
+        identification.observedTraits.count
     }
 
     var body: some View {
@@ -95,20 +95,13 @@ struct PlantRecognitionWorkbench: View {
         .shadow(color: PQColor.forest.opacity(0.12), radius: 14, y: 7)
         .onAppear {
             showsCandidatePicker = selectedPlantID == nil
-            if let firstUnfinished = requiredTraits.firstIndex(where: {
-                observations[$0.rawValue] == nil
-            }) {
-                activeTraitIndex = firstUnfinished
-            } else {
-                activeTraitIndex = requiredTraits.count - 1
-            }
+            activeTrait = identification.nextTrait
         }
     }
 
     private var workbenchContent: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
-            compactPhaseBar
 
             if selectedPlantID == nil || showsCandidatePicker {
                 candidateProgressNote
@@ -128,44 +121,20 @@ struct PlantRecognitionWorkbench: View {
 
     private var candidateProgressNote: some View {
         HStack(spacing: 8) {
-            Label("候选 \(plants.count)", systemImage: "square.stack.3d.up.fill")
+            Label("\(plants.count) 个候选", systemImage: "square.stack.3d.up.fill")
             Image(systemName: "arrow.right")
                 .font(.caption2.bold())
                 .foregroundStyle(PQColor.mutedInk)
-            Label("已核对 \(completedTraitCount)/\(requiredTraits.count)", systemImage: "eye.fill")
+            Label(
+                completedTraitCount == 0 ? "等待第一条观察" : "已留下 \(completedTraitCount) 条观察",
+                systemImage: "eye.fill"
+            )
         }
         .font(.caption2.bold().monospacedDigit())
         .foregroundStyle(PQColor.forest)
         .frame(maxWidth: .infinity, minHeight: 40)
         .background(PQColor.sageSurface.opacity(0.58), in: RoundedRectangle(cornerRadius: 13))
         .accessibilityElement(children: .combine)
-    }
-
-    private var compactPhaseBar: some View {
-        let currentStep = isReady ? 2 : (completedTraitCount == 0 ? 0 : 1)
-        let labels = ["先看", "记特征", "比候选", "讲依据"]
-
-        return HStack(spacing: 5) {
-            ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
-                HStack(spacing: 4) {
-                    Image(systemName: index < currentStep ? "checkmark" : "\(index + 1).circle.fill")
-                        .font(.caption2.bold())
-                    Text(label)
-                        .font(.caption2.weight(index == currentStep ? .bold : .medium))
-                        .lineLimit(1)
-                }
-                .foregroundStyle(index <= currentStep ? PQColor.forest : PQColor.mutedInk)
-                .frame(maxWidth: .infinity, minHeight: 32)
-                .background(
-                    index == currentStep ? PQColor.sunlight.opacity(0.18) : Color.clear,
-                    in: Capsule()
-                )
-            }
-        }
-        .padding(4)
-        .background(PQColor.sprout.opacity(0.08), in: Capsule())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("认识植物进度，第\(currentStep + 1)步，共4步，\(labels[currentStep])")
     }
 
     private var selectedCandidateSummary: some View {
@@ -187,7 +156,7 @@ struct PlantRecognitionWorkbench: View {
 
             Spacer(minLength: 0)
 
-            Text("\(completedTraitCount)/\(requiredTraits.count) 项已核对")
+            Text("\(completedTraitCount) 条观察")
                 .font(.caption2.monospacedDigit())
                 .foregroundStyle(PQColor.mutedInk)
 
@@ -207,22 +176,20 @@ struct PlantRecognitionWorkbench: View {
     private var header: some View {
         HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
-                SectionEyebrow(text: "认识植物 · 1 / 2")
-                Text(isReady ? "哪一个更吻合？" : "它可能是哪一种？")
+                SectionEyebrow(text: "第一步 · 确认植物")
+                Text(isReady ? "可以确认它了" : "它可能是哪一种？")
                     .font(.title2.bold())
                     .foregroundStyle(PQColor.ink)
-                if !isReady {
-                    Text("先选一个暂时假设，再逐项核对四个特征。")
-                        .font(.caption)
-                        .foregroundStyle(PQColor.mutedInk)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Text(identification.statusText)
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 0)
 
             if showsDemoPhoto || photoPath != nil {
-                Label("候选已载入", systemImage: "checkmark.circle.fill")
+                Label("照片已载入", systemImage: "photo.fill")
                     .font(.caption2.bold())
                     .foregroundStyle(PQColor.forest)
                     .padding(.horizontal, 9)
@@ -265,6 +232,7 @@ struct PlantRecognitionWorkbench: View {
             ) {
                 onSelectPlant(plant.id)
                 showsCandidatePicker = false
+                activeTrait = identification.nextTrait
             }
             HapticFeedback.hypothesisChanged()
         } label: {
@@ -310,54 +278,52 @@ struct PlantRecognitionWorkbench: View {
     }
 
     private var observationRows: some View {
-        let trait = requiredTraits[activeTraitIndex]
+        let trait = activeTrait ?? identification.nextTrait ?? .leafShape
 
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("核对可观察特征")
+                Label("现在看 \(trait.title)", systemImage: trait.symbol)
                     .font(.subheadline.bold())
                     .foregroundStyle(PQColor.ink)
                 Spacer()
-                Text("已记录 \(completedTraitCount)/\(requiredTraits.count)")
+                Text("\(identification.viableCandidates.count) 个可能")
                     .font(.caption.monospacedDigit().bold())
                     .foregroundStyle(PQColor.moss)
             }
 
-            HStack(spacing: 5) {
-                ForEach(Array(requiredTraits.enumerated()), id: \.element.id) { index, item in
-                    let isRecorded = observations[item.rawValue] != nil
-                    Button {
-                        withAnimation(PQMotion.selection) {
-                            activeTraitIndex = index
+            if !identification.observedTraits.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(identification.observedTraits) { item in
+                            Button {
+                                withAnimation(PQMotion.selection) {
+                                    activeTrait = item
+                                }
+                            } label: {
+                                Label(item.title, systemImage: "checkmark.circle.fill")
+                                    .font(.caption2.bold())
+                                    .foregroundStyle(
+                                        activeTrait == item ? PQColor.forest : PQColor.moss
+                                    )
+                                    .padding(.horizontal, 9)
+                                    .frame(minHeight: 30)
+                                    .background(
+                                        activeTrait == item
+                                            ? PQColor.sunlight.opacity(0.18)
+                                            : PQColor.sprout.opacity(0.12),
+                                        in: Capsule()
+                                    )
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("重新查看\(item.title)观察")
                         }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: isRecorded ? "checkmark.seal.fill" : item.symbol)
-                                .font(.caption2.bold())
-                            Text(item.title)
-                                .font(.caption2.bold())
-                        }
-                        .foregroundStyle(
-                            activeTraitIndex == index
-                                ? PQColor.forest
-                                : isRecorded ? PQColor.moss : PQColor.mutedInk
-                        )
-                        .frame(maxWidth: .infinity, minHeight: 34)
-                        .background(
-                            activeTraitIndex == index
-                                ? PQColor.sunlight.opacity(0.18)
-                                : PQColor.sprout.opacity(0.08),
-                            in: RoundedRectangle(cornerRadius: 12)
-                        )
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("查看\(item.title)观察")
                 }
             }
 
             PlantTraitObservationRow(
                 trait: trait,
-                options: options(for: trait),
+                options: identification.options(for: trait),
                 selection: observations[trait.rawValue],
                 onSelect: { option in
                     withAnimation(
@@ -400,14 +366,19 @@ struct PlantRecognitionWorkbench: View {
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
 
-            if observations[trait.rawValue] != nil, activeTraitIndex < requiredTraits.count - 1 {
+            if
+                observations[trait.rawValue] != nil,
+                !isReady,
+                let nextTrait = identification.nextTrait,
+                nextTrait != trait
+            {
                 Button {
                     withAnimation(PQMotion.page) {
-                        activeTraitIndex += 1
+                        activeTrait = nextTrait
                     }
                     HapticFeedback.selection()
                 } label: {
-                    Label("收下印记，观察下一项", systemImage: "arrow.right.circle.fill")
+                    Label("再看 \(nextTrait.title)", systemImage: "arrow.right.circle.fill")
                         .font(.caption.bold())
                         .frame(maxWidth: .infinity, minHeight: 42)
                 }
@@ -418,16 +389,23 @@ struct PlantRecognitionWorkbench: View {
     }
 
     private func candidateStatus(for plant: PlantProfile) -> String {
-        guard completedTraitCount == requiredTraits.count else {
+        guard completedTraitCount > 0 else {
             return selectedPlantID == plant.id ? "当前假设 · 等待核对" : "先观察再比较"
         }
-        return "观察吻合 \(score(for: plant))/\(requiredTraits.count)"
+        let match = identification.match(for: plant)
+        if match.conflictingTraits > 0 {
+            return "\(match.conflictingTraits) 条冲突"
+        }
+        return "\(match.matchingTraits) 条吻合"
     }
 
     private var confirmation: some View {
         VStack(alignment: .leading, spacing: 7) {
             Button(action: onContinue) {
-                Label("带着这个假设继续", systemImage: "arrow.right.circle.fill")
+                Label(
+                    "确认是\(selectedPlantName)，继续观察",
+                    systemImage: "checkmark.seal.fill"
+                )
             }
             .buttonStyle(PrimaryActionButtonStyle())
             .disabled(!isReady)
@@ -502,16 +480,7 @@ struct PlantRecognitionWorkbench: View {
     }
 
     private var rankedCandidates: [PlantProfile] {
-        plants.sorted { lhs, rhs in
-            let lhsScore = score(for: lhs)
-            let rhsScore = score(for: rhs)
-            if lhsScore == rhsScore {
-                if lhs.id == selectedPlantID { return true }
-                if rhs.id == selectedPlantID { return false }
-                return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
-            }
-            return lhsScore > rhsScore
-        }
+        identification.rankedCandidates.map(\.plant)
     }
 
     private var comparisonIndex: Int {
@@ -520,6 +489,7 @@ struct PlantRecognitionWorkbench: View {
 
     private func comparisonCard(for plant: PlantProfile, rank: Int) -> some View {
         let isSelected = selectedPlantID == plant.id
+        let match = identification.match(for: plant)
 
         return VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 10) {
@@ -542,7 +512,7 @@ struct PlantRecognitionWorkbench: View {
                                 .background(PQColor.leafAccent.opacity(0.30), in: Capsule())
                         }
                     }
-                    Text("与记录吻合 \(score(for: plant)) / \(requiredTraits.count)")
+                    Text("\(match.matchingTraits) 条吻合 · \(match.conflictingTraits) 条冲突")
                         .font(.caption2.bold().monospacedDigit())
                         .foregroundStyle(PQColor.mutedInk)
                 }
@@ -556,7 +526,7 @@ struct PlantRecognitionWorkbench: View {
                 columns: [GridItem(.flexible()), GridItem(.flexible())],
                 spacing: 5
             ) {
-                ForEach(requiredTraits) { trait in
+                ForEach(identification.observedTraits) { trait in
                     comparisonTraitChip(trait, plant: plant)
                 }
             }
@@ -595,7 +565,9 @@ struct PlantRecognitionWorkbench: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("candidate-comparison-\(plant.id)")
-        .accessibilityLabel("候选\(plant.name)，吻合\(score(for: plant))项")
+        .accessibilityLabel(
+            "候选\(plant.name)，吻合\(match.matchingTraits)项，冲突\(match.conflictingTraits)项"
+        )
     }
 
     private func comparisonTraitChip(
@@ -633,39 +605,11 @@ struct PlantRecognitionWorkbench: View {
     }
 
     private var remainingCandidateCount: Int {
-        guard completedTraitCount > 0 else { return plants.count }
-        let threshold = max(1, completedTraitCount - 1)
-        return max(1, plants.filter { score(for: $0) >= threshold }.count)
+        identification.viableCandidates.count
     }
 
-    private func options(for trait: PlantRecognitionTrait) -> [String] {
-        var values: [String] = []
-        for plant in plants {
-            let value = trait.value(for: plant)
-            if !values.contains(value) {
-                values.append(value)
-            }
-        }
-        return values
-    }
-
-    private func score(for plant: PlantProfile) -> Int {
-        requiredTraits.reduce(into: 0) { score, trait in
-            if observations[trait.rawValue] == trait.value(for: plant) {
-                score += 1
-            }
-        }
-    }
-
-    private func feedback(for plant: PlantProfile) -> String {
-        let score = score(for: plant)
-        if completedTraitCount < requiredTraits.count {
-            return "先把看到的特征记完整。照片只负责留住现场，植物身份要由你的观察来确认。"
-        }
-        if score == requiredTraits.count {
-            return "四项观察都与它吻合。现在试着复述依据：它的叶形、叶缘、叶序和叶脉分别是什么？"
-        }
-        return "目前有 \(score) 项观察与它吻合；如果下一项不一致，可以随时改换假设。"
+    private var selectedPlantName: String {
+        plants.first { $0.id == selectedPlantID }?.name ?? "这株植物"
     }
 }
 

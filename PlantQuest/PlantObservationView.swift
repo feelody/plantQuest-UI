@@ -496,7 +496,7 @@ struct PlantObservationFlowView: View {
             observationBackdrop
 
             VStack(spacing: 0) {
-                observationTopBar(title: "记录可见特征", subtitle: "先提出假设，再逐项核对")
+                observationTopBar(title: "确认植物身份", subtitle: "候选不会替你作决定")
                 Spacer()
                 PlantRecognitionWorkbench(
                     plants: Array(SampleContent.plants.prefix(4)),
@@ -526,11 +526,11 @@ struct PlantObservationFlowView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: PQSpacing.lg) {
                         PlantQuestPageIntro(
-                            title: "把今天留给以后",
-                            subtitle: "写下地点和仍然不确定的地方，下一次复访才有可比较的起点。",
+                            title: "身份已确认",
+                            subtitle: "记录它今天的状态，之后才能看见真正的变化。",
                             symbol: "bookmark.fill",
                             accent: PQColor.terracotta,
-                            kicker: "观察记录"
+                            kicker: "第二步 · 观察状态"
                         )
 
                         observationSummary
@@ -543,12 +543,16 @@ struct PlantObservationFlowView: View {
                                     .font(.headline)
                                     .foregroundStyle(PQColor.ink)
                                 Spacer()
-                                Text("\(selectedEvidenceTraits.count) / 2")
+                                Text("\(selectedEvidenceTraits.count) / \(requiredEvidenceCount)")
                                     .font(.caption.bold().monospacedDigit())
                                     .foregroundStyle(PQColor.forest)
                             }
 
-                            Text("选两条最能支持当前假设的观察")
+                            Text(
+                                requiredEvidenceCount == 1
+                                    ? "留下最能支持身份确认的观察"
+                                    : "留下两条最能支持身份确认的观察"
+                            )
                                 .font(.caption)
                                 .foregroundStyle(PQColor.mutedInk)
 
@@ -664,7 +668,9 @@ struct PlantObservationFlowView: View {
             .safeAreaInset(edge: .bottom) {
                 Button(action: saveObservation) {
                     Label(
-                        canSaveObservation ? "收录这次发现" : "选择两条依据",
+                        canSaveObservation
+                            ? "收录这次发现"
+                            : "选择\(requiredEvidenceCount)条依据",
                         systemImage: canSaveObservation ? "leaf.fill" : "link"
                     )
                 }
@@ -859,27 +865,26 @@ struct PlantObservationFlowView: View {
     }
 
     private var recordedTraitPairs: [(key: String, title: String, value: String)] {
-        [
-            PlantRecognitionTrait.leafShape,
-            .leafMargin,
-            .leafArrangement,
-            .leafVein
-        ].compactMap { trait in
+        PlantRecognitionTrait.allCases.compactMap { trait in
             traitObservations[trait.rawValue].map { (trait.rawValue, trait.title, $0) }
         }
     }
 
+    private var requiredEvidenceCount: Int {
+        min(2, recordedTraitPairs.count)
+    }
+
     private var canSaveObservation: Bool {
         selectedPlantID != nil
-            && recordedTraitPairs.count >= 4
-            && selectedEvidenceTraits.count >= 2
+            && requiredEvidenceCount > 0
+            && selectedEvidenceTraits.count >= requiredEvidenceCount
     }
 
     private func toggleEvidence(_ key: String) {
         withAnimation(PQMotion.selection) {
             if selectedEvidenceTraits.contains(key) {
                 selectedEvidenceTraits.remove(key)
-            } else if selectedEvidenceTraits.count < 2 {
+            } else if selectedEvidenceTraits.count < requiredEvidenceCount {
                 selectedEvidenceTraits.insert(key)
             } else if let firstSelected = recordedTraitPairs.first(where: {
                 selectedEvidenceTraits.contains($0.key)

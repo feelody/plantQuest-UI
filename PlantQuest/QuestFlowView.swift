@@ -2429,10 +2429,12 @@ struct QuestFlowView: View {
     }
 
     private func finishPlantRecognition() {
-        guard session.isPlantRecognitionReady() else { return }
+        guard session.isPlantRecognitionReady(candidates: recognitionPlants) else { return }
         isARAreaLocked = false
         arResetToken += 1
-        performStageTransition { $0.finishPlantRecognition() }
+        performStageTransition {
+            $0.finishPlantRecognition(candidates: recognitionPlants)
+        }
     }
 
     private func returnToPreviousStage() {
