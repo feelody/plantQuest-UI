@@ -499,82 +499,92 @@ private struct StatCard: View {
 
 private struct PlantLibraryView: View {
     @EnvironmentObject private var appState: AppState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedPlant: PlantProfile?
+    @State private var isShowingAllPlants = true
 
     var body: some View {
         NavigationStack {
             ZStack {
                 PaperBackground()
 
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: PQSpacing.md) {
-                        PlantQuestPageIntro(
-                            title: "校园植物图鉴",
-                            subtitle: "首批校园常见植物可离线查阅；亲自调查会补全你的现场记录。",
-                            symbol: "leaf.fill",
-                            accent: PQColor.moss,
-                            kicker: "本地植物知识库"
-                        )
-                        .padding(.bottom, PQSpacing.sm)
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: PQSpacing.lg) {
+                        codexHeader
 
                         PlantLibraryProgressCard(
                             unlocked: appState.discoveredPlantCount,
                             total: SampleContent.plants.count
                         )
 
-                        ForEach(SampleContent.plants) { plant in
-                            let observationRecords = appState.plantObservations.filter {
-                                $0.hypothesisPlantID == plant.id
-                            }
-                            let isObserved = observationRecords.contains { $0.identityConfirmed }
-                                || appState.hasDiscoveredPlant(plant.id)
-
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("图鉴墙")
+                                .font(.title2.bold())
+                                .foregroundStyle(PQColor.ink)
+                            Spacer()
                             Button {
-                                selectedPlant = plant
-                            } label: {
-                                HStack(spacing: PQSpacing.md) {
-                                    PlantArchiveThumbnail(
-                                        plant: plant,
-                                        isObserved: isObserved
-                                    )
-
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(isObserved ? plant.name : "待确认植物")
-                                            .font(.title3.bold())
-                                            .foregroundStyle(PQColor.ink)
-                                        Text(
-                                            isObserved
-                                                ? plant.scientificName
-                                                : "先完成一次身份观察，逐步解锁"
-                                        )
-                                            .font(.caption.italic())
-                                            .foregroundStyle(PQColor.moss)
-                                        Text(isObserved ? plant.summary : "已有现场记录，身份仍是暂时假设")
-                                            .font(.subheadline)
-                                            .foregroundStyle(PQColor.mutedInk)
-                                            .multilineTextAlignment(.leading)
-                                    }
-
-                                    Spacer()
-                                        Text(isObserved ? "已确认" : observationRecords.isEmpty ? "待发现" : "待确认")
-                                            .font(.caption2.bold())
-                                        .foregroundStyle(isObserved ? PQColor.forest : PQColor.sky)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 6)
-                                        .background(
-                                            (isObserved ? PQColor.sproutSurface : PQColor.skySurface),
-                                            in: Capsule()
-                                        )
+                                withAnimation(
+                                    reduceMotion ? nil : PQMotion.selection
+                                ) {
+                                    isShowingAllPlants.toggle()
                                 }
-                                .paperCard(padding: 12)
+                                HapticFeedback.selection()
+                            } label: {
+                                Text(isShowingAllPlants ? "只看记录" : "全部植物")
+                                    .font(.caption.bold())
+                                    .foregroundStyle(PQColor.forest)
+                                    .padding(.horizontal, 11)
+                                    .frame(minHeight: 32)
+                                    .background(
+                                        PQColor.sprout.opacity(0.12),
+                                        in: Capsule()
+                                    )
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel(
+                                isShowingAllPlants ? "只看已记录植物" : "查看全部校园植物"
+                            )
+                        }
+
+                        if visiblePlants.isEmpty {
+                            CodexEmptyState()
+                        } else {
+                            LazyVGrid(
+                                columns: [
+                                    GridItem(.flexible(minimum: 0), spacing: 12),
+                                    GridItem(.flexible(minimum: 0), spacing: 12)
+                                ],
+                                spacing: 12
+                            ) {
+                                ForEach(visiblePlants) { plant in
+                                    let progress = codexProgress(for: plant)
+                                    Button {
+                                        selectedPlant = plant
+                                        HapticFeedback.selection()
+                                    } label: {
+                                        CodexPlantCard(
+                                            plant: plant,
+                                            progress: progress
+                                        )
+                                    }
+                                    .buttonStyle(CodexPlantCardButtonStyle())
+                                    .transition(
+                                        reduceMotion
+                                            ? .opacity
+                                            : .asymmetric(
+                                                insertion: .opacity.combined(with: .scale(scale: 0.97)),
+                                                removal: .opacity
+                                            )
+                                    )
+                                    .accessibilityIdentifier("codex-plant-card-\(plant.id)")
+                                }
+                            }
                         }
                     }
-                    .frame(maxWidth: 760)
-                    .frame(maxWidth: .infinity)
-                    .padding(PQSpacing.md)
-                    .padding(.bottom, PQSpacing.xl)
+                    .frame(maxWidth: PQLayout.contentMaxWidth)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.horizontal, PQLayout.screenPadding)
+                    .padding(.vertical, PQSpacing.lg)
                 }
             }
             .sheet(item: $selectedPlant) { plant in
@@ -586,8 +596,199 @@ private struct PlantLibraryView: View {
                     },
                     legacyIdentityConfirmed: appState.hasDiscoveredPlant(plant.id)
                 )
+                .presentationDetents([.height(560), .large])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(30)
+                .presentationBackground(PQColor.fieldPaper)
             }
         }
+    }
+
+    private var visiblePlants: [PlantProfile] {
+        guard isShowingAllPlants else {
+            return SampleContent.plants.filter { codexProgress(for: $0).hasBeenSeen }
+        }
+        return SampleContent.plants
+    }
+
+    private var codexHeader: some View {
+        HStack(alignment: .bottom, spacing: 12) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("植物图鉴")
+                    .font(.system(.largeTitle, design: .serif, weight: .bold))
+                    .tracking(-0.5)
+                    .foregroundStyle(PQColor.ink)
+                HStack(spacing: 7) {
+                    Image(systemName: "leaf.fill")
+                        .font(.caption.bold())
+                    Text("遇见先记录")
+                    Text("·")
+                    Image(systemName: "lock.open.fill")
+                        .font(.caption.bold())
+                    Text("逐步解锁习性")
+                }
+                .font(.caption)
+                .foregroundStyle(PQColor.moss)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "books.vertical.fill")
+                .font(.title2)
+                .foregroundStyle(PQColor.terracotta)
+                .frame(width: 48, height: 48)
+                .background(PQColor.sunlight.opacity(0.28), in: Circle())
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func codexProgress(for plant: PlantProfile) -> PlantCodexProgress {
+        let records = appState.plantObservations.filter {
+            $0.hypothesisPlantID == plant.id
+        }
+        let confirmedRecords = records.filter(\.identityConfirmed)
+        let legacyConfirmed = appState.hasDiscoveredPlant(plant.id)
+        let confirmedCount = max(confirmedRecords.count, legacyConfirmed ? 1 : 0)
+        let hasSeasonalEvidence = confirmedRecords.contains {
+            !$0.recordedPhenologyMarkers.isEmpty || !$0.recordedFindings.isEmpty
+        }
+        let level = legacyConfirmed || !confirmedRecords.isEmpty
+            ? min(4, max(1, min(3, confirmedCount)) + (hasSeasonalEvidence ? 1 : 0))
+            : 0
+        return PlantCodexProgress(
+            observationCount: max(records.count, legacyConfirmed ? 1 : 0),
+            confirmedCount: confirmedCount,
+            level: level,
+            hasBeenSeen: !records.isEmpty || legacyConfirmed
+        )
+    }
+}
+
+private struct PlantCodexProgress: Equatable {
+    let observationCount: Int
+    let confirmedCount: Int
+    let level: Int
+    let hasBeenSeen: Bool
+
+    var isConfirmed: Bool { confirmedCount > 0 }
+    var progress: Double { Double(level) / 4.0 }
+}
+
+private struct CodexEmptyState: View {
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "leaf.circle")
+                .font(.system(size: 34, weight: .light))
+                .foregroundStyle(PQColor.moss)
+            Text("还没有现场记录")
+                .font(.headline)
+                .foregroundStyle(PQColor.ink)
+            Text("在探索里遇见一株植物，它会出现在这里。")
+                .font(.caption)
+                .foregroundStyle(PQColor.mutedInk)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 34)
+        .paperCard()
+    }
+}
+
+private struct CodexPlantCard: View {
+    let plant: PlantProfile
+    let progress: PlantCodexProgress
+
+    private var accent: Color {
+        if !progress.hasBeenSeen { return PQColor.mutedInk.opacity(0.42) }
+        if !progress.isConfirmed { return PQColor.sky }
+        return progress.level >= 3 ? PQColor.terracotta : PQColor.moss
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            ZStack(alignment: .topTrailing) {
+                PlantArtwork(plant: plant)
+                    .saturation(progress.isConfirmed ? 1 : 0)
+                    .opacity(progress.hasBeenSeen ? 1 : 0.32)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 144)
+                    .clipped()
+
+                if !progress.hasBeenSeen {
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .fill(PQColor.parchment.opacity(0.56))
+                    Image(systemName: "questionmark")
+                        .font(.system(size: 32, weight: .semibold))
+                        .foregroundStyle(PQColor.mutedInk.opacity(0.65))
+                }
+
+                Image(systemName: progress.isConfirmed ? "checkmark.seal.fill" : progress.hasBeenSeen ? "questionmark" : "lock.fill")
+                    .font(.caption.bold())
+                    .foregroundStyle(progress.isConfirmed ? .white : PQColor.ink.opacity(0.68))
+                    .frame(width: 30, height: 30)
+                    .background(
+                        progress.isConfirmed ? accent : PQColor.parchment.opacity(0.88),
+                        in: Circle()
+                    )
+                    .padding(9)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(progress.isConfirmed ? plant.name : progress.hasBeenSeen ? "待确认植物" : "未遇见")
+                    .font(.headline.bold())
+                    .foregroundStyle(PQColor.ink)
+                    .lineLimit(1)
+                HStack(spacing: 5) {
+                    if progress.isConfirmed {
+                        Text("已解锁")
+                        Text("\(progress.level)/4")
+                            .monospacedDigit()
+                    } else if progress.hasBeenSeen {
+                        Text("现场记录")
+                    } else {
+                        Text("探索后解锁")
+                    }
+                    Spacer(minLength: 0)
+                }
+                .font(.caption2.bold())
+                .foregroundStyle(accent)
+
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule()
+                            .fill(accent.opacity(0.14))
+                        Capsule()
+                            .fill(accent)
+                            .frame(width: proxy.size.width * progress.progress)
+                    }
+                }
+                .frame(height: 5)
+                .opacity(progress.isConfirmed ? 1 : 0.45)
+            }
+            .padding(.horizontal, 11)
+            .padding(.bottom, 12)
+        }
+        .background(PQColor.parchment.opacity(0.82), in: RoundedRectangle(cornerRadius: 23, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 23, style: .continuous)
+                .stroke(accent.opacity(progress.hasBeenSeen ? 0.48 : 0.18), lineWidth: progress.isConfirmed ? 1.4 : 1)
+        }
+        .shadow(color: PQColor.ink.opacity(0.07), radius: 10, y: 5)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+            progress.isConfirmed
+                ? "(plant.name)，已解锁 (progress.level) / 4"
+                : progress.hasBeenSeen ? "待确认植物，已有现场记录" : "未遇见植物"
+        )
+    }
+}
+
+private struct CodexPlantCardButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.975 : 1)
+            .brightness(configuration.isPressed ? -0.018 : 0)
+            .animation(reduceMotion ? nil : PQMotion.press, value: configuration.isPressed)
     }
 }
 
