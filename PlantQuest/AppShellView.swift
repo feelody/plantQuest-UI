@@ -501,7 +501,6 @@ private struct PlantLibraryView: View {
     @EnvironmentObject private var appState: AppState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedPlant: PlantProfile?
-    @State private var isShowingAllPlants = true
 
     var body: some View {
         NavigationStack {
@@ -521,29 +520,7 @@ private struct PlantLibraryView: View {
                             Text("图鉴墙")
                                 .font(.title2.bold())
                                 .foregroundStyle(PQColor.ink)
-                            Spacer()
-                            Button {
-                                withAnimation(
-                                    reduceMotion ? nil : PQMotion.selection
-                                ) {
-                                    isShowingAllPlants.toggle()
-                                }
-                                HapticFeedback.selection()
-                            } label: {
-                                Text(isShowingAllPlants ? "只看记录" : "全部植物")
-                                    .font(.caption.bold())
-                                    .foregroundStyle(PQColor.forest)
-                                    .padding(.horizontal, 11)
-                                    .frame(minHeight: 32)
-                                    .background(
-                                        PQColor.sprout.opacity(0.12),
-                                        in: Capsule()
-                                    )
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(
-                                isShowingAllPlants ? "只看已记录植物" : "查看全部校园植物"
-                            )
+                            Spacer(minLength: 0)
                         }
 
                         if visiblePlants.isEmpty {
@@ -605,9 +582,6 @@ private struct PlantLibraryView: View {
     }
 
     private var visiblePlants: [PlantProfile] {
-        guard isShowingAllPlants else {
-            return SampleContent.plants.filter { codexProgress(for: $0).hasBeenSeen }
-        }
         return SampleContent.plants
     }
 
@@ -647,29 +621,95 @@ private struct PlantLibraryView: View {
         let confirmedRecords = records.filter(\.identityConfirmed)
         let legacyConfirmed = appState.hasDiscoveredPlant(plant.id)
         let confirmedCount = max(confirmedRecords.count, legacyConfirmed ? 1 : 0)
-        let hasSeasonalEvidence = confirmedRecords.contains {
-            !$0.recordedPhenologyMarkers.isEmpty || !$0.recordedFindings.isEmpty
-        }
-        let level = legacyConfirmed || !confirmedRecords.isEmpty
-            ? min(4, max(1, min(3, confirmedCount)) + (hasSeasonalEvidence ? 1 : 0))
-            : 0
+        let learnedTopics = learnedKnowledgeTopics(
+            from: confirmedRecords,
+            legacyConfirmed: legacyConfirmed
+        )
         return PlantCodexProgress(
             observationCount: max(records.count, legacyConfirmed ? 1 : 0),
             confirmedCount: confirmedCount,
-            level: level,
+            learnedTopics: learnedTopics,
             hasBeenSeen: !records.isEmpty || legacyConfirmed
         )
     }
 }
 
+private enum CodexKnowledgeTopic: String, CaseIterable, Hashable {
+    case identity
+    case leaf
+    case bark
+    case flowerFruit
+    case season
+    case habitat
+    case comparison
+
+    var title: String {
+        switch self {
+        case .identity: "身份"
+        case .leaf: "叶片"
+        case .bark: "树皮"
+        case .flowerFruit: "花果"
+        case .season: "季节"
+        case .habitat: "生境"
+        case .comparison: "比较"
+        }
+    }
+}
+
+private func learnedKnowledgeTopics(
+    from records: [PlantObservationRecord],
+    legacyConfirmed: Bool
+) -> Set<CodexKnowledgeTopic> {
+    guard legacyConfirmed || records.contains(where: \.identityConfirmed) else {
+        return []
+    }
+
+    var topics: Set<CodexKnowledgeTopic> = [.identity]
+    let observedTraits = Set(records.flatMap { $0.traitObservations.keys })
+    let leafTraits = Set([
+        PlantRecognitionTrait.leafShape.rawValue,
+        PlantRecognitionTrait.leafMargin.rawValue,
+        PlantRecognitionTrait.leafArrangement.rawValue,
+        PlantRecognitionTrait.leafVein.rawValue
+    ])
+
+    if observedTraits.intersection(leafTraits).count >= 2 {
+        topics.insert(.leaf)
+    }
+    if observedTraits.contains(PlantRecognitionTrait.bark.rawValue) {
+        topics.insert(.bark)
+    }
+    if records.contains(where: { record in
+        record.recordedPhenologyMarkers.contains { $0.category == .flowerAndFruit }
+    }) {
+        topics.insert(.flowerFruit)
+    }
+    if records.contains(where: { !$0.recordedPhenologyMarkers.isEmpty }) {
+        topics.insert(.season)
+    }
+    if records.contains(where: {
+        !$0.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && $0.note != "完成植物身份判断"
+    }) {
+        topics.insert(.habitat)
+    }
+    if observedTraits.intersection(leafTraits).count >= 3 {
+        topics.insert(.comparison)
+    }
+    return topics
+}
+
 private struct PlantCodexProgress: Equatable {
     let observationCount: Int
     let confirmedCount: Int
-    let level: Int
+    let learnedTopics: Set<CodexKnowledgeTopic>
     let hasBeenSeen: Bool
 
-    var isConfirmed: Bool { confirmedCount > 0 }
-    var progress: Double { Double(level) / 4.0 }
+    var isConfirmed: Bool { learnedTopics.contains(.identity) }
+    var learnedCount: Int { learnedTopics.count }
+    var progress: Double {
+        Double(learnedCount) / Double(CodexKnowledgeTopic.allCases.count)
+    }
 }
 
 private struct CodexEmptyState: View {
@@ -734,45 +774,87 @@ private struct CodexBotanicalIllustration: View {
 
     @ViewBuilder
     private var illustration: some View {
+        CodexVariantIllustration(
+            accent: accent,
+            variant: illustrationVariant
+        )
+    }
+
+    private var illustrationVariant: Int {
         switch plant.id {
-        case "ginkgo":
-            CodexFanLeafIllustration(accent: accent)
-        case "cherry", "magnolia", "southern-magnolia", "crape-myrtle", "chinese-flowering-crabapple":
-            CodexFlowerBranchIllustration(accent: accent)
-        case "deodar-cedar", "dawn-redwood":
-            CodexNeedleBranchIllustration(accent: accent)
+        case "chinese-elm": 0
+        case "plane-tree": 1
+        case "ginkgo": 2
+        case "magnolia": 3
+        case "camphor": 4
+        case "osmanthus": 5
+        case "privet": 6
+        case "loquat": 7
+        case "cherry": 8
+        case "weeping-willow": 9
+        case "goldenrain-tree": 10
+        case "purpleleaf-plum": 11
+        case "japanese-maple": 12
+        case "deodar-cedar": 13
+        case "dawn-redwood": 14
+        case "southern-magnolia": 15
+        case "chinese-flowering-crabapple": 16
+        case "crape-myrtle": 17
+        case "chinese-holly": 18
+        case "oleander": 19
+        default: 20
+        }
+    }
+}
+
+private struct CodexVariantIllustration: View {
+    let accent: Color
+    let variant: Int
+
+    @ViewBuilder
+    var body: some View {
+        switch variant % 5 {
+        case 0:
+            CodexLeafSprigIllustration(accent: accent, variant: variant)
+        case 1:
+            CodexFanLeafIllustration(accent: accent, variant: variant)
+        case 2:
+            CodexFlowerBranchIllustration(accent: accent, variant: variant)
+        case 3:
+            CodexNeedleBranchIllustration(accent: accent, variant: variant)
         default:
-            CodexLeafSprigIllustration(accent: accent)
+            CodexBerryBranchIllustration(accent: accent, variant: variant)
         }
     }
 }
 
 private struct CodexLeafSprigIllustration: View {
     let accent: Color
+    var variant: Int = 0
 
     var body: some View {
         ZStack {
             Capsule()
                 .fill(PQColor.deepCanopy.opacity(0.46))
                 .frame(width: 132, height: 5)
-                .rotationEffect(.degrees(-20))
+                .rotationEffect(.degrees(Double(-20 + variant * 3)))
 
-            Image(systemName: "leaf.fill")
-                .font(.system(size: 42, weight: .medium))
+            Image(systemName: variant.isMultiple(of: 2) ? "leaf.fill" : "leaf")
+                .font(.system(size: CGFloat(36 + variant % 8), weight: .medium))
                 .offset(x: -34, y: -18)
-                .rotationEffect(.degrees(-52))
-            Image(systemName: "leaf.fill")
-                .font(.system(size: 48, weight: .medium))
+                .rotationEffect(.degrees(Double(-52 + variant * 4)))
+            Image(systemName: variant % 3 == 0 ? "leaf.fill" : "leaf")
+                .font(.system(size: CGFloat(44 + variant % 7), weight: .medium))
                 .offset(x: 2, y: -4)
-                .rotationEffect(.degrees(-16))
+                .rotationEffect(.degrees(Double(-16 - variant * 2)))
             Image(systemName: "leaf.fill")
-                .font(.system(size: 38, weight: .medium))
+                .font(.system(size: CGFloat(32 + variant % 9), weight: .medium))
                 .offset(x: 35, y: 22)
-                .rotationEffect(.degrees(20))
+                .rotationEffect(.degrees(Double(20 + variant * 3)))
             Image(systemName: "leaf.fill")
-                .font(.system(size: 30, weight: .medium))
+                .font(.system(size: CGFloat(26 + variant % 8), weight: .medium))
                 .offset(x: -3, y: 32)
-                .rotationEffect(.degrees(150))
+                .rotationEffect(.degrees(Double(150 - variant * 2)))
         }
         .frame(width: 180, height: 115)
     }
@@ -780,6 +862,7 @@ private struct CodexLeafSprigIllustration: View {
 
 private struct CodexFanLeafIllustration: View {
     let accent: Color
+    var variant: Int = 0
 
     var body: some View {
         ZStack {
@@ -791,9 +874,9 @@ private struct CodexFanLeafIllustration: View {
 
             ForEach([-42.0, -22.0, 0.0, 22.0, 42.0], id: \.self) { angle in
                 Image(systemName: "leaf.fill")
-                    .font(.system(size: 38, weight: .medium))
-                    .rotationEffect(.degrees(angle - 90))
-                    .offset(y: -25)
+                    .font(.system(size: CGFloat(34 + variant % 8), weight: .medium))
+                    .rotationEffect(.degrees(angle - 90 + Double(variant * 2)))
+                    .offset(y: CGFloat(-25 + variant % 7))
                     .rotationEffect(.degrees(angle * 0.18))
             }
 
@@ -808,6 +891,7 @@ private struct CodexFanLeafIllustration: View {
 
 private struct CodexFlowerBranchIllustration: View {
     let accent: Color
+    var variant: Int = 0
 
     var body: some View {
         ZStack {
@@ -816,9 +900,9 @@ private struct CodexFlowerBranchIllustration: View {
                 .frame(width: 150, height: 5)
                 .rotationEffect(.degrees(-14))
 
-            flower(at: CGPoint(x: -48, y: -20), scale: 0.9)
-            flower(at: CGPoint(x: 2, y: -2), scale: 1.1)
-            flower(at: CGPoint(x: 46, y: 22), scale: 0.78)
+            flower(at: CGPoint(x: -48, y: -20 + CGFloat(variant % 6)), scale: 0.9)
+            flower(at: CGPoint(x: 2, y: -2), scale: CGFloat(1.0 + Double(variant % 4) * 0.06))
+            flower(at: CGPoint(x: 46, y: 22 - CGFloat(variant % 5)), scale: 0.78)
         }
         .frame(width: 180, height: 115)
     }
@@ -843,6 +927,7 @@ private struct CodexFlowerBranchIllustration: View {
 
 private struct CodexNeedleBranchIllustration: View {
     let accent: Color
+    var variant: Int = 0
 
     var body: some View {
         ZStack {
@@ -854,9 +939,35 @@ private struct CodexNeedleBranchIllustration: View {
             ForEach(0..<7, id: \.self) { index in
                 Capsule()
                     .fill(accent.opacity(0.82))
-                    .frame(width: 5, height: 31)
-                    .rotationEffect(.degrees(Double(index % 2 == 0 ? -28 : 28)))
+                    .frame(width: CGFloat(4 + variant % 3), height: CGFloat(27 + variant % 9))
+                    .rotationEffect(.degrees(Double(index % 2 == 0 ? -28 : 28) + Double(variant)))
                     .offset(x: CGFloat(index - 3) * 20, y: CGFloat(index - 3) * -7)
+            }
+        }
+        .frame(width: 180, height: 115)
+    }
+}
+
+private struct CodexBerryBranchIllustration: View {
+    let accent: Color
+    let variant: Int
+
+    var body: some View {
+        ZStack {
+            Capsule()
+                .fill(PQColor.deepCanopy.opacity(0.48))
+                .frame(width: 148, height: 5)
+                .rotationEffect(.degrees(Double(-12 + variant)))
+
+            ForEach(0..<4, id: \.self) { index in
+                Image(systemName: index.isMultiple(of: 2) ? "leaf.fill" : "circle.fill")
+                    .font(.system(size: CGFloat(26 + (variant + index) % 10), weight: .medium))
+                    .foregroundStyle(index.isMultiple(of: 2) ? accent : PQColor.terracotta)
+                    .offset(
+                        x: CGFloat(index - 2) * 30,
+                        y: CGFloat((index % 2) * 28 - 20)
+                    )
+                    .rotationEffect(.degrees(Double(variant * 3 + index * 14)))
             }
         }
         .frame(width: 180, height: 115)
@@ -870,7 +981,7 @@ private struct CodexPlantCard: View {
     private var accent: Color {
         if !progress.hasBeenSeen { return PQColor.mutedInk.opacity(0.42) }
         if !progress.isConfirmed { return PQColor.sky }
-        return progress.level >= 3 ? PQColor.terracotta : PQColor.moss
+        return progress.learnedCount >= 4 ? PQColor.terracotta : PQColor.moss
     }
 
     var body: some View {
@@ -909,8 +1020,8 @@ private struct CodexPlantCard: View {
                     .lineLimit(1)
                 HStack(spacing: 5) {
                     if progress.isConfirmed {
-                        Text("已解锁")
-                        Text("\(progress.level)/4")
+                        Text("已学")
+                        Text("\(progress.learnedCount)/\(CodexKnowledgeTopic.allCases.count)")
                             .monospacedDigit()
                     } else if progress.hasBeenSeen {
                         Text("现场记录")
@@ -946,7 +1057,7 @@ private struct CodexPlantCard: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
             progress.isConfirmed
-                ? "(plant.name)，已解锁 (progress.level) / 4"
+                ? "\(plant.name)，已学习 \(progress.learnedCount) 个知识点"
                 : progress.hasBeenSeen ? "待确认植物，已有现场记录" : "未遇见植物"
         )
     }
@@ -1082,13 +1193,11 @@ private struct PlantDetailView: View {
         max(confirmedRecords.count, legacyIdentityConfirmed ? 1 : 0)
     }
 
-    private var knowledgeLevel: Int {
-        guard identityIsConfirmed else { return 0 }
-        let visitLevel = max(1, min(3, effectiveConfirmedCount))
-        let hasSeasonalEvidence = confirmedRecords.contains {
-            !$0.recordedPhenologyMarkers.isEmpty || !$0.recordedFindings.isEmpty
-        }
-        return min(4, visitLevel + (hasSeasonalEvidence ? 1 : 0))
+    private var learnedTopics: Set<CodexKnowledgeTopic> {
+        learnedKnowledgeTopics(
+            from: confirmedRecords,
+            legacyConfirmed: legacyIdentityConfirmed
+        )
     }
 
     var body: some View {
@@ -1144,7 +1253,7 @@ private struct PlantDetailView: View {
                         PlantKnowledgeProgressCard(
                             observationCount: effectiveObservationCount,
                             confirmedCount: effectiveConfirmedCount,
-                            level: knowledgeLevel
+                            learnedCount: learnedTopics.count
                         )
 
                         Text(
@@ -1156,10 +1265,10 @@ private struct PlantDetailView: View {
                             .foregroundStyle(PQColor.forest)
                             .padding(.horizontal, 2)
 
-                        if knowledgeLevel >= 1 {
+                        if learnedTopics.contains(.leaf) {
                             PlantTraitGrid(plant: plant)
                         } else {
-                            PlantLockedKnowledgeCard(title: "叶片特征", level: "完成身份观察后解锁")
+                            PlantLockedKnowledgeCard(title: "叶片特征", level: "记录两项叶片特征后解锁")
                         }
                         PlantObservationGallery(
                             plant: plant,
@@ -1170,42 +1279,42 @@ private struct PlantDetailView: View {
                             title: "叶片",
                             symbol: "leaf.fill",
                             text: plant.leaf,
-                            requiredLevel: 1
+                            topic: .leaf
                         )
                         knowledgeSection(
                             title: "树皮",
                             symbol: "tree.fill",
                             text: plant.bark,
-                            requiredLevel: 2
+                            topic: .bark
                         )
                         knowledgeSection(
                             title: "花与果实",
                             symbol: "camera.macro",
                             text: plant.flowerFruit,
-                            requiredLevel: 2
+                            topic: .flowerFruit
                         )
                         knowledgeSection(
                             title: "季节变化",
                             symbol: "calendar",
                             text: plant.season,
-                            requiredLevel: 3
+                            topic: .season
                         )
                         knowledgeSection(
                             title: "校园生境",
                             symbol: "location.fill",
                             text: plant.habitat,
-                            requiredLevel: 3
+                            topic: .habitat
                         )
                         knowledgeSection(
                             title: "相似植物比较",
                             symbol: "square.on.square",
                             text: plant.comparison,
-                            requiredLevel: 4
+                            topic: .comparison
                         )
-                        if knowledgeLevel >= 3 {
+                        if learnedTopics.contains(.season) {
                             ObservationTipCard(text: plant.observationTip)
                         }
-                        if knowledgeLevel >= 4 {
+                        if learnedTopics.contains(.comparison) {
                             RelatedQuestSection(questIDs: plant.relatedQuestIDs)
                         }
                     }
@@ -1228,14 +1337,14 @@ private struct PlantDetailView: View {
         title: String,
         symbol: String,
         text: String,
-        requiredLevel: Int
+        topic: CodexKnowledgeTopic
     ) -> some View {
-        if knowledgeLevel >= requiredLevel {
+        if learnedTopics.contains(topic) {
             PlantFactSection(title: title, symbol: symbol, text: text)
         } else {
             PlantLockedKnowledgeCard(
                 title: title,
-                level: "再完成\(requiredLevel - knowledgeLevel)次观察解锁"
+                level: "学会\(topic.title)相关观察后解锁"
             )
         }
     }
@@ -1244,7 +1353,9 @@ private struct PlantDetailView: View {
 private struct PlantKnowledgeProgressCard: View {
     let observationCount: Int
     let confirmedCount: Int
-    let level: Int
+    let learnedCount: Int
+
+    private var knowledgeTotal: Int { CodexKnowledgeTopic.allCases.count }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -1252,13 +1363,13 @@ private struct PlantKnowledgeProgressCard: View {
                 Circle()
                     .stroke(PQColor.forest.opacity(0.12), lineWidth: 6)
                 Circle()
-                    .trim(from: 0, to: CGFloat(level) / 4)
+                    .trim(from: 0, to: CGFloat(learnedCount) / CGFloat(knowledgeTotal))
                     .stroke(
                         PQColor.terracotta,
                         style: StrokeStyle(lineWidth: 6, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
-                Text("L\(level)")
+                Text("\(learnedCount)")
                     .font(.caption.bold().monospacedDigit())
                     .foregroundStyle(PQColor.forest)
             }
@@ -1267,7 +1378,7 @@ private struct PlantKnowledgeProgressCard: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(
                     confirmedCount > 0
-                        ? "已确认 · 解锁 \(level) / 4"
+                        ? "已确认 · 学会 \(learnedCount) / \(knowledgeTotal) 个知识点"
                         : "暂时记录 · 等待确认"
                 )
                     .font(.headline)
@@ -1275,7 +1386,7 @@ private struct PlantKnowledgeProgressCard: View {
                 Text(
                     observationCount == 0
                         ? "第一次遇见 · 现场记录"
-                        : "\(observationCount) 次现场记录"
+                        : "现场记录 \(observationCount) 条 · 可继续学习"
                 )
                     .font(.caption)
                     .foregroundStyle(PQColor.mutedInk)

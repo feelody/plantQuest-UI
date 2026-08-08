@@ -79,14 +79,11 @@ struct PlantRecognitionWorkbench: View {
     }
 
     var body: some View {
-        ViewThatFits(in: .vertical) {
+        ScrollView(showsIndicators: true) {
             workbenchContent
-
-            ScrollView(showsIndicators: true) {
-                workbenchContent
-            }
-            .scrollBounceBehavior(.basedOnSize)
+                .padding(.bottom, 6)
         }
+        .scrollBounceBehavior(.basedOnSize)
         .background(PQColor.elevated.opacity(0.98), in: RoundedRectangle(cornerRadius: 28))
         .overlay {
             RoundedRectangle(cornerRadius: 28)
@@ -331,69 +328,67 @@ struct PlantRecognitionWorkbench: View {
                 options: identification.options(for: trait),
                 selection: observations[trait.rawValue],
                 onSelect: { option in
-                    withAnimation(
-                        PQMotion.respectingReduceMotion(
-                            reduceMotion,
-                            preferred: PQMotion.selection
-                        )
-                    ) {
-                        onRecordTrait(trait, option)
-                    }
+                    // Trait selection is a high-frequency input. Keep the
+                    // options anchored; only the selected state should change.
+                    onRecordTrait(trait, option)
                     HapticFeedback.selection()
                 }
             )
 
-            if let recordedValue = observations[trait.rawValue] {
-                HStack(spacing: 8) {
-                    Label(recordedValue, systemImage: "checkmark.circle.fill")
-                        .font(.caption.bold())
-                        .foregroundStyle(PQColor.forest)
-                        .lineLimit(1)
-                    Spacer(minLength: 4)
-                    Label("\(remainingCandidateCount) 个候选", systemImage: "square.stack.3d.up.fill")
-                        .font(.caption2.bold().monospacedDigit())
-                        .foregroundStyle(PQColor.forest)
+            Group {
+                if let recordedValue = observations[trait.rawValue] {
+                    HStack(spacing: 8) {
+                        Label(recordedValue, systemImage: "checkmark.circle.fill")
+                            .font(.caption.bold())
+                            .foregroundStyle(PQColor.forest)
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
+                        Label("\(remainingCandidateCount) 个候选", systemImage: "square.stack.3d.up.fill")
+                            .font(.caption2.bold().monospacedDigit())
+                            .foregroundStyle(PQColor.forest)
+                    }
+                    .padding(.horizontal, 11)
+                    .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
+                    .background(
+                        LinearGradient(
+                            colors: [
+                                PQColor.sunlight.opacity(0.12),
+                                PQColor.sprout.opacity(0.10)
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 14)
+                    )
+                } else {
+                    Color.clear
+                        .frame(maxWidth: .infinity, minHeight: 38)
                 }
-                .padding(.horizontal, 11)
-                .frame(minHeight: 38)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    LinearGradient(
-                        colors: [
-                            PQColor.sunlight.opacity(0.12),
-                            PQColor.sprout.opacity(0.10)
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    ),
-                    in: RoundedRectangle(cornerRadius: 14)
-                )
-                .transition(.opacity.combined(with: .move(edge: .top)))
             }
 
-            if
-                observations[trait.rawValue] != nil,
-                !isReady,
-                let nextTrait = identification.nextTrait,
-                nextTrait != trait
-            {
+            if observations[trait.rawValue] != nil, !isReady {
                 Button {
-                    withAnimation(
-                        PQMotion.respectingReduceMotion(
-                            reduceMotion,
-                            preferred: PQMotion.navigation
-                        )
-                    ) {
+                    if let nextTrait = identification.nextTrait, nextTrait != trait {
                         activeTrait = nextTrait
+                    } else {
+                        // All useful traits have been recorded but the current
+                        // hypothesis conflicts. Return to the candidate strip
+                        // instead of leaving the student at a dead end.
+                        showsCandidatePicker = true
                     }
                     HapticFeedback.selection()
                 } label: {
-                    Label("再看 \(nextTrait.title)", systemImage: "arrow.right.circle.fill")
+                    Label(
+                        identification.nextTrait.map { "再看 \($0.title)" } ?? "比较候选",
+                        systemImage: identification.nextTrait == nil
+                            ? "square.stack.3d.up.fill"
+                            : "arrow.right.circle.fill"
+                    )
                         .font(.caption.bold())
                         .frame(maxWidth: .infinity, minHeight: 42)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(PQColor.moss)
+                .tint(identification.nextTrait == nil ? PQColor.terracotta : PQColor.moss)
             }
         }
     }
@@ -703,7 +698,9 @@ private struct PlantTraitObservationRow: View {
                 .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(PQColor.sunlight.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
-                .transition(.opacity.combined(with: .move(edge: .top)))
+            } else {
+                Color.clear
+                    .frame(maxWidth: .infinity, minHeight: 52)
             }
         }
         .padding(11)
