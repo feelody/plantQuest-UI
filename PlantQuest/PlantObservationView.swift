@@ -16,7 +16,6 @@ struct PlantObservationFlowView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var appState: AppState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @GestureState private var edgeSwipeDistance: CGFloat = 0
 
     @State private var stage: Stage = .chooseMethod
     @State private var transitionEdge: Edge = .trailing
@@ -48,6 +47,16 @@ struct PlantObservationFlowView: View {
     @State private var saveError: String?
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var isImportingPhoto = false
+    @State private var edgeSwipeDistance: CGFloat = 0
+
+    private var stageTransition: AnyTransition {
+        reduceMotion
+            ? .opacity
+            : .asymmetric(
+                insertion: .move(edge: transitionEdge).combined(with: .opacity),
+                removal: .identity
+            )
+    }
 
     init(
         revisitRecord: PlantObservationRecord? = nil,
@@ -65,21 +74,26 @@ struct PlantObservationFlowView: View {
     }
 
     var body: some View {
-        ZStack {
-            PQColor.canvas.ignoresSafeArea()
-            stageContent
-                .id(stage)
-                .transition(
-                    .asymmetric(
-                        insertion: .move(edge: transitionEdge)
-                            .combined(with: .opacity),
-                        removal: .identity
-                    )
-                )
-                .zIndex(1)
+        GeometryReader { proxy in
+            ZStack {
+                PQColor.canvas.ignoresSafeArea()
+
+                stageContent(for: stage)
+                    .id(stage)
+                    .transition(stageTransition)
+                    .zIndex(1)
+
+                if let previousStage, edgeSwipeDistance > 0 {
+                    stageContent(for: previousStage)
+                        .id("edge-preview-\(previousStage)")
+                        .frame(width: proxy.size.width)
+                        .offset(x: -proxy.size.width + edgeSwipeDistance)
+                        .zIndex(2)
+                }
+            }
+            .overlay(alignment: .leading) { edgeBackIndicator }
+            .simultaneousGesture(edgeBackGesture(containerWidth: proxy.size.width))
         }
-        .overlay(alignment: .leading) { edgeBackIndicator }
-        .simultaneousGesture(edgeBackGesture)
         .sheet(
             isPresented: Binding(
                 get: { cameraExplanationSource != nil },
@@ -129,7 +143,7 @@ struct PlantObservationFlowView: View {
     }
 
     @ViewBuilder
-    private var stageContent: some View {
+    private func stageContent(for stage: Stage) -> some View {
         switch stage {
         case .chooseMethod:
             methodPicker
@@ -157,26 +171,60 @@ struct PlantObservationFlowView: View {
         }
     }
 
-    private var edgeBackGesture: some Gesture {
+    private func edgeBackGesture(containerWidth: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 12, coordinateSpace: .global)
-            .updating($edgeSwipeDistance) { value, state, _ in
+            .onChanged { value in
                 guard
                     previousStage != nil,
                     value.startLocation.x <= 30,
                     value.translation.width > 0,
                     abs(value.translation.height) < value.translation.width
                 else { return }
-                state = min(value.translation.width, 104)
+                edgeSwipeDistance = min(value.translation.width, containerWidth)
             }
             .onEnded { value in
                 guard
                     let previousStage,
                     value.startLocation.x <= 30,
-                    value.translation.width > 74,
+                    value.translation.width > 0,
                     abs(value.translation.height) < value.translation.width * 0.7
-                else { return }
+                else {
+                    withAnimation(
+                        reduceMotion ? nil : PQMotion.interactive
+                    ) {
+                        edgeSwipeDistance = 0
+                    }
+                    return
+                }
+
+                let width = max(containerWidth, 1)
+                let progress = min(max(value.translation.width / width, 0), 1)
+                let projectedProgress = min(
+                    max(value.predictedEndTranslation.width / width, 0),
+                    1
+                )
+                let shouldComplete = progress >= 0.34 || projectedProgress >= 0.58
+
+                guard shouldComplete else {
+                    withAnimation(
+                        reduceMotion ? nil : PQMotion.interactive
+                    ) {
+                        edgeSwipeDistance = 0
+                    }
+                    return
+                }
+
+                // The previous stage is already sitting under the finger. Commit
+                // without a second transition so it does not visibly jump back
+                // to the edge after the gesture completes.
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) {
+                    transitionEdge = .leading
+                    edgeSwipeDistance = 0
+                    stage = previousStage
+                }
                 HapticFeedback.selection()
-                navigate(to: previousStage, from: .leading)
             }
     }
 
@@ -206,7 +254,7 @@ struct PlantObservationFlowView: View {
         withAnimation(
             PQMotion.respectingReduceMotion(
                 reduceMotion,
-                preferred: PQMotion.page
+                preferred: PQMotion.navigation
             )
         ) {
             stage = destination
@@ -600,7 +648,11 @@ struct PlantObservationFlowView: View {
                                                     .foregroundStyle(PQColor.deepCanopy)
                                                     .frame(width: 22, height: 22)
                                                     .background(PQColor.leafAccent, in: Circle())
-                                                    .transition(.scale.combined(with: .opacity))
+                                                    .transition(
+                                                        reduceMotion
+                                                            ? .opacity
+                                                            : .scale.combined(with: .opacity)
+                                                    )
                                             }
                                         }
                                         .foregroundStyle(
@@ -985,7 +1037,12 @@ struct PlantObservationFlowView: View {
     }
 
     private func toggleEvidence(_ key: String) {
-        withAnimation(PQMotion.selection) {
+        withAnimation(
+            PQMotion.respectingReduceMotion(
+                reduceMotion,
+                preferred: PQMotion.selection
+            )
+        ) {
             if selectedEvidenceTraits.contains(key) {
                 selectedEvidenceTraits.remove(key)
             } else if selectedEvidenceTraits.count < requiredEvidenceCount {
@@ -1001,7 +1058,12 @@ struct PlantObservationFlowView: View {
     }
 
     private func selectPhenologyMarker(_ marker: PlantPhenologyMarker) {
-        withAnimation(PQMotion.selection) {
+        withAnimation(
+            PQMotion.respectingReduceMotion(
+                reduceMotion,
+                preferred: PQMotion.selection
+            )
+        ) {
             if selectedPhenologyMarkers.contains(marker) {
                 selectedPhenologyMarkers.remove(marker)
             } else {
@@ -1015,7 +1077,12 @@ struct PlantObservationFlowView: View {
     }
 
     private func toggleFinding(_ finding: PlantObservationFinding) {
-        withAnimation(PQMotion.selection) {
+        withAnimation(
+            PQMotion.respectingReduceMotion(
+                reduceMotion,
+                preferred: PQMotion.selection
+            )
+        ) {
             if selectedFindings.contains(finding) {
                 selectedFindings.remove(finding)
             } else if finding == .noVisibleChange {

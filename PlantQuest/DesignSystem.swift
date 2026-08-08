@@ -180,6 +180,8 @@ enum PQLayout {
 enum PQMotion {
     static let press = Animation.smooth(duration: 0.15)
     static let selection = Animation.smooth(duration: 0.24)
+    /// Short movement for ordinary navigation and interactive content changes.
+    static let navigation = Animation.easeInOut(duration: 0.28)
     static let page = Animation.smooth(duration: 0.50)
     static let reveal = Animation.smooth(duration: 0.39)
     static let emphasis = Animation.smooth(duration: 0.46)

@@ -403,7 +403,7 @@ private struct ARSpatialEvidenceScene: UIViewRepresentable {
             )
             seal.position = SIMD3(0, 0.17 - Float(count) * 0.145, -0.035)
             anchor.addChild(seal)
-            reveal(seal, delay: Double(count) * 0.20 + 0.12)
+            reveal(seal, delay: Double(count) * 0.08 + 0.06)
         }
 
         private func makeCard(index: Int) -> ModelEntity {
@@ -422,14 +422,18 @@ private struct ARSpatialEvidenceScene: UIViewRepresentable {
         private func reveal(_ entity: Entity, delay: TimeInterval) {
             guard !reduceMotion else { return }
             let finalTransform = entity.transform
-            entity.scale = SIMD3(repeating: 0.001)
+            entity.scale = SIMD3(
+                finalTransform.scale.x * 0.94,
+                finalTransform.scale.y * 0.94,
+                finalTransform.scale.z * 0.94
+            )
 
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
                 entity.move(
                     to: finalTransform,
                     relativeTo: entity.parent,
-                    duration: 0.42,
-                    timingFunction: .easeInOut
+                    duration: 0.28,
+                    timingFunction: .easeOut
                 )
             }
         }

@@ -31,6 +31,7 @@ struct HomeView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var classroomStore: ClassroomStore
     @EnvironmentObject private var profileStore: InvestigatorProfileStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var activeQuest: QuestLaunch?
     @State private var sheetRoute: HomeSheetRoute?
@@ -371,7 +372,9 @@ struct HomeView: View {
 
     private func selectJourneyStep(_ index: Int) {
         guard selectedJourneyStep != index else { return }
-        withAnimation(.easeInOut(duration: 0.24)) {
+        withAnimation(
+            reduceMotion ? nil : .easeInOut(duration: 0.24)
+        ) {
             selectedJourneyStep = index
         }
         HapticFeedback.selection()
@@ -394,7 +397,9 @@ struct HomeView: View {
             if index == 1 {
                 sheetRoute = .map
             } else {
-                withAnimation(.easeInOut(duration: 0.24)) {
+                withAnimation(
+                    reduceMotion ? nil : .easeInOut(duration: 0.24)
+                ) {
                     selectedJourneyStep = explorationStep
                 }
             }

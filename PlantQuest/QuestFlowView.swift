@@ -2531,8 +2531,8 @@ struct QuestFlowView: View {
             animation = .easeInOut(duration: 0.30)
             duration = .milliseconds(330)
         } else {
-            animation = PQMotion.page
-            duration = .milliseconds(540)
+            animation = PQMotion.navigation
+            duration = .milliseconds(300)
         }
 
         transitionTask?.cancel()
@@ -3114,7 +3114,11 @@ private struct EvidenceCollectionOverlay: View {
                             : 112
                     )
                     .scaleEffect(reduceMotion || !isLaunched ? 1 : 0.24)
-                    .opacity(isLaunched ? (reduceMotion ? 0 : 0.08) : 1)
+                    .opacity(
+                        reduceMotion
+                            ? (isLaunched ? 0 : 1)
+                            : isLaunched ? 0.08 : 1
+                    )
             }
         }
         .contentShape(Rectangle())
@@ -3182,20 +3186,20 @@ private struct EvidenceCollectionOverlay: View {
         guard !Task.isCancelled else { return }
 
         try? await Task.sleep(
-            for: reduceMotion ? .milliseconds(850) : .milliseconds(1_050)
+            for: reduceMotion ? .milliseconds(60) : .milliseconds(90)
         )
         guard !Task.isCancelled else { return }
 
         withAnimation(
             reduceMotion
-                ? .easeOut(duration: 0.18)
-                : .smooth(duration: 0.46, extraBounce: 0)
+                ? .easeOut(duration: 0.14)
+                : .easeOut(duration: 0.28)
         ) {
             isLaunched = true
         }
 
         try? await Task.sleep(
-            for: reduceMotion ? .milliseconds(220) : .milliseconds(520)
+            for: reduceMotion ? .milliseconds(140) : .milliseconds(220)
         )
         guard !Task.isCancelled else { return }
         onComplete()

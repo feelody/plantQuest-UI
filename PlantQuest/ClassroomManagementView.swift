@@ -3,6 +3,7 @@ import SwiftUI
 struct ClassroomManagementView: View {
     @EnvironmentObject private var classroomStore: ClassroomStore
     @EnvironmentObject private var profileStore: InvestigatorProfileStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("demoModeEnabled") private var demoModeEnabled = true
 
     @State private var code = ""
@@ -41,10 +42,19 @@ struct ClassroomManagementView: View {
 
                         if showsJoinForm {
                             joinForm
-                                .transition(.opacity.combined(with: .move(edge: .top)))
+                                .transition(
+                                    reduceMotion
+                                        ? .opacity
+                                        : .opacity.combined(with: .move(edge: .top))
+                                )
                         } else {
                             Button {
-                                withAnimation(PQMotion.selection) {
+                                withAnimation(
+                                    PQMotion.respectingReduceMotion(
+                                        reduceMotion,
+                                        preferred: PQMotion.selection
+                                    )
+                                ) {
                                     showsJoinForm = true
                                 }
                                 focusCodeField()

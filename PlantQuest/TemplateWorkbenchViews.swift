@@ -161,7 +161,12 @@ struct PlantRecognitionWorkbench: View {
                 .foregroundStyle(PQColor.mutedInk)
 
             Button("更换") {
-                withAnimation(PQMotion.selection) {
+                withAnimation(
+                    PQMotion.respectingReduceMotion(
+                        reduceMotion,
+                        preferred: PQMotion.selection
+                    )
+                ) {
                     showsCandidatePicker = true
                 }
             }
@@ -373,7 +378,12 @@ struct PlantRecognitionWorkbench: View {
                 nextTrait != trait
             {
                 Button {
-                    withAnimation(PQMotion.page) {
+                    withAnimation(
+                        PQMotion.respectingReduceMotion(
+                            reduceMotion,
+                            preferred: PQMotion.navigation
+                        )
+                    ) {
                         activeTrait = nextTrait
                     }
                     HapticFeedback.selection()
@@ -443,8 +453,13 @@ struct PlantRecognitionWorkbench: View {
                                 : PQColor.forest.opacity(0.14)
                         )
                         .frame(
-                            width: comparisonPlantID == plant.id ? 22 : 7,
+                            width: 22,
                             height: 7
+                        )
+                        .scaleEffect(
+                            x: comparisonPlantID == plant.id ? 1 : 7 / 22,
+                            y: 1,
+                            anchor: .leading
                         )
                 }
             }

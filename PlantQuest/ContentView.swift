@@ -64,7 +64,7 @@ struct ContentView: View {
             .transition(rootTransition)
         }
         .animation(
-            reduceMotion ? .easeOut(duration: 0.14) : PQMotion.page,
+            reduceMotion ? .easeOut(duration: 0.14) : PQMotion.navigation,
             value: route
         )
         .tint(PQColor.forest)
@@ -147,13 +147,10 @@ struct ContentView: View {
 #endif
 
     private var rootTransition: AnyTransition {
-        if reduceMotion {
-            return .opacity
-        }
-        return .asymmetric(
-            insertion: .move(edge: .trailing).combined(with: .opacity),
-            removal: .identity
-        )
+        // Root routes do not have a meaningful forward/backward direction.
+        // Crossfade keeps the current surface stable when signing out or
+        // switching identity instead of implying a misleading push direction.
+        .asymmetric(insertion: .opacity, removal: .identity)
     }
 
 }

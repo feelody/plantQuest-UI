@@ -332,7 +332,12 @@ struct QuickStartView: View {
                 ForEach(0..<pageCount, id: \.self) { index in
                     Capsule()
                         .fill(index == currentPage ? PQColor.forest : PQColor.forest.opacity(0.16))
-                        .frame(width: index == currentPage ? 28 : 8, height: 7)
+                        .frame(width: 28, height: 7)
+                        .scaleEffect(
+                            x: index == currentPage ? 1 : 8 / 28,
+                            y: 1,
+                            anchor: .leading
+                        )
                         .animation(
                             reduceMotion ? nil : PQMotion.selection,
                             value: currentPage
@@ -474,8 +479,8 @@ private struct OnboardingStoryPage: View {
                     .animation(
                         reduceMotion
                             ? nil
-                            : PQMotion.page
-                                .delay(0.10 + Double(index) * 0.08),
+                            : PQMotion.navigation
+                                .delay(0.06 + Double(index) * 0.05),
                         value: animationToken
                     )
                 }
