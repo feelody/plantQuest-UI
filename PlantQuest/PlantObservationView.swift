@@ -1283,8 +1283,11 @@ struct PlantObservationFlowView: View {
         if !selectedPhenologyMarkers.isEmpty {
             topics.append(.season)
         }
-        if !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            || !selectedFindings.isEmpty
+        if canSaveObservation && (
+            !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                || !selectedFindings.isEmpty
+                || !recordedTraitPairs.isEmpty
+        )
         {
             topics.append(.habitat)
         }
