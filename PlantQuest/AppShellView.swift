@@ -523,7 +523,11 @@ private struct PlantLibraryView: View {
                         )
 
                         ForEach(SampleContent.plants) { plant in
-                            let isObserved = appState.hasDiscoveredPlant(plant.id)
+                            let observationRecords = appState.plantObservations.filter {
+                                $0.hypothesisPlantID == plant.id
+                            }
+                            let isObserved = observationRecords.contains { $0.identityConfirmed }
+                                || appState.hasDiscoveredPlant(plant.id)
 
                             Button {
                                 selectedPlant = plant
@@ -535,23 +539,25 @@ private struct PlantLibraryView: View {
                                     )
 
                                     VStack(alignment: .leading, spacing: 4) {
-                                        HStack {
-                                            Text(plant.name)
-                                                .font(.title3.bold())
-                                                .foregroundStyle(PQColor.ink)
-                                        }
-                                        Text(plant.scientificName)
+                                        Text(isObserved ? plant.name : "待确认植物")
+                                            .font(.title3.bold())
+                                            .foregroundStyle(PQColor.ink)
+                                        Text(
+                                            isObserved
+                                                ? plant.scientificName
+                                                : "先完成一次身份观察，逐步解锁"
+                                        )
                                             .font(.caption.italic())
                                             .foregroundStyle(PQColor.moss)
-                                        Text(plant.summary)
+                                        Text(isObserved ? plant.summary : "已有现场记录，身份仍是暂时假设")
                                             .font(.subheadline)
                                             .foregroundStyle(PQColor.mutedInk)
                                             .multilineTextAlignment(.leading)
                                     }
 
                                     Spacer()
-                                    Text(isObserved ? "已观察" : "基础卡")
-                                        .font(.caption2.bold())
+                                        Text(isObserved ? "已确认" : observationRecords.isEmpty ? "待发现" : "待确认")
+                                            .font(.caption2.bold())
                                         .foregroundStyle(isObserved ? PQColor.forest : PQColor.sky)
                                         .padding(.horizontal, 8)
                                         .padding(.vertical, 6)
@@ -574,7 +580,11 @@ private struct PlantLibraryView: View {
             .sheet(item: $selectedPlant) { plant in
                 PlantDetailView(
                     plant: plant,
-                    evidencePhotoPaths: appState.evidencePhotoPaths
+                    evidencePhotoPaths: appState.evidencePhotoPaths,
+                    observationRecords: appState.plantObservations.filter {
+                        $0.hypothesisPlantID == plant.id
+                    },
+                    legacyIdentityConfirmed: appState.hasDiscoveredPlant(plant.id)
                 )
             }
         }
@@ -679,15 +689,42 @@ private struct PlantArchiveThumbnail: View {
 private struct PlantDetailView: View {
     let plant: PlantProfile
     let evidencePhotoPaths: [String: String]
+    let observationRecords: [PlantObservationRecord]
+    let legacyIdentityConfirmed: Bool
 
     @Environment(\.dismiss) private var dismiss
+
+    private var confirmedRecords: [PlantObservationRecord] {
+        observationRecords.filter { $0.identityConfirmed }
+    }
+
+    private var identityIsConfirmed: Bool {
+        legacyIdentityConfirmed || !confirmedRecords.isEmpty
+    }
+
+    private var effectiveObservationCount: Int {
+        max(observationRecords.count, legacyIdentityConfirmed ? 1 : 0)
+    }
+
+    private var effectiveConfirmedCount: Int {
+        max(confirmedRecords.count, legacyIdentityConfirmed ? 1 : 0)
+    }
+
+    private var knowledgeLevel: Int {
+        guard identityIsConfirmed else { return 0 }
+        let visitLevel = max(1, min(3, effectiveConfirmedCount))
+        let hasSeasonalEvidence = confirmedRecords.contains {
+            !$0.recordedPhenologyMarkers.isEmpty || !$0.recordedFindings.isEmpty
+        }
+        return min(4, visitLevel + (hasSeasonalEvidence ? 1 : 0))
+    }
 
     var body: some View {
         NavigationStack {
             ZStack {
                 PaperBackground()
 
-                ScrollView {
+                ScrollView(.vertical, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: PQSpacing.lg) {
                         ZStack(alignment: .bottomLeading) {
                             PlantArtwork(plant: plant)
@@ -702,14 +739,18 @@ private struct PlantDetailView: View {
                             )
 
                             VStack(alignment: .leading, spacing: 5) {
-                                Text("FIELD SPECIMEN")
+                                Text(identityIsConfirmed ? "FIELD SPECIMEN" : "FIELD NOTE")
                                     .font(.caption2.bold())
                                     .tracking(1.4)
                                     .foregroundStyle(PQColor.sunlight)
-                                Text(plant.name)
+                                Text(identityIsConfirmed ? plant.name : "待确认植物")
                                     .font(.system(.largeTitle, design: .serif, weight: .bold))
                                     .foregroundStyle(.white)
-                                Text(plant.scientificName)
+                                Text(
+                                    identityIsConfirmed
+                                        ? plant.scientificName
+                                        : "先记录，再确认身份"
+                                )
                                     .font(.subheadline.italic())
                                     .foregroundStyle(.white.opacity(0.84))
                             }
@@ -722,28 +763,84 @@ private struct PlantDetailView: View {
                         }
                         .shadow(color: .black.opacity(0.14), radius: 18, y: 10)
                         .accessibilityElement(children: .combine)
-                        .accessibilityLabel("\(plant.name)，\(plant.scientificName)")
+                            .accessibilityLabel(
+                                identityIsConfirmed
+                                    ? "\(plant.name)，\(plant.scientificName)"
+                                    : "待确认植物"
+                            )
 
-                        Text(plant.summary)
+                        PlantKnowledgeProgressCard(
+                            observationCount: effectiveObservationCount,
+                            confirmedCount: effectiveConfirmedCount,
+                            level: knowledgeLevel
+                        )
+
+                        Text(
+                            identityIsConfirmed
+                                ? plant.summary
+                                : "这株植物已经留下现场记录。完成身份观察后，叶形与习性信息会逐步解锁。"
+                        )
                             .font(.headline)
                             .foregroundStyle(PQColor.forest)
                             .padding(.horizontal, 2)
 
-                        PlantTraitGrid(plant: plant)
+                        if knowledgeLevel >= 1 {
+                            PlantTraitGrid(plant: plant)
+                        } else {
+                            PlantLockedKnowledgeCard(title: "叶片特征", level: "完成身份观察后解锁")
+                        }
                         PlantObservationGallery(
                             plant: plant,
                             evidencePhotoPaths: evidencePhotoPaths
                         )
-                        PlantFactSection(title: "叶片", symbol: "leaf.fill", text: plant.leaf)
-                        PlantFactSection(title: "树皮", symbol: "tree.fill", text: plant.bark)
-                        PlantFactSection(title: "花与果实", symbol: "camera.macro", text: plant.flowerFruit)
-                        PlantFactSection(title: "季节变化", symbol: "calendar", text: plant.season)
-                        PlantFactSection(title: "校园生境", symbol: "location.fill", text: plant.habitat)
-                        PlantFactSection(title: "相似植物比较", symbol: "square.on.square", text: plant.comparison)
-                        ObservationTipCard(text: plant.observationTip)
-                        RelatedQuestSection(questIDs: plant.relatedQuestIDs)
+
+                        knowledgeSection(
+                            title: "叶片",
+                            symbol: "leaf.fill",
+                            text: plant.leaf,
+                            requiredLevel: 1
+                        )
+                        knowledgeSection(
+                            title: "树皮",
+                            symbol: "tree.fill",
+                            text: plant.bark,
+                            requiredLevel: 2
+                        )
+                        knowledgeSection(
+                            title: "花与果实",
+                            symbol: "camera.macro",
+                            text: plant.flowerFruit,
+                            requiredLevel: 2
+                        )
+                        knowledgeSection(
+                            title: "季节变化",
+                            symbol: "calendar",
+                            text: plant.season,
+                            requiredLevel: 3
+                        )
+                        knowledgeSection(
+                            title: "校园生境",
+                            symbol: "location.fill",
+                            text: plant.habitat,
+                            requiredLevel: 3
+                        )
+                        knowledgeSection(
+                            title: "相似植物比较",
+                            symbol: "square.on.square",
+                            text: plant.comparison,
+                            requiredLevel: 4
+                        )
+                        if knowledgeLevel >= 3 {
+                            ObservationTipCard(text: plant.observationTip)
+                        }
+                        if knowledgeLevel >= 4 {
+                            RelatedQuestSection(questIDs: plant.relatedQuestIDs)
+                        }
                     }
-                    .padding(PQSpacing.lg)
+                        .frame(maxWidth: PQLayout.contentMaxWidth)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.horizontal, PQLayout.screenPadding)
+                    .padding(.vertical, PQSpacing.lg)
                 }
             }
             .toolbar {
@@ -751,6 +848,111 @@ private struct PlantDetailView: View {
                     Button("完成") { dismiss() }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func knowledgeSection(
+        title: String,
+        symbol: String,
+        text: String,
+        requiredLevel: Int
+    ) -> some View {
+        if knowledgeLevel >= requiredLevel {
+            PlantFactSection(title: title, symbol: symbol, text: text)
+        } else {
+            PlantLockedKnowledgeCard(
+                title: title,
+                level: "再完成\(requiredLevel - knowledgeLevel)次观察解锁"
+            )
+        }
+    }
+}
+
+private struct PlantKnowledgeProgressCard: View {
+    let observationCount: Int
+    let confirmedCount: Int
+    let level: Int
+
+    var body: some View {
+        HStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .stroke(PQColor.forest.opacity(0.12), lineWidth: 6)
+                Circle()
+                    .trim(from: 0, to: CGFloat(level) / 4)
+                    .stroke(
+                        PQColor.terracotta,
+                        style: StrokeStyle(lineWidth: 6, lineCap: .round)
+                    )
+                    .rotationEffect(.degrees(-90))
+                Text("L\(level)")
+                    .font(.caption.bold().monospacedDigit())
+                    .foregroundStyle(PQColor.forest)
+            }
+            .frame(width: 54, height: 54)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(
+                    confirmedCount > 0
+                        ? "已确认 · 解锁 \(level) / 4"
+                        : "暂时记录 · 等待确认"
+                )
+                    .font(.headline)
+                    .foregroundStyle(PQColor.ink)
+                Text(
+                    observationCount == 0
+                        ? "第一次遇见 · 现场记录"
+                        : "\(observationCount) 次现场记录"
+                )
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .background(
+            LinearGradient(
+                colors: [PQColor.sproutSurface, PQColor.skySurface.opacity(0.72)],
+                startPoint: .leading,
+                endPoint: .trailing
+            ),
+            in: RoundedRectangle(cornerRadius: 20)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 20)
+                .stroke(PQColor.forest.opacity(0.10), lineWidth: 1)
+        }
+    }
+}
+
+private struct PlantLockedKnowledgeCard: View {
+    let title: String
+    let level: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "lock.fill")
+                .font(.headline)
+                .foregroundStyle(PQColor.mutedInk)
+                .frame(width: 38, height: 38)
+                .background(PQColor.mutedInk.opacity(0.10), in: Circle())
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(PQColor.ink)
+                Text(level)
+                    .font(.caption)
+                    .foregroundStyle(PQColor.mutedInk)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(PQColor.parchment.opacity(0.72), in: RoundedRectangle(cornerRadius: 19))
+        .overlay {
+            RoundedRectangle(cornerRadius: 19)
+                .stroke(PQColor.forest.opacity(0.08), lineWidth: 1)
         }
     }
 }

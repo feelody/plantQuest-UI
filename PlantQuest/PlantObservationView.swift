@@ -45,6 +45,7 @@ struct PlantObservationFlowView: View {
     @State private var cameraExplanationSource: PlantObservationSource?
     @State private var cameraIssue: CameraAccessStatus?
     @State private var saveError: String?
+    @State private var showObservationSavedFeedback = false
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var isImportingPhoto = false
     @State private var edgeSwipeDistance: CGFloat = 0
@@ -266,7 +267,7 @@ struct PlantObservationFlowView: View {
             ZStack {
                 PaperBackground()
 
-                ScrollView {
+                ScrollView(.vertical, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: PQSpacing.lg) {
                         PlantQuestPageIntro(
                             title: revisitRecord == nil ? "自由发现" : "再次看看它",
@@ -583,7 +584,7 @@ struct PlantObservationFlowView: View {
             ZStack {
                 PaperBackground()
 
-                ScrollView {
+                ScrollView(.vertical, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: PQSpacing.lg) {
                         PlantQuestPageIntro(
                             title: "身份已确认",
@@ -727,9 +728,9 @@ struct PlantObservationFlowView: View {
                         }
 
                     }
-                    .frame(maxWidth: 720)
-                    .frame(maxWidth: .infinity)
-                    .padding(PQSpacing.md)
+                    .frame(maxWidth: PQLayout.contentMaxWidth)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.horizontal, PQLayout.screenPadding)
                     .padding(.bottom, 110)
                 }
             }
@@ -754,6 +755,13 @@ struct PlantObservationFlowView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("关闭") { dismiss() }
+                }
+            }
+            .overlay {
+                if showObservationSavedFeedback {
+                    ObservationSavedFeedback()
+                        .transition(.scale.combined(with: .opacity))
+                        .zIndex(10)
                 }
             }
         }
@@ -818,7 +826,16 @@ struct PlantObservationFlowView: View {
 
             ForEach(PlantPhenologyCategory.allCases, id: \.rawValue) { category in
                 VStack(alignment: .leading, spacing: 7) {
-                    Text(category.title)
+                    Text(
+                        category == .foliage
+                            && !PlantPhenologyMarker.allCases.contains(where: {
+                                $0.category == .foliage
+                                    && ($0 == .swellingBud || $0 == .flowerBud)
+                                    && $0.isApplicable(to: selectedPlant)
+                            })
+                            ? "叶片状态"
+                            : category.title
+                    )
                         .font(.caption.bold())
                         .foregroundStyle(PQColor.mutedInk)
 
@@ -826,9 +843,11 @@ struct PlantObservationFlowView: View {
                         columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())],
                         spacing: 7
                     ) {
-                        ForEach(
-                            PlantPhenologyMarker.allCases.filter { $0.category == category }
-                        ) { marker in
+                    ForEach(
+                        PlantPhenologyMarker.allCases.filter {
+                            $0.category == category && $0.isApplicable(to: selectedPlant)
+                        }
+                    ) { marker in
                             let isSelected = selectedPhenologyMarkers.contains(marker)
                             Button {
                                 selectPhenologyMarker(marker)
@@ -1223,11 +1242,25 @@ struct PlantObservationFlowView: View {
             phenologyMarkers: selectedPhenologyMarkers
                 .sorted { $0.rawValue < $1.rawValue },
             subjectID: subjectID,
-            findings: selectedFindings.sorted { $0.rawValue < $1.rawValue }
+            findings: selectedFindings.sorted { $0.rawValue < $1.rawValue },
+            identityConfirmed: continuesRevisit
+                ? (revisitRecord?.identityConfirmed ?? false)
+                : selectedEvidenceTraits.count >= requiredEvidenceCount
         )
         appState.savePlantObservation(record)
         HapticFeedback.investigationCompleted()
-        dismiss()
+        withAnimation(
+            PQMotion.respectingReduceMotion(
+                reduceMotion,
+                preferred: PQMotion.emphasis
+            )
+        ) {
+            showObservationSavedFeedback = true
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(720))
+            dismiss()
+        }
     }
 
     private var observationReasoningNote: String {
@@ -1289,10 +1322,13 @@ struct PlantObservationFlowView: View {
                     .foregroundStyle(PQColor.ink)
                 HStack(spacing: 6) {
                     SeasonBadge(season: record.season, isSelected: false)
-                    if record.recordedPhenologyMarkers.isEmpty {
+                    let applicableMarkers = record.recordedPhenologyMarkers.filter {
+                        $0.isApplicable(to: selectedPlant)
+                    }
+                    if applicableMarkers.isEmpty {
                         Text("补一张新的季节切片")
                     } else {
-                        Text(record.recordedPhenologyMarkers.map(\.title).joined(separator: " · "))
+                        Text(applicableMarkers.map(\.title).joined(separator: " · "))
                             .lineLimit(1)
                     }
                 }
@@ -1302,6 +1338,33 @@ struct PlantObservationFlowView: View {
             Spacer(minLength: 0)
         }
         .paperCard()
+    }
+}
+
+private struct ObservationSavedFeedback: View {
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 34, weight: .semibold))
+                .foregroundStyle(PQColor.forest)
+            Text("观察已记下")
+                .font(.headline.bold())
+                .foregroundStyle(PQColor.ink)
+            Text("这株植物的下一次变化，会接着这里记录")
+                .font(.caption)
+                .foregroundStyle(PQColor.mutedInk)
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 28)
+        .padding(.vertical, 22)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24)
+                .stroke(PQColor.sprout.opacity(0.34), lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(0.14), radius: 18, y: 8)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("观察已记下")
     }
 }
 
@@ -1468,7 +1531,7 @@ struct PlantObservationRecordCard: View {
                                 .foregroundStyle(PQColor.mutedInk)
                         }
                     }
-                    Text(plant?.name ?? "未命名植物")
+                    Text(record.identityConfirmed ? (plant?.name ?? "未命名植物") : "待确认植物")
                         .font(.title3.bold())
                         .foregroundStyle(PQColor.ink)
                     Text(record.createdAt.formatted(date: .abbreviated, time: .shortened))
@@ -1610,14 +1673,17 @@ struct PlantObservationDetailView: View {
                             Text(record.locationName.isEmpty ? "地点未填写" : record.locationName)
                         }
 
-                        if !record.recordedPhenologyMarkers.isEmpty {
+                        let applicableMarkers = record.recordedPhenologyMarkers.filter {
+                            $0.isApplicable(to: plant)
+                        }
+                        if !applicableMarkers.isEmpty {
                             detailSection(title: "季节印记", symbol: record.season.symbol) {
                                 LazyVGrid(
                                     columns: [GridItem(.adaptive(minimum: 96), spacing: 7)],
                                     alignment: .leading,
                                     spacing: 7
                                 ) {
-                                    ForEach(record.recordedPhenologyMarkers) { marker in
+                                    ForEach(applicableMarkers) { marker in
                                         Label(marker.title, systemImage: marker.symbol)
                                             .font(.caption.bold())
                                             .foregroundStyle(record.season.accent)
@@ -1693,7 +1759,9 @@ struct PlantObservationDetailView: View {
                         .buttonStyle(.plain)
                         .foregroundStyle(.red)
                     }
-                    .padding(PQSpacing.md)
+                    .frame(maxWidth: PQLayout.contentMaxWidth)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.horizontal, PQLayout.screenPadding)
                     .padding(.bottom, PQSpacing.xl)
                 }
             }
@@ -1735,6 +1803,10 @@ struct PlantObservationDetailView: View {
         SampleContent.plants.first { $0.id == record.hypothesisPlantID }
     }
 
+    private var identityIsConfirmed: Bool {
+        orderedRecords.contains { $0.identityConfirmed }
+    }
+
     private var seasonTimeline: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -1750,7 +1822,15 @@ struct PlantObservationDetailView: View {
                 SeasonBadge(season: record.season, isSelected: true)
             }
 
-            HStack(spacing: 7) {
+            LazyVGrid(
+                columns: [
+                    GridItem(.flexible(minimum: 0), spacing: 7),
+                    GridItem(.flexible(minimum: 0), spacing: 7),
+                    GridItem(.flexible(minimum: 0), spacing: 7),
+                    GridItem(.flexible(minimum: 0), spacing: 7)
+                ],
+                spacing: 7
+            ) {
                 ForEach(ObservationSeason.allCases) { season in
                     let seasonRecords = records(in: season)
                     let isSelected = record.season == season
@@ -1834,11 +1914,14 @@ struct PlantObservationDetailView: View {
                 .foregroundStyle(PQColor.ink)
 
             if let previousRecord {
-                HStack(spacing: 9) {
+                LazyVGrid(
+                    columns: [
+                        GridItem(.flexible(minimum: 0), spacing: 9),
+                        GridItem(.flexible(minimum: 0), spacing: 9)
+                    ],
+                    spacing: 9
+                ) {
                     comparisonSnapshot(previousRecord, label: "上次")
-                    Image(systemName: "arrow.right")
-                        .font(.caption.bold())
-                        .foregroundStyle(PQColor.mutedInk)
                     comparisonSnapshot(record, label: "本次")
                 }
 
@@ -1894,14 +1977,18 @@ struct PlantObservationDetailView: View {
 
     private var addedPhenologyMarkers: [PlantPhenologyMarker] {
         guard let previousRecord else { return [] }
-        let previous = Set(previousRecord.recordedPhenologyMarkers)
-        return record.recordedPhenologyMarkers.filter { !previous.contains($0) }
+        let previous = Set(applicableMarkers(for: previousRecord))
+        return applicableMarkers(for: record).filter { !previous.contains($0) }
     }
 
     private var missingPhenologyMarkers: [PlantPhenologyMarker] {
         guard let previousRecord else { return [] }
-        let current = Set(record.recordedPhenologyMarkers)
-        return previousRecord.recordedPhenologyMarkers.filter { !current.contains($0) }
+        let current = Set(applicableMarkers(for: record))
+        return applicableMarkers(for: previousRecord).filter { !current.contains($0) }
+    }
+
+    private func applicableMarkers(for record: PlantObservationRecord) -> [PlantPhenologyMarker] {
+        record.recordedPhenologyMarkers.filter { $0.isApplicable(to: plant) }
     }
 
     private var changedTraits: [(title: String, before: String, after: String)] {
@@ -1938,7 +2025,7 @@ struct PlantObservationDetailView: View {
                     PQColor.sprout.opacity(0.12)
                 }
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, minHeight: 0)
             .frame(height: 92)
             .clipped()
             .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
@@ -1951,7 +2038,7 @@ struct PlantObservationDetailView: View {
                 .foregroundStyle(PQColor.mutedInk)
                 .lineLimit(1)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     }
 
     private func comparisonChangeRow(symbol: String, text: String, color: Color) -> some View {
@@ -1986,10 +2073,14 @@ struct PlantObservationDetailView: View {
                 Text("我的暂时假设")
                     .font(.caption.bold())
                     .foregroundStyle(PQColor.sunlight)
-                Text(plant?.name ?? "未命名植物")
+                Text(identityIsConfirmed ? (plant?.name ?? "未命名植物") : "待确认植物")
                     .font(.largeTitle.bold())
                     .foregroundStyle(.white)
-                Text("观察记录，不是自动识别结论")
+                Text(
+                    identityIsConfirmed
+                        ? "身份已确认，继续补全它的习性"
+                        : "这次只是现场记录，身份仍待确认"
+                )
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.82))
             }

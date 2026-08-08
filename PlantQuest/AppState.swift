@@ -59,12 +59,22 @@ final class AppState: ObservableObject {
         )
         seasonalRevisitCount = snapshot.seasonalRevisitCount
         completedSessions = snapshot.completedSessions
-        plantObservations = snapshot.plantObservations.sorted {
-            $0.createdAt > $1.createdAt
-        }
+        let normalizedPlantObservations = snapshot.plantObservations
+            .map { observation in
+                guard
+                    !observation.identityConfirmed,
+                    let plantID = observation.hypothesisPlantID,
+                    storedDiscoveredPlantIDs.contains(plantID)
+                else {
+                    return observation
+                }
+                return observation.confirmingIdentity()
+            }
+            .sorted { $0.createdAt > $1.createdAt }
+        plantObservations = normalizedPlantObservations
         plantSubjects = Self.migratedPlantSubjects(
             stored: snapshot.plantSubjects,
-            observations: snapshot.plantObservations
+            observations: normalizedPlantObservations
         )
         activeSessions = snapshot.activeSessions.filter {
             $0.value.stage != .completed
@@ -128,7 +138,7 @@ final class AppState: ObservableObject {
            previousVisit.season != observation.season {
             seasonalRevisitCount += 1
         }
-        if let plantID = observation.hypothesisPlantID {
+        if observation.identityConfirmed, let plantID = observation.hypothesisPlantID {
             discoveredPlantIDs.insert(plantID)
             discoveredPlantCount = max(discoveredPlantCount, discoveredPlantIDs.count)
         }
@@ -435,7 +445,8 @@ final class AppState: ObservableObject {
             },
             seriesID: subjectID,
             subjectID: subjectID,
-            findings: []
+            findings: [],
+            identityConfirmed: session.plantRecognitionCompleted
         )
         plantObservations.append(record)
         plantObservations.sort { $0.createdAt > $1.createdAt }

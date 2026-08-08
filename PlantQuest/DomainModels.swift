@@ -576,6 +576,35 @@ enum PlantPhenologyMarker: String, Codable, CaseIterable, Identifiable {
         case .fruiting: "circle.grid.cross.fill"
         }
     }
+
+    /// Bud observations are only offered when the plant has a visible,
+    /// seasonally meaningful bud/flower cycle. Evergreen foliage should not
+    /// force a learner to claim a bud they cannot see.
+    func isApplicable(to plant: PlantProfile?) -> Bool {
+        guard let plant else { return true }
+        switch self {
+        case .swellingBud, .flowerBud:
+            let plantsWithSeasonalBudStages: Set<String> = [
+                "chinese-elm",
+                "plane-tree",
+                "ginkgo",
+                "magnolia",
+                "cherry",
+                "weeping-willow",
+                "goldenrain-tree",
+                "purpleleaf-plum",
+                "japanese-maple",
+                "deodar-cedar",
+                "dawn-redwood",
+                "chinese-flowering-crabapple",
+                "crape-myrtle"
+            ]
+            return plantsWithSeasonalBudStages.contains(plant.id)
+        case .newLeaf, .matureLeaf, .changingLeaf, .sparseOrFallenLeaf,
+             .flowering, .fruiting:
+            return true
+        }
+    }
 }
 
 enum PlantObservationFinding: String, Codable, CaseIterable, Identifiable {
@@ -636,6 +665,15 @@ struct PlantObservationRecord: Identifiable, Codable, Equatable {
     let phenologyMarkers: [PlantPhenologyMarker]?
     let subjectID: String?
     let findings: [PlantObservationFinding]?
+    /// A selected candidate is only a working hypothesis until the learner
+    /// has supplied enough visual evidence to confirm it.
+    let identityConfirmed: Bool
+
+    private enum CodingKeys: String, CodingKey {
+        case id, createdAt, source, hypothesisPlantID, traitObservations, note
+        case locationName, photoPath, observationLens, revisitOfID, seriesID
+        case phenologyMarkers, subjectID, findings, identityConfirmed
+    }
 
     init(
         id: String = UUID().uuidString,
@@ -651,7 +689,8 @@ struct PlantObservationRecord: Identifiable, Codable, Equatable {
         seriesID: String? = nil,
         phenologyMarkers: [PlantPhenologyMarker]? = nil,
         subjectID: String? = nil,
-        findings: [PlantObservationFinding]? = nil
+        findings: [PlantObservationFinding]? = nil,
+        identityConfirmed: Bool = false
     ) {
         self.id = id
         self.createdAt = createdAt
@@ -667,6 +706,38 @@ struct PlantObservationRecord: Identifiable, Codable, Equatable {
         self.phenologyMarkers = phenologyMarkers
         self.subjectID = subjectID
         self.findings = findings
+        self.identityConfirmed = identityConfirmed
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        source = try container.decode(PlantObservationSource.self, forKey: .source)
+        hypothesisPlantID = try container.decodeIfPresent(String.self, forKey: .hypothesisPlantID)
+        traitObservations = try container.decodeIfPresent(
+            [String: String].self,
+            forKey: .traitObservations
+        ) ?? [:]
+        note = try container.decodeIfPresent(String.self, forKey: .note) ?? ""
+        locationName = try container.decodeIfPresent(String.self, forKey: .locationName) ?? ""
+        photoPath = try container.decodeIfPresent(String.self, forKey: .photoPath)
+        observationLens = try container.decodeIfPresent(ObservationLens.self, forKey: .observationLens)
+        revisitOfID = try container.decodeIfPresent(String.self, forKey: .revisitOfID)
+        seriesID = try container.decodeIfPresent(String.self, forKey: .seriesID)
+        phenologyMarkers = try container.decodeIfPresent(
+            [PlantPhenologyMarker].self,
+            forKey: .phenologyMarkers
+        )
+        subjectID = try container.decodeIfPresent(String.self, forKey: .subjectID)
+        findings = try container.decodeIfPresent(
+            [PlantObservationFinding].self,
+            forKey: .findings
+        )
+        identityConfirmed = try container.decodeIfPresent(
+            Bool.self,
+            forKey: .identityConfirmed
+        ) ?? false
     }
 
     var season: ObservationSeason {
@@ -679,6 +750,30 @@ struct PlantObservationRecord: Identifiable, Codable, Equatable {
 
     var recordedFindings: [PlantObservationFinding] {
         findings ?? []
+    }
+
+    /// Rehydrates records written before identity confirmation was persisted.
+    /// Older completed discoveries are still considered confirmed so adding
+    /// progressive codex unlocks does not hide knowledge the learner already earned.
+    func confirmingIdentity() -> PlantObservationRecord {
+        guard !identityConfirmed else { return self }
+        return PlantObservationRecord(
+            id: id,
+            createdAt: createdAt,
+            source: source,
+            hypothesisPlantID: hypothesisPlantID,
+            traitObservations: traitObservations,
+            note: note,
+            locationName: locationName,
+            photoPath: photoPath,
+            observationLens: observationLens,
+            revisitOfID: revisitOfID,
+            seriesID: seriesID,
+            phenologyMarkers: phenologyMarkers,
+            subjectID: subjectID,
+            findings: findings,
+            identityConfirmed: true
+        )
     }
 }
 

@@ -197,7 +197,8 @@ private struct UITestObservationRecordFixture: View {
             traitObservations: [:],
             note: "",
             locationName: "校园内",
-            photoPath: photoPath
+            photoPath: photoPath,
+            identityConfirmed: true
         )
     }
 }
@@ -217,7 +218,8 @@ private struct UITestSeasonalObservationDetailFixture: View {
             locationName: "图书馆花园",
             photoPath: nil,
             seriesID: "seasonal-elm",
-            phenologyMarkers: [.newLeaf, .flowerBud]
+            phenologyMarkers: [.newLeaf, .flowerBud],
+            identityConfirmed: true
         ),
         PlantObservationRecord(
             id: "season-summer",
@@ -232,7 +234,8 @@ private struct UITestSeasonalObservationDetailFixture: View {
             locationName: "图书馆花园",
             photoPath: nil,
             seriesID: "seasonal-elm",
-            phenologyMarkers: [.matureLeaf]
+            phenologyMarkers: [.matureLeaf],
+            identityConfirmed: true
         ),
         PlantObservationRecord(
             id: "season-autumn",
@@ -247,7 +250,8 @@ private struct UITestSeasonalObservationDetailFixture: View {
             locationName: "图书馆花园",
             photoPath: nil,
             seriesID: "seasonal-elm",
-            phenologyMarkers: [.changingLeaf, .fruiting]
+            phenologyMarkers: [.changingLeaf, .fruiting],
+            identityConfirmed: true
         ),
         PlantObservationRecord(
             id: "season-winter",
@@ -262,7 +266,8 @@ private struct UITestSeasonalObservationDetailFixture: View {
             locationName: "图书馆花园",
             photoPath: nil,
             seriesID: "seasonal-elm",
-            phenologyMarkers: [.sparseOrFallenLeaf]
+            phenologyMarkers: [.sparseOrFallenLeaf],
+            identityConfirmed: true
         )
     ]
 
