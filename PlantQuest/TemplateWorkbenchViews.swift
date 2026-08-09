@@ -103,6 +103,7 @@ struct PlantRecognitionWorkbench: View {
             if selectedPlantID == nil || showsCandidatePicker {
                 candidateProgressNote
                 candidateStrip
+                candidatePickerFooter
             } else {
                 if isReady {
                     candidateComparison
@@ -226,16 +227,10 @@ struct PlantRecognitionWorkbench: View {
         let isSelected = selectedPlantID == plant.id
 
         return Button {
-            withAnimation(
-                PQMotion.respectingReduceMotion(
-                    reduceMotion,
-                    preferred: PQMotion.selection
-                )
-            ) {
-                onSelectPlant(plant.id)
-                showsCandidatePicker = false
-                activeTrait = identification.nextTrait
-            }
+            // Choosing a hypothesis and leaving the picker are separate
+            // decisions. Keeping the cards anchored prevents a tap from
+            // unexpectedly replacing the whole panel.
+            onSelectPlant(plant.id)
             HapticFeedback.hypothesisChanged()
         } label: {
             VStack(alignment: .leading, spacing: 7) {
@@ -277,6 +272,88 @@ struct PlantRecognitionWorkbench: View {
         .accessibilityIdentifier("plantCandidate-\(plant.id)")
         .accessibilityLabel("选择\(plant.name)作为暂时假设")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private var candidatePickerFooter: some View {
+        if let selectedPlant {
+            let conflicts = identification.conflictingTraits(for: selectedPlant)
+
+            VStack(alignment: .leading, spacing: 9) {
+                if let firstConflict = conflicts.first {
+                    HStack(spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(PQColor.terracotta)
+                        Text("有 \(conflicts.count) 项观察与\(selectedPlant.name)不一致")
+                            .font(.caption.bold())
+                            .foregroundStyle(PQColor.ink)
+                        Spacer(minLength: 0)
+                    }
+
+                    Button {
+                        activeTrait = firstConflict
+                        showsCandidatePicker = false
+                        HapticFeedback.selection()
+                    } label: {
+                        Label(
+                            "重新核对\(firstConflict.title)",
+                            systemImage: "arrow.uturn.backward.circle.fill"
+                        )
+                        .font(.subheadline.bold())
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(PQColor.terracotta)
+                    .accessibilityIdentifier("review-conflicting-trait")
+                } else {
+                    HStack(spacing: 8) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(PQColor.moss)
+                        Text("\(selectedPlant.name)与已记录特征没有冲突")
+                            .font(.caption.bold())
+                            .foregroundStyle(PQColor.ink)
+                        Spacer(minLength: 0)
+                    }
+
+                    Button {
+                        activeTrait = identification.nextTrait
+                        showsCandidatePicker = false
+                        HapticFeedback.selection()
+                    } label: {
+                        Label(
+                            isReady ? "查看对照并确认" : "用这个假设继续",
+                            systemImage: "arrow.right.circle.fill"
+                        )
+                        .font(.subheadline.bold())
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(PQColor.forest)
+                    .accessibilityIdentifier("continue-with-hypothesis")
+                }
+            }
+            .padding(11)
+            .background(
+                (conflicts.isEmpty ? PQColor.sprout : PQColor.terracotta)
+                    .opacity(0.10),
+                in: RoundedRectangle(cornerRadius: 16)
+            )
+        } else {
+            Label("先选择一个暂时假设", systemImage: "hand.tap.fill")
+                .font(.subheadline.bold())
+                .foregroundStyle(PQColor.mutedInk)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(
+                    PQColor.sageSurface.opacity(0.45),
+                    in: RoundedRectangle(cornerRadius: 16)
+                )
+                .accessibilityIdentifier("choose-hypothesis-prompt")
+        }
+    }
+
+    private var selectedPlant: PlantProfile? {
+        guard let selectedPlantID else { return nil }
+        return plants.first { $0.id == selectedPlantID }
     }
 
     private var observationRows: some View {

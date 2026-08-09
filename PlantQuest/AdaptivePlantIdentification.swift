@@ -143,6 +143,12 @@ struct AdaptivePlantIdentification {
             ?? CandidateMatch(plant: plant, matchingTraits: 0, conflictingTraits: 0)
     }
 
+    func conflictingTraits(for plant: PlantProfile) -> [PlantRecognitionTrait] {
+        observedTraits.filter { trait in
+            observations[trait.rawValue] != trait.value(for: plant)
+        }
+    }
+
     private func nextTraitScore(
         _ trait: PlantRecognitionTrait,
         in pool: [PlantProfile]

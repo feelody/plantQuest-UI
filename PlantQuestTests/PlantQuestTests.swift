@@ -101,6 +101,7 @@ struct PlantQuestTests {
 
         #expect(!identification.canConfirmSelection)
         #expect(identification.selectedMatch?.conflictingTraits == 1)
+        #expect(identification.conflictingTraits(for: selected) == [.leafShape])
     }
 
     @Test func evidenceReviewPersistsTheStudentObservationForReasoning() {
