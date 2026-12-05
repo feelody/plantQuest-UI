@@ -1,0 +1,26 @@
+[Unit]
+Description=PlantQuest private account and garden service
+After=network.target postgresql-17.service
+Requires=postgresql-17.service
+
+[Service]
+Type=simple
+User=plantquest
+Group=plantquest
+WorkingDirectory=/opt/plantquest/current/backend
+EnvironmentFile=/etc/plantquest/service.env
+ExecStart=/opt/plantquest/venv/bin/uvicorn plantquest.app:create_app --factory --host 127.0.0.1 --port 8010 --workers 1 --no-access-log --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=on-failure
+RestartSec=5
+UMask=0077
+StateDirectory=plantquest
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/plantquest
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target
