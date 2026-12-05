@@ -1,0 +1,1152 @@
+{
+  "version": "model-species-v3.0.0",
+  "labels": [
+    {
+      "speciesId": "ginkgo_biloba",
+      "scientificName": "Ginkgo biloba",
+      "chineseName": "银杏",
+      "focus": true,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "cinnamomum_camphora",
+      "scientificName": "Cinnamomum camphora",
+      "chineseName": "香樟",
+      "focus": true,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ],
+      "acceptedTaxonId": 1591063,
+      "acceptedScientificName": "Camphora officinarum",
+      "taxonMappingSource": "https://powo.science.kew.org/taxon/463336-1"
+    },
+    {
+      "speciesId": "koelreuteria_paniculata",
+      "scientificName": "Koelreuteria paniculata",
+      "chineseName": "栾树",
+      "focus": true,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "rosa_chinensis",
+      "scientificName": "Rosa chinensis",
+      "chineseName": "月季",
+      "focus": true,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "nelumbo_nucifera",
+      "scientificName": "Nelumbo nucifera",
+      "chineseName": "荷花",
+      "focus": true,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "styphnolobium_japonicum",
+      "scientificName": "Styphnolobium japonicum",
+      "chineseName": "国槐",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "robinia_pseudoacacia",
+      "scientificName": "Robinia pseudoacacia",
+      "chineseName": "刺槐",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "salix_babylonica",
+      "scientificName": "Salix babylonica",
+      "chineseName": "垂柳",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "populus_nigra",
+      "scientificName": "Populus nigra",
+      "chineseName": "黑杨",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "platanus_orientalis",
+      "scientificName": "Platanus orientalis",
+      "chineseName": "三球悬铃木",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "ficus_microcarpa",
+      "scientificName": "Ficus microcarpa",
+      "chineseName": "榕树",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "ficus_benjamina",
+      "scientificName": "Ficus benjamina",
+      "chineseName": "垂叶榕",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "magnolia_grandiflora",
+      "scientificName": "Magnolia grandiflora",
+      "chineseName": "广玉兰",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "osmanthus_fragrans",
+      "scientificName": "Osmanthus fragrans",
+      "chineseName": "桂花",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "ligustrum_lucidum",
+      "scientificName": "Ligustrum lucidum",
+      "chineseName": "女贞",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "ligustrum_obtusifolium",
+      "scientificName": "Ligustrum obtusifolium",
+      "chineseName": "水蜡树",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ],
+      "nameReference": "https://apps.lib.whu.edu.cn/biaoben/showz.asp?ke=Oleaceae&shu=Ligustrum&zhong=obtusifolium"
+    },
+    {
+      "speciesId": "euonymus_japonicus",
+      "scientificName": "Euonymus japonicus",
+      "chineseName": "大叶黄杨",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "pittosporum_tobira",
+      "scientificName": "Pittosporum tobira",
+      "chineseName": "海桐",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "photinia_serratifolia",
+      "scientificName": "Photinia serratifolia",
+      "chineseName": "石楠",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "rhaphiolepis_indica",
+      "scientificName": "Rhaphiolepis indica",
+      "chineseName": "石斑木",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ],
+      "nameReference": "https://www.iplant.cn/fsz/info/Rhaphiolepis%20indica"
+    },
+    {
+      "speciesId": "prunus_serrulata",
+      "scientificName": "Prunus serrulata",
+      "chineseName": "日本晚樱",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "prunus_persica",
+      "scientificName": "Prunus persica",
+      "chineseName": "桃",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "prunus_mume",
+      "scientificName": "Prunus mume",
+      "chineseName": "梅",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "prunus_cerasifera",
+      "scientificName": "Prunus cerasifera",
+      "chineseName": "樱桃李",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ],
+      "nameReference": "https://www.iplant.cn/foc/pdf/Prunus.pdf"
+    },
+    {
+      "speciesId": "prunus_armeniaca",
+      "scientificName": "Prunus armeniaca",
+      "chineseName": "杏",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "chaenomeles_speciosa",
+      "scientificName": "Chaenomeles speciosa",
+      "chineseName": "贴梗海棠",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "punica_granatum",
+      "scientificName": "Punica granatum",
+      "chineseName": "石榴",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "wisteria_sinensis",
+      "scientificName": "Wisteria sinensis",
+      "chineseName": "紫藤",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "albizia_julibrissin",
+      "scientificName": "Albizia julibrissin",
+      "chineseName": "合欢",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "bauhinia_purpurea",
+      "scientificName": "Bauhinia purpurea",
+      "chineseName": "羊蹄甲",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ],
+      "nameReference": "https://www.iplant.cn/fsz/info/Bauhinia%20purpurea"
+    },
+    {
+      "speciesId": "melia_azedarach",
+      "scientificName": "Melia azedarach",
+      "chineseName": "苦楝",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "pistacia_chinensis",
+      "scientificName": "Pistacia chinensis",
+      "chineseName": "黄连木",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "sapindus_mukorossi",
+      "scientificName": "Sapindus mukorossi",
+      "chineseName": "无患子",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "ailanthus_altissima",
+      "scientificName": "Ailanthus altissima",
+      "chineseName": "臭椿",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "firmiana_simplex",
+      "scientificName": "Firmiana simplex",
+      "chineseName": "梧桐",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "cedrus_deodara",
+      "scientificName": "Cedrus deodara",
+      "chineseName": "雪松",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "pinus_tabuliformis",
+      "scientificName": "Pinus tabuliformis",
+      "chineseName": "油松",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "metasequoia_glyptostroboides",
+      "scientificName": "Metasequoia glyptostroboides",
+      "chineseName": "水杉",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "taxodium_distichum",
+      "scientificName": "Taxodium distichum",
+      "chineseName": "落羽杉",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "cryptomeria_japonica",
+      "scientificName": "Cryptomeria japonica",
+      "chineseName": "日本柳杉",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "cunninghamia_lanceolata",
+      "scientificName": "Cunninghamia lanceolata",
+      "chineseName": "杉木",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "podocarpus_macrophyllus",
+      "scientificName": "Podocarpus macrophyllus",
+      "chineseName": "罗汉松",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "juniperus_chinensis",
+      "scientificName": "Juniperus chinensis",
+      "chineseName": "圆柏",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "cycas_revoluta",
+      "scientificName": "Cycas revoluta",
+      "chineseName": "苏铁",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "bambusa_multiplex",
+      "scientificName": "Bambusa multiplex",
+      "chineseName": "孝顺竹",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ],
+      "nameReference": "https://www.iplant.cn/foc/pdf/Bambusa.pdf"
+    },
+    {
+      "speciesId": "phyllostachys_edulis",
+      "scientificName": "Phyllostachys edulis",
+      "chineseName": "毛竹",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "canna_indica",
+      "scientificName": "Canna indica",
+      "chineseName": "美人蕉",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "dahlia_pinnata",
+      "scientificName": "Dahlia pinnata",
+      "chineseName": "大丽花",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "tagetes_erecta",
+      "scientificName": "Tagetes erecta",
+      "chineseName": "万寿菊",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "zinnia_elegans",
+      "scientificName": "Zinnia elegans",
+      "chineseName": "百日菊",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "cosmos_bipinnatus",
+      "scientificName": "Cosmos bipinnatus",
+      "chineseName": "秋英",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "helianthus_annuus",
+      "scientificName": "Helianthus annuus",
+      "chineseName": "向日葵",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "tithonia_rotundifolia",
+      "scientificName": "Tithonia rotundifolia",
+      "chineseName": "圆叶向日葵",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "impatiens_balsamina",
+      "scientificName": "Impatiens balsamina",
+      "chineseName": "凤仙花",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "mirabilis_jalapa",
+      "scientificName": "Mirabilis jalapa",
+      "chineseName": "紫茉莉",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "portulaca_grandiflora",
+      "scientificName": "Portulaca grandiflora",
+      "chineseName": "太阳花",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "ocimum_basilicum",
+      "scientificName": "Ocimum basilicum",
+      "chineseName": "罗勒",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "salvia_splendens",
+      "scientificName": "Salvia splendens",
+      "chineseName": "一串红",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "lavandula_angustifolia",
+      "scientificName": "Lavandula angustifolia",
+      "chineseName": "薰衣草",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "salvia_rosmarinus",
+      "scientificName": "Salvia rosmarinus",
+      "chineseName": "迷迭香",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "gardenia_jasminoides",
+      "scientificName": "Gardenia jasminoides",
+      "chineseName": "栀子",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "jasminum_sambac",
+      "scientificName": "Jasminum sambac",
+      "chineseName": "茉莉",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "tabernaemontana_divaricata",
+      "scientificName": "Tabernaemontana divaricata",
+      "chineseName": "狗牙花",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "nerium_oleander",
+      "scientificName": "Nerium oleander",
+      "chineseName": "夹竹桃",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "hibiscus_syriacus",
+      "scientificName": "Hibiscus syriacus",
+      "chineseName": "木槿",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "rosa_multiflora",
+      "scientificName": "Rosa multiflora",
+      "chineseName": "野蔷薇",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "bougainvillea_glabra",
+      "scientificName": "Bougainvillea glabra",
+      "chineseName": "光叶三角梅",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "camellia_japonica",
+      "scientificName": "Camellia japonica",
+      "chineseName": "山茶",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "camellia_sinensis",
+      "scientificName": "Camellia sinensis",
+      "chineseName": "茶",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "hydrangea_macrophylla",
+      "scientificName": "Hydrangea macrophylla",
+      "chineseName": "绣球",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "loropetalum_chinense",
+      "scientificName": "Loropetalum chinense",
+      "chineseName": "檵木",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "lagerstroemia_indica",
+      "scientificName": "Lagerstroemia indica",
+      "chineseName": "紫薇",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "murraya_paniculata",
+      "scientificName": "Murraya paniculata",
+      "chineseName": "九里香",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "trachelospermum_jasminoides",
+      "scientificName": "Trachelospermum jasminoides",
+      "chineseName": "络石",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "parthenocissus_tricuspidata",
+      "scientificName": "Parthenocissus tricuspidata",
+      "chineseName": "爬山虎",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "campsis_grandiflora",
+      "scientificName": "Campsis grandiflora",
+      "chineseName": "凌霄",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "clerodendrum_thomsoniae",
+      "scientificName": "Clerodendrum thomsoniae",
+      "chineseName": "龙吐珠",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "passiflora_edulis",
+      "scientificName": "Passiflora edulis",
+      "chineseName": "西番莲",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "ipomoea_batatas",
+      "scientificName": "Ipomoea batatas",
+      "chineseName": "甘薯",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "ipomoea_nil",
+      "scientificName": "Ipomoea nil",
+      "chineseName": "牵牛",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "cucurbita_moschata",
+      "scientificName": "Cucurbita moschata",
+      "chineseName": "南瓜",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "cucumis_sativus",
+      "scientificName": "Cucumis sativus",
+      "chineseName": "黄瓜",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "nelumbo_lutea",
+      "scientificName": "Nelumbo lutea",
+      "chineseName": "黄莲花",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "nymphaea_tetragona",
+      "scientificName": "Nymphaea tetragona",
+      "chineseName": "睡莲",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "pistia_stratiotes",
+      "scientificName": "Pistia stratiotes",
+      "chineseName": "大薸",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "typha_orientalis",
+      "scientificName": "Typha orientalis",
+      "chineseName": "东方香蒲",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "cyperus_alternifolius",
+      "scientificName": "Cyperus alternifolius",
+      "chineseName": "旱伞草",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "acorus_calamus",
+      "scientificName": "Acorus calamus",
+      "chineseName": "菖蒲",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "oxalis_corniculata",
+      "scientificName": "Oxalis corniculata",
+      "chineseName": "酢浆草",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "trifolium_repens",
+      "scientificName": "Trifolium repens",
+      "chineseName": "白车轴草",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "taraxacum_mongolicum",
+      "scientificName": "Taraxacum mongolicum",
+      "chineseName": "蒲公英",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "plantago_asiatica",
+      "scientificName": "Plantago asiatica",
+      "chineseName": "车前",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "commelina_communis",
+      "scientificName": "Commelina communis",
+      "chineseName": "鸭跖草",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "morus_alba",
+      "scientificName": "Morus alba",
+      "chineseName": "桑",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "broussonetia_papyrifera",
+      "scientificName": "Broussonetia papyrifera",
+      "chineseName": "构树",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "celtis_sinensis",
+      "scientificName": "Celtis sinensis",
+      "chineseName": "朴树",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "ulmus_pumila",
+      "scientificName": "Ulmus pumila",
+      "chineseName": "榆树",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "acer_palmatum",
+      "scientificName": "Acer palmatum",
+      "chineseName": "鸡爪槭",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "acer_buergerianum",
+      "scientificName": "Acer buergerianum",
+      "chineseName": "三角枫",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "liquidambar_formosana",
+      "scientificName": "Liquidambar formosana",
+      "chineseName": "枫香",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "quercus_acutissima",
+      "scientificName": "Quercus acutissima",
+      "chineseName": "麻栎",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    },
+    {
+      "speciesId": "castanea_mollissima",
+      "scientificName": "Castanea mollissima",
+      "chineseName": "板栗",
+      "focus": false,
+      "traitsToCheck": [
+        "叶片的整体轮廓",
+        "叶缘和叶脉的形态",
+        "叶片在枝条上的排列方式"
+      ]
+    }
+  ],
+  "confirmThreshold": 0.905,
+  "blockedSpeciesIds": [
+    "rosa_chinensis"
+  ],
+  "minMargin": 0.0,
+  "maxEntropy": 1.0,
+  "candidateThreshold": 0.01,
+  "conflictThreshold": 0.65,
+  "photoEvidenceThreshold": 0.6,
+  "maxEvidenceRounds": 3,
+  "nonplantMaxPlantProbability": 0.49999999999999994,
+  "notPlantCalibrated": true,
+  "organPixelThreshold": 0.8,
+  "supportedPixelClasses": [
+    1,
+    2
+  ]
+}

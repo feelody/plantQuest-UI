@@ -1,0 +1,16 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="29.9053" height="33.8623" viewBox="0 0 29.9053 33.8623" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Hoe-blade">
+<path id="Wide-mint-blade" d="M1.625 18.0674C4.225 10.9174 6.825 3.11737 13.325 4.41737C21.125 5.71737 25.025 16.7674 28.275 31.7174C28.7083 33.0174 28.0583 33.234 26.325 32.3674L1.625 19.3674C0.758333 18.934 0.758333 18.5007 1.625 18.0674Z" fill="url(#paint0_linear_0_4)" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" stroke="#283F40"/>
+<path id="Blade-soft-shade" opacity="0.24" d="M16.575 7.66738C22.425 13.5174 25.025 22.6174 26.975 30.4174L23.075 27.8174C20.475 19.3674 17.875 14.1674 14.625 11.5674L16.575 7.66738Z" fill="#9AB992"/>
+<path id="Blade-light-edge" opacity="0.82" d="M4.225 16.7674C6.825 10.2674 9.425 6.36738 12.675 7.01738" stroke-width="1.365" stroke-linecap="round" stroke-linejoin="round" stroke="#E7EDD0"/>
+<path id="Curved-collar" d="M16.575 9.61737C15.275 6.36737 17.225 1.81737 21.125 1.16737C25.675 -0.132626 29.575 3.76737 28.925 8.31737C28.925 11.5674 26.325 14.8174 23.725 12.2174L22.425 9.61737C24.375 8.96737 25.675 6.36737 23.725 5.06737C21.775 3.11737 19.175 6.36737 19.825 8.31737" fill="#BED5AE" stroke-width="1.82" stroke-linecap="round" stroke-linejoin="round" stroke="#283F40"/>
+<path id="Collar-highlight" opacity="0.85" d="M18.525 6.36737C18.525 3.76737 21.775 2.46737 24.375 3.76737" stroke-width="0.975" stroke-linecap="round" stroke-linejoin="round" stroke="#E7EDD2"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_4" x1="5.525" y1="8.31737" x2="26.325" y2="29.1174" gradientUnits="userSpaceOnUse">
+<stop stop-color="#D5E4C4"/>
+<stop offset="0.55" stop-color="#C1D9B3"/>
+<stop offset="1" stop-color="#ADC79F"/>
+</linearGradient>
+</defs>
+</svg>

@@ -1,0 +1,11 @@
+[Unit]
+Description=Encrypted PlantQuest database backup
+After=postgresql-17.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/plantquest/current/backend/deploy/backup-private.sh
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true

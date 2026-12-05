@@ -1,0 +1,20 @@
+<svg width="180" height="220" viewBox="0 0 180 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="90" cy="206" rx="60" ry="8" fill="#178B82"/>
+<path d="M81.683 40C73.683 64 35.683 94 30.683 135C25.683 172 48.683 198 81.683 198C114.683 198 137.683 172 132.683 135C127.683 94 89.683 64 81.683 40Z" fill="#FFC43D"/>
+<ellipse cx="64.5713" cy="195.859" rx="20" ry="10.5" transform="rotate(7 64.5713 195.859)" fill="#004B57"/>
+<ellipse cx="115.131" cy="190.984" rx="20" ry="10.5" transform="rotate(-7 115.131 190.984)" fill="#004B57"/>
+<circle cx="73.5" cy="137.5" r="5.5" fill="#004B57"/>
+<circle cx="107.5" cy="137.5" r="5.5" fill="#004B57"/>
+<path d="M78 153C85 163 95 163 102 153" stroke="#004B57" stroke-width="3" stroke-linecap="round"/>
+<g clip-path="url(#clip0_113_5044)">
+<path d="M81.683 63V42M81.683 42L56.683 29M81.683 42L106.683 27" stroke="#07515A" stroke-width="3" stroke-linecap="round"/>
+<path d="M56.683 31C41.683 28 35.683 17 41.683 7.99999C54.683 6.99999 65.683 15 66.683 28C63.683 31 60.683 32 56.683 31Z" fill="#54A96C" stroke="#07515A" stroke-width="3"/>
+<path d="M105.683 30C119.683 27 125.683 16 119.683 7C106.683 7 95.683 16 94.683 28C97.683 31 101.683 31 105.683 30Z" fill="#62AE70" stroke="#07515A" stroke-width="3"/>
+<path d="M81.683 42C71.683 31 71.683 18 81.683 9C91.683 18 91.683 31 81.683 42Z" fill="#8CC66F" stroke="#07515A" stroke-width="3"/>
+</g>
+<defs>
+<clipPath id="clip0_113_5044">
+<rect width="140" height="64" fill="white" transform="translate(11.683)"/>
+</clipPath>
+</defs>
+</svg>

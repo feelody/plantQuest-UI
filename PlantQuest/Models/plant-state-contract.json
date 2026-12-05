@@ -1,0 +1,5686 @@
+{
+  "version": "plantquest-state-v1",
+  "modelVersion": "plantquest-state-20261104-v4",
+  "labels": [
+    "leaf.new_growth",
+    "leaf.mature",
+    "leaf.colored",
+    "canopy.leafless",
+    "flower.bud",
+    "flower.open",
+    "flower.spent",
+    "fruit.developing",
+    "fruit.mature",
+    "seed.seedhead",
+    "seed.dispersing",
+    "color.green",
+    "color.yellow_green",
+    "color.yellow",
+    "color.red_orange",
+    "color.brown"
+  ],
+  "visibilityLabels": [
+    "leaf",
+    "canopy",
+    "flower",
+    "fruit",
+    "seedhead",
+    "shoot"
+  ],
+  "requiredVisibility": {
+    "leaf.new_growth": "shoot",
+    "leaf.mature": "leaf",
+    "leaf.colored": "leaf",
+    "canopy.leafless": "canopy",
+    "flower.bud": "flower",
+    "flower.open": "flower",
+    "flower.spent": "flower",
+    "fruit.developing": "fruit",
+    "fruit.mature": "fruit",
+    "seed.seedhead": "seedhead",
+    "seed.dispersing": "seedhead",
+    "color.green": "leaf",
+    "color.yellow_green": "leaf",
+    "color.yellow": "leaf",
+    "color.red_orange": "leaf",
+    "color.brown": "leaf"
+  },
+  "speciesLabels": {
+    "ginkgo_biloba": [
+      "leaf.new_growth",
+      "leaf.mature",
+      "color.green",
+      "color.yellow_green",
+      "color.yellow",
+      "color.red_orange",
+      "color.brown",
+      "leaf.colored",
+      "canopy.leafless",
+      "fruit.developing",
+      "fruit.mature"
+    ],
+    "prunus_serrulata": [
+      "leaf.new_growth",
+      "leaf.mature",
+      "color.green",
+      "color.yellow_green",
+      "color.yellow",
+      "color.red_orange",
+      "color.brown",
+      "leaf.colored",
+      "canopy.leafless",
+      "flower.bud",
+      "flower.open",
+      "flower.spent",
+      "fruit.developing",
+      "fruit.mature"
+    ],
+    "acer_palmatum": [
+      "leaf.new_growth",
+      "leaf.mature",
+      "color.green",
+      "color.yellow_green",
+      "color.yellow",
+      "color.red_orange",
+      "color.brown",
+      "leaf.colored",
+      "canopy.leafless",
+      "fruit.developing",
+      "fruit.mature"
+    ],
+    "acer_buergerianum": [
+      "leaf.new_growth",
+      "leaf.mature",
+      "color.green",
+      "color.yellow_green",
+      "color.yellow",
+      "color.red_orange",
+      "color.brown",
+      "leaf.colored",
+      "canopy.leafless",
+      "fruit.developing",
+      "fruit.mature"
+    ],
+    "hydrangea_macrophylla": [
+      "leaf.new_growth",
+      "leaf.mature",
+      "color.green",
+      "color.yellow_green",
+      "color.yellow",
+      "color.red_orange",
+      "color.brown",
+      "flower.bud",
+      "flower.open",
+      "flower.spent"
+    ],
+    "helianthus_annuus": [
+      "leaf.new_growth",
+      "leaf.mature",
+      "color.green",
+      "color.yellow_green",
+      "color.yellow",
+      "color.red_orange",
+      "color.brown",
+      "flower.bud",
+      "flower.open",
+      "flower.spent",
+      "fruit.developing",
+      "fruit.mature"
+    ],
+    "taraxacum_mongolicum": [
+      "leaf.new_growth",
+      "leaf.mature",
+      "color.green",
+      "color.yellow_green",
+      "color.yellow",
+      "color.red_orange",
+      "color.brown",
+      "flower.bud",
+      "flower.open",
+      "flower.spent",
+      "seed.seedhead",
+      "seed.dispersing"
+    ],
+    "rosa_chinensis": [
+      "leaf.new_growth",
+      "leaf.mature",
+      "color.green",
+      "color.yellow_green",
+      "color.yellow",
+      "color.red_orange",
+      "color.brown",
+      "flower.bud",
+      "flower.open",
+      "flower.spent",
+      "fruit.developing",
+      "fruit.mature"
+    ],
+    "cinnamomum_camphora": [
+      "leaf.new_growth",
+      "leaf.mature",
+      "color.green",
+      "color.yellow_green",
+      "color.yellow",
+      "color.red_orange",
+      "color.brown",
+      "flower.bud",
+      "flower.open",
+      "flower.spent",
+      "fruit.developing",
+      "fruit.mature"
+    ]
+  },
+  "thresholds": {
+    "leaf.new_growth": {
+      "productionEnabled": false,
+      "positive": null,
+      "negative": null,
+      "visibility": null
+    },
+    "leaf.mature": {
+      "productionEnabled": false,
+      "positive": null,
+      "negative": null,
+      "visibility": null
+    },
+    "leaf.colored": {
+      "productionEnabled": false,
+      "positive": null,
+      "negative": null,
+      "visibility": null
+    },
+    "canopy.leafless": {
+      "productionEnabled": false,
+      "positive": null,
+      "negative": null,
+      "visibility": null
+    },
+    "flower.bud": {
+      "productionEnabled": false,
+      "positive": null,
+      "negative": null,
+      "visibility": null
+    },
+    "flower.open": {
+      "productionEnabled": false,
+      "positive": null,
+      "negative": null,
+      "visibility": null
+    },
+    "flower.spent": {
+      "productionEnabled": false,
+      "positive": null,
+      "negative": null,
+      "visibility": null
+    },
+    "fruit.developing": {
+      "productionEnabled": false,
+      "positive": null,
+      "negative": null,
+      "visibility": null
+    },
+    "fruit.mature": {
+      "productionEnabled": false,
+      "positive": null,
+      "negative": null,
+      "visibility": null
+    },
+    "seed.seedhead": {
+      "productionEnabled": false,
+      "positive": null,
+      "negative": null,
+      "visibility": null
+    },
+    "seed.dispersing": {
+      "productionEnabled": false,
+      "positive": null,
+      "negative": null,
+      "visibility": null
+    },
+    "color.green": {
+      "productionEnabled": false,
+      "positive": null,
+      "negative": null,
+      "visibility": null
+    },
+    "color.yellow_green": {
+      "productionEnabled": false,
+      "positive": null,
+      "negative": null,
+      "visibility": null
+    },
+    "color.yellow": {
+      "productionEnabled": false,
+      "positive": null,
+      "negative": null,
+      "visibility": null
+    },
+    "color.red_orange": {
+      "productionEnabled": false,
+      "positive": null,
+      "negative": null,
+      "visibility": null
+    },
+    "color.brown": {
+      "productionEnabled": false,
+      "positive": null,
+      "negative": null,
+      "visibility": null
+    }
+  },
+  "stageMappings": {
+    "ginkgo_biloba": {
+      "leaf.new_growth": "unfolding",
+      "color.green": "green",
+      "canopy.leafless": "bare",
+      "color.yellow": "yellow"
+    },
+    "prunus_serrulata": {
+      "leaf.new_growth": "unfolding",
+      "flower.bud": "bud",
+      "flower.open": "flower",
+      "canopy.leafless": "bare",
+      "color.yellow": "autumn",
+      "color.red_orange": "autumn"
+    },
+    "acer_palmatum": {
+      "leaf.new_growth": "unfolding",
+      "color.green": "green",
+      "canopy.leafless": "bare",
+      "fruit.mature": "fruit",
+      "color.yellow": "autumn",
+      "color.red_orange": "autumn"
+    },
+    "acer_buergerianum": {
+      "leaf.new_growth": "unfolding",
+      "color.green": "green",
+      "canopy.leafless": "bare",
+      "fruit.mature": "fruit",
+      "color.yellow": "autumn",
+      "color.red_orange": "autumn"
+    },
+    "hydrangea_macrophylla": {
+      "leaf.new_growth": "unfolding",
+      "flower.bud": "bud",
+      "flower.open": "flower",
+      "flower.spent": "faded"
+    },
+    "helianthus_annuus": {
+      "flower.bud": "bud",
+      "flower.open": "flower",
+      "fruit.mature": "seed"
+    },
+    "taraxacum_mongolicum": {
+      "flower.bud": "bud",
+      "flower.open": "flower",
+      "seed.seedhead": "seedhead",
+      "seed.dispersing": "dispersal"
+    },
+    "rosa_chinensis": {
+      "leaf.new_growth": "shoot",
+      "flower.bud": "bud",
+      "flower.open": "flower",
+      "flower.spent": "faded"
+    },
+    "cinnamomum_camphora": {
+      "leaf.new_growth": "shoot",
+      "color.green": "green",
+      "flower.open": "flower",
+      "fruit.developing": "unripe",
+      "fruit.mature": "fruit"
+    }
+  },
+  "enabledLabelsBySpecies": {
+    "ginkgo_biloba": [],
+    "prunus_serrulata": [],
+    "acer_palmatum": [],
+    "acer_buergerianum": [],
+    "hydrangea_macrophylla": [],
+    "helianthus_annuus": [],
+    "taraxacum_mongolicum": [],
+    "rosa_chinensis": [],
+    "cinnamomum_camphora": []
+  },
+  "bySpecies": {
+    "ginkgo_biloba": {
+      "leaf.new_growth": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "ginkgo_biloba",
+          "label": "leaf.new_growth"
+        }
+      },
+      "leaf.mature": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "ginkgo_biloba",
+          "label": "leaf.mature"
+        }
+      },
+      "leaf.colored": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "ginkgo_biloba",
+          "label": "leaf.colored"
+        }
+      },
+      "canopy.leafless": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "ginkgo_biloba",
+          "label": "canopy.leafless"
+        }
+      },
+      "flower.bud": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "ginkgo_biloba",
+          "label": "flower.bud"
+        }
+      },
+      "flower.open": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "ginkgo_biloba",
+          "label": "flower.open"
+        }
+      },
+      "flower.spent": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "ginkgo_biloba",
+          "label": "flower.spent"
+        }
+      },
+      "fruit.developing": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "ginkgo_biloba",
+          "label": "fruit.developing"
+        }
+      },
+      "fruit.mature": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "ginkgo_biloba",
+          "label": "fruit.mature"
+        }
+      },
+      "seed.seedhead": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "ginkgo_biloba",
+          "label": "seed.seedhead"
+        }
+      },
+      "seed.dispersing": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "ginkgo_biloba",
+          "label": "seed.dispersing"
+        }
+      },
+      "color.green": {
+        "positive": 0.6223094463348389,
+        "negative": null,
+        "visibility": 0.5,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": true,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 40,
+        "validationClassGroups": {
+          "0": 10,
+          "1": 23
+        },
+        "releaseReasons": {
+          "present": [
+            "fewer-than-50-applicable-negative-groups",
+            "directional-confidence-lower-bound-below-0.90",
+            "independent-biological-state-reference-not-verified"
+          ],
+          "absent": [
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "ginkgo_biloba",
+          "label": "color.green"
+        }
+      },
+      "color.yellow_green": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "ginkgo_biloba",
+          "label": "color.yellow_green"
+        }
+      },
+      "color.yellow": {
+        "positive": 0.4432576298713684,
+        "negative": null,
+        "visibility": 0.5,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": true,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 30,
+        "validationClassGroups": {
+          "0": 11,
+          "1": 14
+        },
+        "releaseReasons": {
+          "present": [
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "independent-biological-state-reference-not-verified"
+          ],
+          "absent": [
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "ginkgo_biloba",
+          "label": "color.yellow"
+        }
+      },
+      "color.red_orange": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "ginkgo_biloba",
+          "label": "color.red_orange"
+        }
+      },
+      "color.brown": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "ginkgo_biloba",
+          "label": "color.brown"
+        }
+      }
+    },
+    "prunus_serrulata": {
+      "leaf.new_growth": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "prunus_serrulata",
+          "label": "leaf.new_growth"
+        }
+      },
+      "leaf.mature": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "prunus_serrulata",
+          "label": "leaf.mature"
+        }
+      },
+      "leaf.colored": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "prunus_serrulata",
+          "label": "leaf.colored"
+        }
+      },
+      "canopy.leafless": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "prunus_serrulata",
+          "label": "canopy.leafless"
+        }
+      },
+      "flower.bud": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "prunus_serrulata",
+          "label": "flower.bud"
+        }
+      },
+      "flower.open": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "prunus_serrulata",
+          "label": "flower.open"
+        }
+      },
+      "flower.spent": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "prunus_serrulata",
+          "label": "flower.spent"
+        }
+      },
+      "fruit.developing": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "prunus_serrulata",
+          "label": "fruit.developing"
+        }
+      },
+      "fruit.mature": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "prunus_serrulata",
+          "label": "fruit.mature"
+        }
+      },
+      "seed.seedhead": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "prunus_serrulata",
+          "label": "seed.seedhead"
+        }
+      },
+      "seed.dispersing": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "prunus_serrulata",
+          "label": "seed.dispersing"
+        }
+      },
+      "color.green": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "prunus_serrulata",
+          "label": "color.green"
+        }
+      },
+      "color.yellow_green": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "prunus_serrulata",
+          "label": "color.yellow_green"
+        }
+      },
+      "color.yellow": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "prunus_serrulata",
+          "label": "color.yellow"
+        }
+      },
+      "color.red_orange": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "prunus_serrulata",
+          "label": "color.red_orange"
+        }
+      },
+      "color.brown": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "prunus_serrulata",
+          "label": "color.brown"
+        }
+      }
+    },
+    "acer_palmatum": {
+      "leaf.new_growth": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_palmatum",
+          "label": "leaf.new_growth"
+        }
+      },
+      "leaf.mature": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_palmatum",
+          "label": "leaf.mature"
+        }
+      },
+      "leaf.colored": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_palmatum",
+          "label": "leaf.colored"
+        }
+      },
+      "canopy.leafless": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_palmatum",
+          "label": "canopy.leafless"
+        }
+      },
+      "flower.bud": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_palmatum",
+          "label": "flower.bud"
+        }
+      },
+      "flower.open": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_palmatum",
+          "label": "flower.open"
+        }
+      },
+      "flower.spent": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_palmatum",
+          "label": "flower.spent"
+        }
+      },
+      "fruit.developing": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_palmatum",
+          "label": "fruit.developing"
+        }
+      },
+      "fruit.mature": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_palmatum",
+          "label": "fruit.mature"
+        }
+      },
+      "seed.seedhead": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_palmatum",
+          "label": "seed.seedhead"
+        }
+      },
+      "seed.dispersing": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_palmatum",
+          "label": "seed.dispersing"
+        }
+      },
+      "color.green": {
+        "positive": 0.2508571445941925,
+        "negative": null,
+        "visibility": 0.5,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": true,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 41,
+        "validationClassGroups": {
+          "0": 10,
+          "1": 21
+        },
+        "releaseReasons": {
+          "present": [
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "independent-biological-state-reference-not-verified"
+          ],
+          "absent": [
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_palmatum",
+          "label": "color.green"
+        }
+      },
+      "color.yellow_green": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_palmatum",
+          "label": "color.yellow_green"
+        }
+      },
+      "color.yellow": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_palmatum",
+          "label": "color.yellow"
+        }
+      },
+      "color.red_orange": {
+        "positive": 0.41042986512184143,
+        "negative": null,
+        "visibility": 0.5,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": true,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 29,
+        "validationClassGroups": {
+          "0": 10,
+          "1": 12
+        },
+        "releaseReasons": {
+          "present": [
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-confidence-lower-bound-below-0.90",
+            "independent-biological-state-reference-not-verified"
+          ],
+          "absent": [
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_palmatum",
+          "label": "color.red_orange"
+        }
+      },
+      "color.brown": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_palmatum",
+          "label": "color.brown"
+        }
+      }
+    },
+    "acer_buergerianum": {
+      "leaf.new_growth": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_buergerianum",
+          "label": "leaf.new_growth"
+        }
+      },
+      "leaf.mature": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_buergerianum",
+          "label": "leaf.mature"
+        }
+      },
+      "leaf.colored": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_buergerianum",
+          "label": "leaf.colored"
+        }
+      },
+      "canopy.leafless": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_buergerianum",
+          "label": "canopy.leafless"
+        }
+      },
+      "flower.bud": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_buergerianum",
+          "label": "flower.bud"
+        }
+      },
+      "flower.open": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_buergerianum",
+          "label": "flower.open"
+        }
+      },
+      "flower.spent": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_buergerianum",
+          "label": "flower.spent"
+        }
+      },
+      "fruit.developing": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_buergerianum",
+          "label": "fruit.developing"
+        }
+      },
+      "fruit.mature": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_buergerianum",
+          "label": "fruit.mature"
+        }
+      },
+      "seed.seedhead": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_buergerianum",
+          "label": "seed.seedhead"
+        }
+      },
+      "seed.dispersing": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_buergerianum",
+          "label": "seed.dispersing"
+        }
+      },
+      "color.green": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_buergerianum",
+          "label": "color.green"
+        }
+      },
+      "color.yellow_green": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_buergerianum",
+          "label": "color.yellow_green"
+        }
+      },
+      "color.yellow": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_buergerianum",
+          "label": "color.yellow"
+        }
+      },
+      "color.red_orange": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_buergerianum",
+          "label": "color.red_orange"
+        }
+      },
+      "color.brown": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "acer_buergerianum",
+          "label": "color.brown"
+        }
+      }
+    },
+    "hydrangea_macrophylla": {
+      "leaf.new_growth": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "hydrangea_macrophylla",
+          "label": "leaf.new_growth"
+        }
+      },
+      "leaf.mature": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "hydrangea_macrophylla",
+          "label": "leaf.mature"
+        }
+      },
+      "leaf.colored": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "hydrangea_macrophylla",
+          "label": "leaf.colored"
+        }
+      },
+      "canopy.leafless": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "hydrangea_macrophylla",
+          "label": "canopy.leafless"
+        }
+      },
+      "flower.bud": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "hydrangea_macrophylla",
+          "label": "flower.bud"
+        }
+      },
+      "flower.open": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "hydrangea_macrophylla",
+          "label": "flower.open"
+        }
+      },
+      "flower.spent": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "hydrangea_macrophylla",
+          "label": "flower.spent"
+        }
+      },
+      "fruit.developing": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "hydrangea_macrophylla",
+          "label": "fruit.developing"
+        }
+      },
+      "fruit.mature": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "hydrangea_macrophylla",
+          "label": "fruit.mature"
+        }
+      },
+      "seed.seedhead": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "hydrangea_macrophylla",
+          "label": "seed.seedhead"
+        }
+      },
+      "seed.dispersing": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "hydrangea_macrophylla",
+          "label": "seed.dispersing"
+        }
+      },
+      "color.green": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "hydrangea_macrophylla",
+          "label": "color.green"
+        }
+      },
+      "color.yellow_green": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "hydrangea_macrophylla",
+          "label": "color.yellow_green"
+        }
+      },
+      "color.yellow": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "hydrangea_macrophylla",
+          "label": "color.yellow"
+        }
+      },
+      "color.red_orange": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "hydrangea_macrophylla",
+          "label": "color.red_orange"
+        }
+      },
+      "color.brown": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "hydrangea_macrophylla",
+          "label": "color.brown"
+        }
+      }
+    },
+    "helianthus_annuus": {
+      "leaf.new_growth": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "helianthus_annuus",
+          "label": "leaf.new_growth"
+        }
+      },
+      "leaf.mature": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "helianthus_annuus",
+          "label": "leaf.mature"
+        }
+      },
+      "leaf.colored": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "helianthus_annuus",
+          "label": "leaf.colored"
+        }
+      },
+      "canopy.leafless": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "helianthus_annuus",
+          "label": "canopy.leafless"
+        }
+      },
+      "flower.bud": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 45,
+        "validationClassGroups": {
+          "0": 14,
+          "1": 9
+        },
+        "releaseReasons": {
+          "present": [
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "helianthus_annuus",
+          "label": "flower.bud"
+        }
+      },
+      "flower.open": {
+        "positive": 0.5406609773635864,
+        "negative": null,
+        "visibility": 0.5,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": true,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 56,
+        "validationClassGroups": {
+          "0": 9,
+          "1": 18
+        },
+        "releaseReasons": {
+          "present": [
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "independent-biological-state-reference-not-verified"
+          ],
+          "absent": [
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "helianthus_annuus",
+          "label": "flower.open"
+        }
+      },
+      "flower.spent": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "helianthus_annuus",
+          "label": "flower.spent"
+        }
+      },
+      "fruit.developing": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "helianthus_annuus",
+          "label": "fruit.developing"
+        }
+      },
+      "fruit.mature": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "helianthus_annuus",
+          "label": "fruit.mature"
+        }
+      },
+      "seed.seedhead": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "helianthus_annuus",
+          "label": "seed.seedhead"
+        }
+      },
+      "seed.dispersing": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "helianthus_annuus",
+          "label": "seed.dispersing"
+        }
+      },
+      "color.green": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "helianthus_annuus",
+          "label": "color.green"
+        }
+      },
+      "color.yellow_green": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "helianthus_annuus",
+          "label": "color.yellow_green"
+        }
+      },
+      "color.yellow": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "helianthus_annuus",
+          "label": "color.yellow"
+        }
+      },
+      "color.red_orange": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "helianthus_annuus",
+          "label": "color.red_orange"
+        }
+      },
+      "color.brown": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "helianthus_annuus",
+          "label": "color.brown"
+        }
+      }
+    },
+    "taraxacum_mongolicum": {
+      "leaf.new_growth": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "taraxacum_mongolicum",
+          "label": "leaf.new_growth"
+        }
+      },
+      "leaf.mature": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "taraxacum_mongolicum",
+          "label": "leaf.mature"
+        }
+      },
+      "leaf.colored": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "taraxacum_mongolicum",
+          "label": "leaf.colored"
+        }
+      },
+      "canopy.leafless": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "taraxacum_mongolicum",
+          "label": "canopy.leafless"
+        }
+      },
+      "flower.bud": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "taraxacum_mongolicum",
+          "label": "flower.bud"
+        }
+      },
+      "flower.open": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "taraxacum_mongolicum",
+          "label": "flower.open"
+        }
+      },
+      "flower.spent": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "taraxacum_mongolicum",
+          "label": "flower.spent"
+        }
+      },
+      "fruit.developing": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "taraxacum_mongolicum",
+          "label": "fruit.developing"
+        }
+      },
+      "fruit.mature": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "taraxacum_mongolicum",
+          "label": "fruit.mature"
+        }
+      },
+      "seed.seedhead": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "taraxacum_mongolicum",
+          "label": "seed.seedhead"
+        }
+      },
+      "seed.dispersing": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "taraxacum_mongolicum",
+          "label": "seed.dispersing"
+        }
+      },
+      "color.green": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "taraxacum_mongolicum",
+          "label": "color.green"
+        }
+      },
+      "color.yellow_green": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "taraxacum_mongolicum",
+          "label": "color.yellow_green"
+        }
+      },
+      "color.yellow": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "taraxacum_mongolicum",
+          "label": "color.yellow"
+        }
+      },
+      "color.red_orange": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "taraxacum_mongolicum",
+          "label": "color.red_orange"
+        }
+      },
+      "color.brown": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "taraxacum_mongolicum",
+          "label": "color.brown"
+        }
+      }
+    },
+    "rosa_chinensis": {
+      "leaf.new_growth": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "rosa_chinensis",
+          "label": "leaf.new_growth"
+        }
+      },
+      "leaf.mature": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "rosa_chinensis",
+          "label": "leaf.mature"
+        }
+      },
+      "leaf.colored": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "rosa_chinensis",
+          "label": "leaf.colored"
+        }
+      },
+      "canopy.leafless": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "rosa_chinensis",
+          "label": "canopy.leafless"
+        }
+      },
+      "flower.bud": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "rosa_chinensis",
+          "label": "flower.bud"
+        }
+      },
+      "flower.open": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "rosa_chinensis",
+          "label": "flower.open"
+        }
+      },
+      "flower.spent": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "rosa_chinensis",
+          "label": "flower.spent"
+        }
+      },
+      "fruit.developing": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "rosa_chinensis",
+          "label": "fruit.developing"
+        }
+      },
+      "fruit.mature": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "rosa_chinensis",
+          "label": "fruit.mature"
+        }
+      },
+      "seed.seedhead": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "rosa_chinensis",
+          "label": "seed.seedhead"
+        }
+      },
+      "seed.dispersing": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "rosa_chinensis",
+          "label": "seed.dispersing"
+        }
+      },
+      "color.green": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "rosa_chinensis",
+          "label": "color.green"
+        }
+      },
+      "color.yellow_green": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "rosa_chinensis",
+          "label": "color.yellow_green"
+        }
+      },
+      "color.yellow": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "rosa_chinensis",
+          "label": "color.yellow"
+        }
+      },
+      "color.red_orange": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "rosa_chinensis",
+          "label": "color.red_orange"
+        }
+      },
+      "color.brown": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "rosa_chinensis",
+          "label": "color.brown"
+        }
+      }
+    },
+    "cinnamomum_camphora": {
+      "leaf.new_growth": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "cinnamomum_camphora",
+          "label": "leaf.new_growth"
+        }
+      },
+      "leaf.mature": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "cinnamomum_camphora",
+          "label": "leaf.mature"
+        }
+      },
+      "leaf.colored": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "cinnamomum_camphora",
+          "label": "leaf.colored"
+        }
+      },
+      "canopy.leafless": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "cinnamomum_camphora",
+          "label": "canopy.leafless"
+        }
+      },
+      "flower.bud": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "cinnamomum_camphora",
+          "label": "flower.bud"
+        }
+      },
+      "flower.open": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "cinnamomum_camphora",
+          "label": "flower.open"
+        }
+      },
+      "flower.spent": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "cinnamomum_camphora",
+          "label": "flower.spent"
+        }
+      },
+      "fruit.developing": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "cinnamomum_camphora",
+          "label": "fruit.developing"
+        }
+      },
+      "fruit.mature": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "cinnamomum_camphora",
+          "label": "fruit.mature"
+        }
+      },
+      "seed.seedhead": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "cinnamomum_camphora",
+          "label": "seed.seedhead"
+        }
+      },
+      "seed.dispersing": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending-outside-v4-focus",
+        "validationKnown": 0,
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "cinnamomum_camphora",
+          "label": "seed.dispersing"
+        }
+      },
+      "color.green": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "cinnamomum_camphora",
+          "label": "color.green"
+        }
+      },
+      "color.yellow_green": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "cinnamomum_camphora",
+          "label": "color.yellow_green"
+        }
+      },
+      "color.yellow": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "cinnamomum_camphora",
+          "label": "color.yellow"
+        }
+      },
+      "color.red_orange": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "cinnamomum_camphora",
+          "label": "color.red_orange"
+        }
+      },
+      "color.brown": {
+        "positive": null,
+        "negative": null,
+        "visibility": null,
+        "productionEnabled": false,
+        "enabledDirections": {
+          "present": false,
+          "absent": false
+        },
+        "candidateDirections": {
+          "present": false,
+          "absent": false
+        },
+        "status": "pending",
+        "validationKnown": 0,
+        "releaseReasons": {
+          "present": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ],
+          "absent": [
+            "outside-v4-focus",
+            "fewer-than-50-independent-positive-groups",
+            "fewer-than-50-applicable-negative-groups",
+            "directional-precision-below-target-or-unavailable",
+            "directional-confidence-lower-bound-below-0.90",
+            "zero-directional-coverage",
+            "independent-biological-state-reference-not-verified",
+            "no-validation-threshold-for-direction"
+          ]
+        },
+        "evaluationReference": {
+          "report": "metrics-by-species-and-label.json",
+          "speciesId": "cinnamomum_camphora",
+          "label": "color.brown"
+        }
+      }
+    }
+  }
+}

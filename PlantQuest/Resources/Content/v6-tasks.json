@@ -1,0 +1,876 @@
+{
+  "schemaVersion": 1,
+  "contentVersion": 3,
+  "tasks": [
+    {
+      "id": "ginkgo-leaf-color",
+      "version": 3,
+      "speciesIDs": [
+        "ginkgo"
+      ],
+      "template": "observation",
+      "target": "leafColor",
+      "trigger": {
+        "minimumGrowth": 0,
+        "requiresArchive": true,
+        "demoMinimumGrowth": 100,
+        "demoRequiresExploration": true
+      },
+      "letter": {
+        "title": "叶色和上次有什么不同？",
+        "body": "想邀请你对照分身的两种叶色，也可以到现场看看同一株银杏。模型画面只是参考，真实的它有没有变化，要以你的观察为准。",
+        "action": "查看银杏分身",
+        "signature": "银杏",
+        "recoveryTitle": null,
+        "recoveryBody": null
+      },
+      "finding": "分身的叶子变黄了",
+      "knowledge": "秋天，叶子里的绿色叶绿素逐渐分解，原本藏在绿色后面的黄色色素显露出来，银杏的叶子就会慢慢变黄。分身展示的是季节变化；真实的银杏现在是什么颜色，还需要到现场观察。",
+      "companionExplanation": "你知道银杏叶子为什么会变黄吗？\n\n叶子里有让它显得绿色的叶绿素。到了秋天，叶绿素逐渐分解，原来藏在绿色后面的黄色色素就露出来啦！\n\n分身的变化是一个线索。真实的银杏也许还没变黄，有空再去看看，记下你真正看到的样子就好。",
+      "realRevisitKnowledge": "秋天，叶子里的绿色叶绿素逐渐分解，原本藏在绿色后面的黄色色素显露出来，银杏叶片就会慢慢变黄。每棵树变化的时间可能不同；现场还没有变黄，也是值得记下的发现。",
+      "rewards": {
+        "observation": {
+          "points": 10,
+          "experience": 10
+        },
+        "realRevisit": {
+          "points": 40,
+          "experience": 20
+        }
+      },
+      "recoverySeconds": null,
+      "environmentCondition": null,
+      "observation": {
+        "template": "compareChange",
+        "question": "叶色和上次有什么不同？",
+        "captureTitle": "拍下同一处叶片",
+        "captureHint": "先找到同一株银杏，对照旧照片拍叶片。没有变黄，也如实记录。",
+        "expressionPrompt": "说说叶片的颜色或形状，没有变化或看不清也可以说",
+        "organs": [
+          "叶片",
+          "叶片 · 叶缘",
+          "叶片 · 叶脉"
+        ],
+        "outcomes": [
+          "叶色有变化",
+          "没有明显变化",
+          "这次没看清"
+        ],
+        "modelStageIDs": [
+          "green",
+          "yellow"
+        ],
+        "helpSteps": [
+          "先指出你正在看的部位。",
+          "留意颜色、形状或数量，用自己的话说一说。",
+          "没有看到预期现象，也是值得记下的发现。"
+        ],
+        "outcomeKinds": {
+          "叶色有变化": "present",
+          "没有明显变化": "present",
+          "这次没看清": "uncertain"
+        }
+      },
+      "schedule": {
+        "windows": [
+          {
+            "id": "autumn-leaves",
+            "city": "杭州市",
+            "startMonthDay": 1115,
+            "endMonthDay": 1215,
+            "suggestedStageID": "yellow",
+            "sourceURLs": [
+              "https://eng.hangzhou.gov.cn/art/2024/11/29/art_811217_58876437.html"
+            ]
+          },
+          {
+            "id": "autumn-leaves",
+            "city": "上海市",
+            "startMonthDay": 1115,
+            "endMonthDay": 1215,
+            "suggestedStageID": "yellow",
+            "sourceURLs": [
+              "https://zwgk.shcn.gov.cn/xxgk/jyta-lrjzhzw/2026/134/81563.html"
+            ]
+          }
+        ],
+        "evidenceFollowUp": null,
+        "quietDays": 7
+      }
+    },
+    {
+      "id": "ginkgo-fruit",
+      "version": 2,
+      "speciesIDs": [
+        "ginkgo"
+      ],
+      "template": "observation",
+      "target": "fruit",
+      "trigger": {
+        "minimumGrowth": 0,
+        "requiresArchive": true,
+        "demoMinimumGrowth": 100,
+        "demoRequiresExploration": true,
+        "manualOnly": true
+      },
+      "letter": {
+        "title": "枝条上能看到白果吗？",
+        "body": "可以先看数字分身，也可以直接到现场观察同一株银杏。不是每株银杏都会出现白果，现场看到什么就记什么。",
+        "action": "查看银杏分身",
+        "signature": "银杏",
+        "recoveryTitle": null,
+        "recoveryBody": null
+      },
+      "finding": "枝条上出现了果实",
+      "knowledge": "银杏的白果是种子。参考画面用于认识它的样子，不能证明这株真实银杏已经出现白果。",
+      "companionExplanation": "分身给了我们一个线索，有空去看看真实的它吧。",
+      "realRevisitKnowledge": "不是每株银杏都会出现白果。没有看到不能据此确定这株树的性别，以这次实际观察到的范围为准。",
+      "rewards": {
+        "observation": {
+          "points": 10,
+          "experience": 10
+        },
+        "realRevisit": {
+          "points": 40,
+          "experience": 20
+        }
+      },
+      "recoverySeconds": null,
+      "environmentCondition": null,
+      "observation": {
+        "template": "presenceCheck",
+        "question": "这株银杏的枝条上能看到白果吗？",
+        "captureTitle": "拍下这株银杏的枝条",
+        "captureHint": "找到同一株银杏，观察枝条上是否有白果。没有看到也可以记录，不用采摘或触摸。",
+        "expressionPrompt": "说说枝条上看到了什么，没看到或看不清也可以说",
+        "organs": [
+          "种子",
+          "枝条"
+        ],
+        "outcomes": [
+          "看见白果了",
+          "观察过但没看见",
+          "这次没看清"
+        ],
+        "modelStageIDs": [
+          "fruit"
+        ],
+        "helpSteps": [
+          "先指出你正在看的部位。",
+          "留意颜色、形状或数量，用自己的话说一说。",
+          "没有看到预期现象，也是值得记下的发现。"
+        ],
+        "outcomeKinds": {
+          "看见白果了": "present",
+          "观察过但没看见": "notSeen",
+          "这次没看清": "uncertain"
+        }
+      }
+    },
+    {
+      "id": "sunflower-wet-soil",
+      "version": 1,
+      "speciesIDs": [
+        "sunflower"
+      ],
+      "template": "environmentAdjustment",
+      "target": null,
+      "trigger": {
+        "minimumGrowth": 80,
+        "requiresArchive": false
+      },
+      "letter": {
+        "title": "我的脚下总是湿湿的",
+        "body": "{name}，脚下的土总是湿湿的，叶子也低下来了。你愿意来看看我的位置吗？",
+        "action": "去看看向日葵",
+        "signature": "花园里的向日葵",
+        "recoveryTitle": "搬家后，我又精神啦！",
+        "recoveryBody": "{name}，谢谢你帮我搬家。\n这里的土不再一直湿湿的。\n我已经精神多了，叶子也重新抬起来了。"
+      },
+      "finding": "环境调整有效",
+      "knowledge": "向日葵喜欢阳光充足、排水顺畅的地方。土里长期积水，会影响它的生长。",
+      "companionExplanation": "调整后的地方更干爽，向日葵会逐渐恢复精神。",
+      "realRevisitKnowledge": "",
+      "rewards": {
+        "adjustment": {
+          "points": 20,
+          "experience": 20
+        }
+      },
+      "recoverySeconds": 86400,
+      "environmentCondition": "wetSoil"
+    },
+    {
+      "id": "maple-leaf-color",
+      "version": 1,
+      "speciesIDs": [
+        "maple"
+      ],
+      "template": "observation",
+      "target": "leafColor",
+      "trigger": {
+        "minimumGrowth": 0,
+        "requiresArchive": true,
+        "manualOnly": true
+      },
+      "letter": {
+        "title": "叶色和上次有什么不同？",
+        "body": "想邀请你再看看档案里的这株枫树。可以观察参考画面，也可以回到现场。看到什么就记录什么，没有变化也可以如实说。",
+        "action": "观察枫树",
+        "signature": "枫树",
+        "recoveryTitle": null,
+        "recoveryBody": null
+      },
+      "finding": "保存自己的观察发现",
+      "knowledge": "留意叶片的颜色、轮廓和边缘；不同种类的枫树颜色会有差异。",
+      "companionExplanation": "先说说你真正看到的样子，再一起了解这些特征。",
+      "realRevisitKnowledge": "留意叶片的颜色、轮廓和边缘；不同种类的枫树颜色会有差异。",
+      "rewards": {
+        "observation": {
+          "points": 10,
+          "experience": 10
+        },
+        "realRevisit": {
+          "points": 40,
+          "experience": 20
+        }
+      },
+      "recoverySeconds": null,
+      "environmentCondition": null,
+      "observation": {
+        "template": "compareChange",
+        "question": "叶色和上次有什么不同？",
+        "captureTitle": "拍下这株枫树的叶片",
+        "captureHint": "先用旧照片找到同一株，拍清想看的部位。不需要采摘或触摸。",
+        "expressionPrompt": "描述一个看见的特征，没有变化或看不清也可以说",
+        "organs": [
+          "叶片",
+          "叶片 · 叶缘"
+        ],
+        "outcomes": [
+          "有新的变化",
+          "没有明显变化",
+          "这次没看清"
+        ],
+        "modelStageIDs": [
+          "green",
+          "autumn"
+        ],
+        "helpSteps": [
+          "先选一个你能看清的部位。",
+          "留意颜色、形状、数量或展开程度。",
+          "用自己的话说说，没有预期变化也没关系。"
+        ],
+        "outcomeKinds": {
+          "有新的变化": "present",
+          "没有明显变化": "present",
+          "这次没看清": "uncertain"
+        }
+      },
+      "schedule": {
+        "windows": [
+          {
+            "id": "autumn-leaves",
+            "city": "杭州市",
+            "startMonthDay": 1115,
+            "endMonthDay": 1205,
+            "suggestedStageID": "autumn",
+            "sourceURLs": [
+              "https://eng.hangzhou.gov.cn/art/2024/11/29/art_811217_58876437.html"
+            ]
+          },
+          {
+            "id": "autumn-leaves",
+            "city": "上海市",
+            "startMonthDay": 1101,
+            "endMonthDay": 1215,
+            "suggestedStageID": "autumn",
+            "sourceURLs": [
+              "https://lhsr.sh.gov.cn/shhx/20231103/4c94d6e58d064509a67703ef23a920c2.html"
+            ]
+          }
+        ],
+        "evidenceFollowUp": null,
+        "quietDays": 7
+      }
+    },
+    {
+      "id": "camphor-new-leaves",
+      "version": 1,
+      "speciesIDs": [
+        "camphor"
+      ],
+      "template": "observation",
+      "target": "newLeaf",
+      "trigger": {
+        "minimumGrowth": 0,
+        "requiresArchive": true,
+        "manualOnly": true
+      },
+      "letter": {
+        "title": "新叶和旧叶有什么不同？",
+        "body": "想邀请你再看看档案里的这株香樟。可以观察参考画面，也可以回到现场。看到什么就记录什么，没有变化也可以如实说。",
+        "action": "观察香樟",
+        "signature": "香樟",
+        "recoveryTitle": null,
+        "recoveryBody": null
+      },
+      "finding": "保存自己的观察发现",
+      "knowledge": "常绿不等于每片叶子都不更换。分别看看新叶和旧叶，用照片记录看到的颜色。",
+      "companionExplanation": "先说说你真正看到的样子，再一起了解这些特征。",
+      "realRevisitKnowledge": "常绿不等于每片叶子都不更换。分别看看新叶和旧叶，用照片记录看到的颜色。",
+      "rewards": {
+        "observation": {
+          "points": 10,
+          "experience": 10
+        },
+        "realRevisit": {
+          "points": 40,
+          "experience": 20
+        }
+      },
+      "recoverySeconds": null,
+      "environmentCondition": null,
+      "observation": {
+        "template": "compareChange",
+        "question": "新叶和旧叶有什么不同？",
+        "captureTitle": "拍下这株香樟的叶片",
+        "captureHint": "先用旧照片找到同一株，拍清想看的部位。不需要采摘或触摸。",
+        "expressionPrompt": "描述一个看见的特征，没有变化或看不清也可以说",
+        "organs": [
+          "叶片",
+          "芽",
+          "枝条"
+        ],
+        "outcomes": [
+          "有新的变化",
+          "没有明显变化",
+          "这次没看清"
+        ],
+        "modelStageIDs": [
+          "shoot",
+          "green"
+        ],
+        "helpSteps": [
+          "先选一个你能看清的部位。",
+          "留意颜色、形状、数量或展开程度。",
+          "用自己的话说说，没有预期变化也没关系。"
+        ],
+        "outcomeKinds": {
+          "有新的变化": "present",
+          "没有明显变化": "present",
+          "这次没看清": "uncertain"
+        }
+      },
+      "schedule": {
+        "windows": [
+          {
+            "id": "spring-leaves",
+            "city": "上海市",
+            "startMonthDay": 401,
+            "endMonthDay": 430,
+            "suggestedStageID": "shoot",
+            "sourceURLs": [
+              "https://www.shanghai.gov.cn/nw4411/20240416/a6b0e99f9e194c2abc9519df2328258f.html"
+            ]
+          }
+        ],
+        "evidenceFollowUp": {
+          "observedStageIDs": [
+            "shoot"
+          ],
+          "afterDays": 7,
+          "expiresAfterDays": 30
+        },
+        "quietDays": 7
+      }
+    },
+    {
+      "id": "cherry-flower",
+      "version": 1,
+      "speciesIDs": [
+        "cherry"
+      ],
+      "template": "observation",
+      "target": "flower",
+      "trigger": {
+        "minimumGrowth": 0,
+        "requiresArchive": true,
+        "manualOnly": true
+      },
+      "letter": {
+        "title": "这株樱花的芽和花是什么样子？",
+        "body": "想邀请你再看看档案里的这株樱花。可以观察参考画面，也可以回到现场。看到什么就记录什么，没有变化也可以如实说。",
+        "action": "观察樱花",
+        "signature": "樱花",
+        "recoveryTitle": null,
+        "recoveryBody": null
+      },
+      "finding": "保存自己的观察发现",
+      "knowledge": "樱花品种不同，花色、层次和开花时间也有差异。不要只凭花色确定品种。",
+      "companionExplanation": "先说说你真正看到的样子，再一起了解这些特征。",
+      "realRevisitKnowledge": "樱花品种不同，花色、层次和开花时间也有差异。不要只凭花色确定品种。",
+      "rewards": {
+        "observation": {
+          "points": 10,
+          "experience": 10
+        },
+        "realRevisit": {
+          "points": 40,
+          "experience": 20
+        }
+      },
+      "recoverySeconds": null,
+      "environmentCondition": null,
+      "observation": {
+        "template": "presenceCheck",
+        "question": "这株樱花的芽和花是什么样子？",
+        "captureTitle": "拍下这株樱花的花",
+        "captureHint": "先用旧照片找到同一株，拍清想看的部位。不需要采摘或触摸。",
+        "expressionPrompt": "描述一个看见的特征，没有变化或看不清也可以说",
+        "organs": [
+          "花",
+          "芽",
+          "枝条"
+        ],
+        "outcomes": [
+          "看见了",
+          "观察过但没看见",
+          "这次没看清"
+        ],
+        "modelStageIDs": [
+          "bud",
+          "flower"
+        ],
+        "helpSteps": [
+          "先选一个你能看清的部位。",
+          "留意颜色、形状、数量或展开程度。",
+          "用自己的话说说，没有预期变化也没关系。"
+        ],
+        "outcomeKinds": {
+          "看见了": "present",
+          "观察过但没看见": "notSeen",
+          "这次没看清": "uncertain"
+        }
+      },
+      "schedule": {
+        "windows": [
+          {
+            "id": "spring-flower",
+            "city": "杭州市",
+            "startMonthDay": 215,
+            "endMonthDay": 430,
+            "suggestedStageID": "flower",
+            "sourceURLs": [
+              "https://www.hangzhou.gov.cn/art/2025/3/17/art_812268_59110397.html"
+            ]
+          },
+          {
+            "id": "spring-flower",
+            "city": "上海市",
+            "startMonthDay": 220,
+            "endMonthDay": 515,
+            "suggestedStageID": "flower",
+            "sourceURLs": [
+              "https://www.shanghai.gov.cn/nw17239/20250324/147efed623f141bb95a509e62aefdd0f.html"
+            ]
+          }
+        ],
+        "evidenceFollowUp": null,
+        "quietDays": 7
+      }
+    },
+    {
+      "id": "rose-flower-change",
+      "version": 1,
+      "speciesIDs": [
+        "rose"
+      ],
+      "template": "observation",
+      "target": "flower",
+      "trigger": {
+        "minimumGrowth": 0,
+        "requiresArchive": true,
+        "manualOnly": true
+      },
+      "letter": {
+        "title": "花苞、花朵和上次有什么不同？",
+        "body": "想邀请你再看看档案里的这株月季。可以观察参考画面，也可以回到现场。看到什么就记录什么，没有变化也可以如实说。",
+        "action": "观察月季",
+        "signature": "月季",
+        "recoveryTitle": null,
+        "recoveryBody": null
+      },
+      "finding": "保存自己的观察发现",
+      "knowledge": "同一株月季可能同时有花苞、开放的花和花谢后的部位，分别说说你看到的样子。",
+      "companionExplanation": "先说说你真正看到的样子，再一起了解这些特征。",
+      "realRevisitKnowledge": "同一株月季可能同时有花苞、开放的花和花谢后的部位，分别说说你看到的样子。",
+      "rewards": {
+        "observation": {
+          "points": 10,
+          "experience": 10
+        },
+        "realRevisit": {
+          "points": 40,
+          "experience": 20
+        }
+      },
+      "recoverySeconds": null,
+      "environmentCondition": null,
+      "observation": {
+        "template": "compareChange",
+        "question": "花苞、花朵和上次有什么不同？",
+        "captureTitle": "拍下这株月季的花",
+        "captureHint": "先用旧照片找到同一株，拍清想看的部位。不需要采摘或触摸。",
+        "expressionPrompt": "描述一个看见的特征，没有变化或看不清也可以说",
+        "organs": [
+          "花",
+          "芽",
+          "枝条"
+        ],
+        "outcomes": [
+          "有新的变化",
+          "没有明显变化",
+          "这次没看清"
+        ],
+        "modelStageIDs": [
+          "bud",
+          "flower",
+          "faded"
+        ],
+        "helpSteps": [
+          "先选一个你能看清的部位。",
+          "留意颜色、形状、数量或展开程度。",
+          "用自己的话说说，没有预期变化也没关系。"
+        ],
+        "outcomeKinds": {
+          "有新的变化": "present",
+          "没有明显变化": "present",
+          "这次没看清": "uncertain"
+        }
+      },
+      "schedule": {
+        "windows": [
+          {
+            "id": "spring-flower",
+            "city": "杭州市",
+            "startMonthDay": 423,
+            "endMonthDay": 531,
+            "suggestedStageID": "flower",
+            "sourceURLs": [
+              "https://eng.hangzhou.gov.cn/col/col811217/art/2026/art_f8e153107cc344c4a527ca8c3209a50c.html"
+            ]
+          },
+          {
+            "id": "autumn-flower",
+            "city": "杭州市",
+            "startMonthDay": 921,
+            "endMonthDay": 1110,
+            "suggestedStageID": "flower",
+            "sourceURLs": [
+              "https://www.hangzhou.gov.cn/art/2024/10/10/art_812269_59103448.html"
+            ]
+          },
+          {
+            "id": "spring-flower",
+            "city": "上海市",
+            "startMonthDay": 425,
+            "endMonthDay": 531,
+            "suggestedStageID": "flower",
+            "sourceURLs": [
+              "https://lhsr.sh.gov.cn/ywdt/20240511/9ef3c52b-7c97-4bf3-9b89-194faef74693.html"
+            ]
+          },
+          {
+            "id": "autumn-flower",
+            "city": "上海市",
+            "startMonthDay": 1001,
+            "endMonthDay": 1031,
+            "suggestedStageID": "flower",
+            "sourceURLs": [
+              "https://lhsr.sh.gov.cn/ywdt/20240511/9ef3c52b-7c97-4bf3-9b89-194faef74693.html"
+            ]
+          }
+        ],
+        "evidenceFollowUp": {
+          "observedStageIDs": [
+            "bud",
+            "flower",
+            "faded"
+          ],
+          "afterDays": 7,
+          "expiresAfterDays": 30
+        },
+        "quietDays": 7
+      }
+    },
+    {
+      "id": "hydrangea-flowerhead",
+      "version": 1,
+      "speciesIDs": [
+        "hydrangea"
+      ],
+      "template": "observation",
+      "target": "flower",
+      "trigger": {
+        "minimumGrowth": 0,
+        "requiresArchive": true,
+        "manualOnly": true
+      },
+      "letter": {
+        "title": "花序展开了吗？",
+        "body": "想邀请你再看看档案里的这株绣球。可以观察参考画面，也可以回到现场。看到什么就记录什么，没有变化也可以如实说。",
+        "action": "观察绣球",
+        "signature": "绣球",
+        "recoveryTitle": null,
+        "recoveryBody": null
+      },
+      "finding": "保存自己的观察发现",
+      "knowledge": "先观察花序的形状和展开程度。不能只凭花色变化推断土壤发生了什么。",
+      "companionExplanation": "先说说你真正看到的样子，再一起了解这些特征。",
+      "realRevisitKnowledge": "先观察花序的形状和展开程度。不能只凭花色变化推断土壤发生了什么。",
+      "rewards": {
+        "observation": {
+          "points": 10,
+          "experience": 10
+        },
+        "realRevisit": {
+          "points": 40,
+          "experience": 20
+        }
+      },
+      "recoverySeconds": null,
+      "environmentCondition": null,
+      "observation": {
+        "template": "presenceCheck",
+        "question": "花序展开了吗？",
+        "captureTitle": "拍下这株绣球的花",
+        "captureHint": "先用旧照片找到同一株，拍清想看的部位。不需要采摘或触摸。",
+        "expressionPrompt": "描述一个看见的特征，没有变化或看不清也可以说",
+        "organs": [
+          "花",
+          "芽"
+        ],
+        "outcomes": [
+          "看见了",
+          "观察过但没看见",
+          "这次没看清"
+        ],
+        "modelStageIDs": [
+          "bud",
+          "flower",
+          "faded"
+        ],
+        "helpSteps": [
+          "先选一个你能看清的部位。",
+          "留意颜色、形状、数量或展开程度。",
+          "用自己的话说说，没有预期变化也没关系。"
+        ],
+        "outcomeKinds": {
+          "看见了": "present",
+          "观察过但没看见": "notSeen",
+          "这次没看清": "uncertain"
+        }
+      },
+      "schedule": {
+        "windows": [
+          {
+            "id": "summer-flower",
+            "city": "杭州市",
+            "startMonthDay": 515,
+            "endMonthDay": 630,
+            "suggestedStageID": "flower",
+            "sourceURLs": [
+              "https://westlake.hangzhou.gov.cn/art/2025/6/5/art_1639430_59052670.html"
+            ]
+          },
+          {
+            "id": "summer-flower",
+            "city": "上海市",
+            "startMonthDay": 515,
+            "endMonthDay": 630,
+            "suggestedStageID": "flower",
+            "sourceURLs": [
+              "https://www.shcn.gov.cn/col314/20230710/1239866.html"
+            ]
+          }
+        ],
+        "evidenceFollowUp": {
+          "observedStageIDs": [
+            "bud",
+            "flower"
+          ],
+          "afterDays": 7,
+          "expiresAfterDays": 30
+        },
+        "quietDays": 7
+      }
+    },
+    {
+      "id": "dandelion-flower-seeds",
+      "version": 1,
+      "speciesIDs": [
+        "dandelion"
+      ],
+      "template": "observation",
+      "target": "seedhead",
+      "trigger": {
+        "minimumGrowth": 0,
+        "requiresArchive": true,
+        "manualOnly": true
+      },
+      "letter": {
+        "title": "花头或绒球有什么新变化？",
+        "body": "想邀请你再看看档案里的这株蒲公英。可以观察参考画面，也可以回到现场。看到什么就记录什么，没有变化也可以如实说。",
+        "action": "观察蒲公英",
+        "signature": "蒲公英",
+        "recoveryTitle": null,
+        "recoveryBody": null
+      },
+      "finding": "保存自己的观察发现",
+      "knowledge": "黄色花头和带冠毛的果序外形不同。这些参考画面帮助比较，真实变化需要对同一株继续记录。",
+      "companionExplanation": "先说说你真正看到的样子，再一起了解这些特征。",
+      "realRevisitKnowledge": "黄色花头和带冠毛的果序外形不同。这些参考画面帮助比较，真实变化需要对同一株继续记录。",
+      "rewards": {
+        "observation": {
+          "points": 10,
+          "experience": 10
+        },
+        "realRevisit": {
+          "points": 40,
+          "experience": 20
+        }
+      },
+      "recoverySeconds": null,
+      "environmentCondition": null,
+      "observation": {
+        "template": "compareChange",
+        "question": "花头或绒球有什么新变化？",
+        "captureTitle": "拍下这株蒲公英的花",
+        "captureHint": "先用旧照片找到同一株，拍清想看的部位。不需要采摘或触摸。",
+        "expressionPrompt": "描述一个看见的特征，没有变化或看不清也可以说",
+        "organs": [
+          "花",
+          "果序",
+          "种子"
+        ],
+        "outcomes": [
+          "有新的变化",
+          "没有明显变化",
+          "这次没看清"
+        ],
+        "modelStageIDs": [
+          "bud",
+          "flower",
+          "seedhead",
+          "dispersal"
+        ],
+        "helpSteps": [
+          "先选一个你能看清的部位。",
+          "留意颜色、形状、数量或展开程度。",
+          "用自己的话说说，没有预期变化也没关系。"
+        ],
+        "outcomeKinds": {
+          "有新的变化": "present",
+          "没有明显变化": "present",
+          "这次没看清": "uncertain"
+        }
+      },
+      "schedule": {
+        "windows": [],
+        "evidenceFollowUp": {
+          "observedStageIDs": [
+            "bud",
+            "flower",
+            "seedhead"
+          ],
+          "afterDays": 7,
+          "expiresAfterDays": 30
+        },
+        "quietDays": 7
+      }
+    },
+    {
+      "id": "sunflower-flowerhead",
+      "version": 1,
+      "speciesIDs": [
+        "sunflower"
+      ],
+      "template": "observation",
+      "target": "flower",
+      "trigger": {
+        "minimumGrowth": 0,
+        "requiresArchive": true,
+        "manualOnly": true
+      },
+      "letter": {
+        "title": "花盘现在是什么样子？",
+        "body": "想邀请你再看看档案里的这株向日葵。可以观察参考画面，也可以回到现场。看到什么就记录什么，没有变化也可以如实说。",
+        "action": "观察向日葵",
+        "signature": "向日葵",
+        "recoveryTitle": null,
+        "recoveryBody": null
+      },
+      "finding": "保存自己的观察发现",
+      "knowledge": "留意花盘展开的程度和外形。播种时间与个体生长不同，不能只凭月份判断它一定开花。",
+      "companionExplanation": "先说说你真正看到的样子，再一起了解这些特征。",
+      "realRevisitKnowledge": "留意花盘展开的程度和外形。播种时间与个体生长不同，不能只凭月份判断它一定开花。",
+      "rewards": {
+        "observation": {
+          "points": 10,
+          "experience": 10
+        },
+        "realRevisit": {
+          "points": 40,
+          "experience": 20
+        }
+      },
+      "recoverySeconds": null,
+      "environmentCondition": null,
+      "observation": {
+        "template": "presenceCheck",
+        "question": "花盘现在是什么样子？",
+        "captureTitle": "拍下这株向日葵的花",
+        "captureHint": "先用旧照片找到同一株，拍清想看的部位。不需要采摘或触摸。",
+        "expressionPrompt": "描述一个看见的特征，没有变化或看不清也可以说",
+        "organs": [
+          "花",
+          "芽"
+        ],
+        "outcomes": [
+          "看见了",
+          "观察过但没看见",
+          "这次没看清"
+        ],
+        "modelStageIDs": [
+          "bud",
+          "opening",
+          "flower"
+        ],
+        "helpSteps": [
+          "先选一个你能看清的部位。",
+          "留意颜色、形状、数量或展开程度。",
+          "用自己的话说说，没有预期变化也没关系。"
+        ],
+        "outcomeKinds": {
+          "看见了": "present",
+          "观察过但没看见": "notSeen",
+          "这次没看清": "uncertain"
+        }
+      },
+      "schedule": {
+        "windows": [],
+        "evidenceFollowUp": {
+          "observedStageIDs": [
+            "bud",
+            "opening",
+            "flower"
+          ],
+          "afterDays": 7,
+          "expiresAfterDays": 30
+        },
+        "quietDays": 7
+      }
+    }
+  ]
+}

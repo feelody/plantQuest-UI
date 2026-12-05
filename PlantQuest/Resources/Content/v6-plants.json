@@ -1,0 +1,1836 @@
+{
+  "schemaVersion": 1,
+  "contentVersion": 6,
+  "plants": [
+    {
+      "id": "ginkgo",
+      "name": "银杏",
+      "scientificName": "Ginkgo biloba",
+      "category": "tree",
+      "modelIDs": [
+        "ginkgo_biloba"
+      ],
+      "summary": "扇形叶 · 分叉叶脉 · 秋季转黄",
+      "habitat": "校园道路和庭院常见；光照充足、排水良好的地方适合它生长。",
+      "season": "春天长出嫩绿新叶，秋天叶片逐渐变黄并落下；变化时间会受天气影响。",
+      "observationTip": "找一片枝上的完整叶子，先看外轮廓，再顺着叶柄寻找反复分叉的叶脉；不用摘叶。",
+      "traits": [
+        {
+          "title": "扇形叶",
+          "detail": "叶片从细长叶柄向外展开，像一把小扇子，叶顶有时会裂成两瓣。"
+        },
+        {
+          "title": "分叉叶脉",
+          "detail": "细叶脉从叶柄处向外延伸，途中多次分成两支，可用逆光照片观察。"
+        },
+        {
+          "title": "季节叶色",
+          "detail": "同一株树的叶片常在秋季由绿转黄；可用前后两次照片比较。"
+        }
+      ],
+      "capabilities": {
+        "recognition": true,
+        "planting": true,
+        "twin": true
+      },
+      "thumbnail": {
+        "asset": "GardenPlantGinkgoMature"
+      },
+      "garden": {
+        "footprint": {
+          "columns": 3,
+          "rows": 3
+        },
+        "groundCenter": [
+          196,
+          375
+        ],
+        "referenceCellWidth": 80,
+        "stages": [
+          {
+            "minimumGrowth": 0,
+            "artwork": {
+              "asset": "GardenPlantGinkgoSeed"
+            },
+            "rect": [
+              49,
+              113.75,
+              294,
+              342
+            ]
+          },
+          {
+            "minimumGrowth": 15,
+            "artwork": {
+              "asset": "GardenPlantGinkgoSprout"
+            },
+            "rect": [
+              49,
+              113.75,
+              294,
+              342
+            ]
+          },
+          {
+            "minimumGrowth": 40,
+            "artwork": {
+              "asset": "GardenPlantGinkgoSapling"
+            },
+            "rect": [
+              49,
+              113.75,
+              294,
+              342
+            ]
+          },
+          {
+            "minimumGrowth": 80,
+            "artwork": {
+              "asset": "GardenPlantGinkgoMature"
+            },
+            "rect": [
+              34.75,
+              94,
+              309,
+              351
+            ]
+          }
+        ],
+        "demoMatureScale": 0.78,
+        "seedPrice": 40
+      },
+      "twinAssets": {
+        "mature": {
+          "asset": "V6TwinGreen"
+        },
+        "fruit": {
+          "asset": "V6Page10Fruits"
+        },
+        "green": {
+          "asset": "V6Page10TwinGreen"
+        },
+        "yellow": {
+          "asset": "V6Page10Twin"
+        },
+        "overview": {
+          "asset": "V6Twin13GinkgoGreen"
+        }
+      },
+      "twinStages": [
+        {
+          "id": "sapling",
+          "label": "幼株",
+          "caption": "数字分身 · 幼株",
+          "title": "幼株时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13GinkgoSapling"
+          },
+          "dimension": "growth",
+          "state": "sapling",
+          "referenceOnly": false,
+          "sourceNodeID": "1188:4",
+          "groundAnchor": [
+            206.5,
+            363
+          ]
+        },
+        {
+          "id": "unfolding",
+          "label": "展叶",
+          "caption": "数字分身 · 展叶",
+          "title": "展叶时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13GinkgoUnfolding"
+          },
+          "dimension": "leaf",
+          "state": "unfolding",
+          "referenceOnly": false,
+          "sourceNodeID": "1188:106",
+          "groundAnchor": [
+            166.0,
+            368
+          ]
+        },
+        {
+          "id": "green",
+          "label": "盛叶",
+          "caption": "数字分身 · 盛叶",
+          "title": "盛叶时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13GinkgoGreen"
+          },
+          "dimension": "leaf",
+          "state": "green",
+          "referenceOnly": false,
+          "sourceNodeID": "1188:345",
+          "groundAnchor": [
+            190.5,
+            357
+          ]
+        },
+        {
+          "id": "fruit",
+          "label": "种实参考",
+          "caption": "数字分身 · 种实参考",
+          "title": "种实参考时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13GinkgoFruit"
+          },
+          "dimension": "reproductive",
+          "state": "fruit",
+          "referenceOnly": true,
+          "sourceNodeID": "1188:689",
+          "groundAnchor": [
+            203.5,
+            353
+          ]
+        },
+        {
+          "id": "yellow",
+          "label": "转黄",
+          "caption": "数字分身 · 转黄",
+          "title": "转黄时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13GinkgoYellow"
+          },
+          "dimension": "leaf",
+          "state": "yellow",
+          "referenceOnly": false,
+          "sourceNodeID": "1188:1066",
+          "groundAnchor": [
+            190.5,
+            357
+          ]
+        },
+        {
+          "id": "bare",
+          "label": "落叶",
+          "caption": "数字分身 · 落叶",
+          "title": "落叶时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13GinkgoBare"
+          },
+          "dimension": "leaf",
+          "state": "bare",
+          "referenceOnly": false,
+          "sourceNodeID": "1188:1434",
+          "groundAnchor": [
+            176.0,
+            362
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cherry",
+      "name": "樱花",
+      "scientificName": "",
+      "category": "tree",
+      "modelIDs": [
+        "prunus_serrulata"
+      ],
+      "summary": "春季繁花 · 椭圆叶 · 细锯齿",
+      "habitat": "常栽在阳光较充足的校园庭院和道路旁，土壤排水良好更适合生长。",
+      "season": "通常在春季开花；开花早晚、花色和花瓣层数会因品种与天气不同。",
+      "observationTip": "分别拍下花朵和一片完整叶子：数一数花瓣层次，再沿叶缘找细小的锯齿。",
+      "traits": [
+        {
+          "title": "春天的花",
+          "detail": "花朵常成簇出现，可能是白色或粉色，单瓣和重瓣品种外观不同。"
+        },
+        {
+          "title": "叶片边缘",
+          "detail": "叶片常呈椭圆形，边缘有细小锯齿；花色不能单独作为认定依据。"
+        },
+        {
+          "title": "枝上的芽",
+          "detail": "同一枝条上的花芽会逐渐展开，隔几天再拍能看到开花过程。"
+        }
+      ],
+      "capabilities": {
+        "recognition": true,
+        "planting": true,
+        "twin": true
+      },
+      "thumbnail": {
+        "asset": "GardenPlantCherryMature"
+      },
+      "garden": {
+        "footprint": {
+          "columns": 3,
+          "rows": 3
+        },
+        "groundCenter": [
+          196,
+          375
+        ],
+        "referenceCellWidth": 80,
+        "stages": [
+          {
+            "minimumGrowth": 0,
+            "artwork": {
+              "asset": "GardenPlantCherrySeed"
+            },
+            "rect": [
+              109.75,
+              228.4875,
+              172.5,
+              166.4625
+            ]
+          },
+          {
+            "minimumGrowth": 15,
+            "artwork": {
+              "asset": "GardenPlantCherrySprout"
+            },
+            "rect": [
+              114.75,
+              228.4875,
+              172.5,
+              166.4625
+            ]
+          },
+          {
+            "minimumGrowth": 40,
+            "artwork": {
+              "asset": "GardenPlantCherrySapling"
+            },
+            "rect": [
+              127.75,
+              228.4875,
+              172.5,
+              166.4625
+            ]
+          },
+          {
+            "minimumGrowth": 80,
+            "artwork": {
+              "asset": "GardenPlantCherryMature"
+            },
+            "rect": [
+              76,
+              168,
+              240,
+              225
+            ]
+          }
+        ],
+        "demoMatureScale": 1,
+        "seedPrice": 40
+      },
+      "twinAssets": {
+        "overview": {
+          "asset": "V6Twin13CherryUnfolding"
+        }
+      },
+      "twinStages": [
+        {
+          "id": "sapling",
+          "label": "幼株",
+          "caption": "数字分身 · 幼株",
+          "title": "幼株时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13CherrySapling"
+          },
+          "dimension": "growth",
+          "state": "sapling",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:12853",
+          "groundAnchor": [
+            187.5,
+            358
+          ]
+        },
+        {
+          "id": "bud",
+          "label": "花芽",
+          "caption": "数字分身 · 花芽",
+          "title": "花芽时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13CherryBud"
+          },
+          "dimension": "flower",
+          "state": "bud",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:12955",
+          "groundAnchor": [
+            181.5,
+            361
+          ]
+        },
+        {
+          "id": "flower",
+          "label": "盛花",
+          "caption": "数字分身 · 盛花",
+          "title": "盛花时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13CherryFlower"
+          },
+          "dimension": "flower",
+          "state": "flower",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:13194",
+          "groundAnchor": [
+            172.5,
+            356
+          ]
+        },
+        {
+          "id": "unfolding",
+          "label": "展叶",
+          "caption": "数字分身 · 展叶",
+          "title": "展叶时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13CherryUnfolding"
+          },
+          "dimension": "leaf",
+          "state": "unfolding",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:14903",
+          "groundAnchor": [
+            195.0,
+            352
+          ]
+        },
+        {
+          "id": "autumn",
+          "label": "秋叶",
+          "caption": "数字分身 · 秋叶",
+          "title": "秋叶时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13CherryAutumn"
+          },
+          "dimension": "leaf",
+          "state": "autumn",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:15142",
+          "groundAnchor": [
+            185.0,
+            351
+          ]
+        },
+        {
+          "id": "bare",
+          "label": "冬枝",
+          "caption": "数字分身 · 冬枝",
+          "title": "冬枝时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13CherryBare"
+          },
+          "dimension": "leaf",
+          "state": "bare",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:15510",
+          "groundAnchor": [
+            192.5,
+            349
+          ]
+        }
+      ]
+    },
+    {
+      "id": "maple",
+      "name": "枫树",
+      "scientificName": "",
+      "category": "tree",
+      "modelIDs": [
+        "acer_palmatum",
+        "acer_buergerianum"
+      ],
+      "summary": "对生叶 · 多样叶形 · 秋色变化",
+      "habitat": "公园和校园绿地常见；不同种类的枫树适合的光照与土壤条件不完全相同。",
+      "season": "春季展叶；有些枫树的叶子会在秋天转为黄、橙或红色，颜色因种类和环境而异。",
+      "observationTip": "先拍一小段枝条，看两片叶是否成对生长，再记录叶片分裂的形状和颜色。",
+      "traits": [
+        {
+          "title": "对生叶",
+          "detail": "两片叶常从枝条同一位置相对长出，比单看一片落叶更有帮助。"
+        },
+        {
+          "title": "叶形有差别",
+          "detail": "不少枫树的叶片有掌状裂片，但不同种类的裂片数和深浅并不一样。"
+        },
+        {
+          "title": "翅果",
+          "detail": "部分季节可见带翅的果实，成对的翅果也是观察线索。"
+        }
+      ],
+      "capabilities": {
+        "recognition": true,
+        "planting": true,
+        "twin": true
+      },
+      "thumbnail": {
+        "asset": "GardenPlantMapleMature"
+      },
+      "garden": {
+        "footprint": {
+          "columns": 3,
+          "rows": 3
+        },
+        "groundCenter": [
+          196,
+          375
+        ],
+        "referenceCellWidth": 80,
+        "stages": [
+          {
+            "minimumGrowth": 0,
+            "artwork": {
+              "asset": "GardenPlantMapleSeed"
+            },
+            "rect": [
+              121,
+              243,
+              168,
+              166
+            ]
+          },
+          {
+            "minimumGrowth": 15,
+            "artwork": {
+              "asset": "GardenPlantMapleSprout"
+            },
+            "rect": [
+              116,
+              243,
+              172.5,
+              166.4625
+            ]
+          },
+          {
+            "minimumGrowth": 40,
+            "artwork": {
+              "asset": "GardenPlantMapleSapling"
+            },
+            "rect": [
+              109.75,
+              237.2875,
+              172.5,
+              166.4625
+            ]
+          },
+          {
+            "minimumGrowth": 80,
+            "artwork": {
+              "asset": "GardenPlantMapleMature"
+            },
+            "rect": [
+              76,
+              161,
+              240,
+              225
+            ]
+          }
+        ],
+        "demoMatureScale": 1,
+        "seedPrice": 40
+      },
+      "twinAssets": {
+        "overview": {
+          "asset": "V6Twin13MapleGreen"
+        }
+      },
+      "twinStages": [
+        {
+          "id": "sapling",
+          "label": "幼株",
+          "caption": "数字分身 · 幼株",
+          "title": "幼株时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13MapleSapling"
+          },
+          "dimension": "growth",
+          "state": "sapling",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:15599",
+          "groundAnchor": [
+            185.0,
+            358
+          ]
+        },
+        {
+          "id": "unfolding",
+          "label": "展叶",
+          "caption": "数字分身 · 展叶",
+          "title": "展叶时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13MapleUnfolding"
+          },
+          "dimension": "leaf",
+          "state": "unfolding",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:15701",
+          "groundAnchor": [
+            177.0,
+            358
+          ]
+        },
+        {
+          "id": "green",
+          "label": "盛叶",
+          "caption": "数字分身 · 盛叶",
+          "title": "盛叶时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13MapleGreen"
+          },
+          "dimension": "leaf",
+          "state": "green",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:15940",
+          "groundAnchor": [
+            186.0,
+            358
+          ]
+        },
+        {
+          "id": "fruit",
+          "label": "翅果",
+          "caption": "数字分身 · 翅果",
+          "title": "翅果时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13MapleFruit"
+          },
+          "dimension": "reproductive",
+          "state": "fruit",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:16284",
+          "groundAnchor": [
+            185.0,
+            356
+          ]
+        },
+        {
+          "id": "autumn",
+          "label": "秋红",
+          "caption": "数字分身 · 秋红",
+          "title": "秋红时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13MapleAutumn"
+          },
+          "dimension": "leaf",
+          "state": "autumn",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:16660",
+          "groundAnchor": [
+            184.5,
+            358
+          ]
+        },
+        {
+          "id": "bare",
+          "label": "落叶",
+          "caption": "数字分身 · 落叶",
+          "title": "落叶时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13MapleBare"
+          },
+          "dimension": "leaf",
+          "state": "bare",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:17028",
+          "groundAnchor": [
+            192.5,
+            355
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hydrangea",
+      "name": "绣球",
+      "scientificName": "",
+      "category": "flower",
+      "modelIDs": [
+        "hydrangea_macrophylla"
+      ],
+      "summary": "对生锯齿叶 · 许多小花成簇",
+      "habitat": "常见于庭院花坛；偏爱湿润、排水良好的土壤，许多品种适合半阴环境。",
+      "season": "晚春到夏季常见花序；不同品种的花期与颜色不同，有些还会再次开花。",
+      "observationTip": "先看一团花由多少小花组成，再拍两片相对生长的叶子和叶缘；不要只凭花色辨认。",
+      "traits": [
+        {
+          "title": "花序形状",
+          "detail": "许多小花聚在一起，有的像圆球，有的像中间较平、四周开花的盘。"
+        },
+        {
+          "title": "对生叶",
+          "detail": "叶片常在枝条两侧相对生长，叶缘可看到明显的锯齿。"
+        },
+        {
+          "title": "花色差异",
+          "detail": "白、粉、蓝、紫等颜色都可能出现；同种花色也会受品种和环境影响。"
+        }
+      ],
+      "capabilities": {
+        "recognition": true,
+        "planting": true,
+        "twin": true
+      },
+      "thumbnail": {
+        "asset": "GardenPlantHydrangeaMature"
+      },
+      "garden": {
+        "footprint": {
+          "columns": 2,
+          "rows": 2
+        },
+        "groundCenter": [
+          196,
+          375
+        ],
+        "referenceCellWidth": 80,
+        "stages": [
+          {
+            "minimumGrowth": 0,
+            "artwork": {
+              "asset": "GardenPlantHydrangeaSeed"
+            },
+            "rect": [
+              156,
+              306.8,
+              80,
+              77.2
+            ]
+          },
+          {
+            "minimumGrowth": 15,
+            "artwork": {
+              "asset": "GardenPlantHydrangeaSprout"
+            },
+            "rect": [
+              146,
+              289.75,
+              100,
+              96.5
+            ]
+          },
+          {
+            "minimumGrowth": 40,
+            "artwork": {
+              "asset": "GardenPlantHydrangeaSapling"
+            },
+            "rect": [
+              145,
+              273,
+              111,
+              122
+            ]
+          },
+          {
+            "minimumGrowth": 80,
+            "artwork": {
+              "asset": "GardenPlantHydrangeaMature"
+            },
+            "rect": [
+              130,
+              313,
+              132,
+              84
+            ]
+          }
+        ],
+        "demoMatureScale": 1,
+        "seedPrice": 40
+      },
+      "twinAssets": {
+        "overview": {
+          "asset": "V6Twin13HydrangeaFlower"
+        }
+      },
+      "twinStages": [
+        {
+          "id": "sapling",
+          "label": "幼株",
+          "caption": "数字分身 · 幼株",
+          "title": "幼株时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13HydrangeaSapling"
+          },
+          "dimension": "growth",
+          "state": "sapling",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:17391",
+          "groundAnchor": [
+            197.5,
+            347
+          ]
+        },
+        {
+          "id": "unfolding",
+          "label": "萌叶",
+          "caption": "数字分身 · 萌叶",
+          "title": "萌叶时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13HydrangeaUnfolding"
+          },
+          "dimension": "leaf",
+          "state": "unfolding",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:17483",
+          "groundAnchor": [
+            179.0,
+            343
+          ]
+        },
+        {
+          "id": "bud",
+          "label": "花蕾",
+          "caption": "数字分身 · 花蕾",
+          "title": "花蕾时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13HydrangeaBud"
+          },
+          "dimension": "flower",
+          "state": "bud",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:17574",
+          "groundAnchor": [
+            188.5,
+            345
+          ]
+        },
+        {
+          "id": "flower",
+          "label": "盛花",
+          "caption": "数字分身 · 盛花",
+          "title": "盛花时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13HydrangeaFlower"
+          },
+          "dimension": "flower",
+          "state": "flower",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:17989",
+          "groundAnchor": [
+            195.0,
+            319
+          ]
+        },
+        {
+          "id": "faded",
+          "label": "花序老熟",
+          "caption": "数字分身 · 花序老熟",
+          "title": "花序老熟时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13HydrangeaFaded"
+          },
+          "dimension": "flower",
+          "state": "faded",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:18674",
+          "groundAnchor": [
+            176.0,
+            314
+          ]
+        },
+        {
+          "id": "dormant",
+          "label": "休眠",
+          "caption": "数字分身 · 休眠",
+          "title": "休眠时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13HydrangeaDormant"
+          },
+          "dimension": "leaf",
+          "state": "dormant",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:19359",
+          "groundAnchor": [
+            180.5,
+            330
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sunflower",
+      "name": "向日葵",
+      "scientificName": "",
+      "category": "flower",
+      "modelIDs": [
+        "helianthus_annuus"
+      ],
+      "summary": "大花盘 · 粗糙叶 · 直立茎",
+      "habitat": "喜欢阳光充足、排水顺畅的地方；土壤长期积水会妨碍生长。",
+      "season": "通常在夏季开花；花盘成熟后可观察到种子形成，时间随播种季节变化。",
+      "observationTip": "近看花盘：外围黄色部分和中央密集的小花并不一样，再拍下带叶的茎。",
+      "traits": [
+        {
+          "title": "一整个花盘",
+          "detail": "看起来像一朵大花，其实由外围和中央许多小花组合而成。"
+        },
+        {
+          "title": "粗糙的叶",
+          "detail": "叶片通常较大，边缘有锯齿，表面与茎上常能看到细毛。"
+        },
+        {
+          "title": "直立的茎",
+          "detail": "茎向上生长，花盘常长在茎顶；不同品种的株高差别很大。"
+        }
+      ],
+      "capabilities": {
+        "recognition": true,
+        "planting": true,
+        "twin": true
+      },
+      "thumbnail": {
+        "asset": "GardenPlantSunflowerMature"
+      },
+      "garden": {
+        "footprint": {
+          "columns": 1,
+          "rows": 1
+        },
+        "groundCenter": [
+          196,
+          375
+        ],
+        "referenceCellWidth": 80,
+        "stages": [
+          {
+            "minimumGrowth": 0,
+            "artwork": {
+              "asset": "GardenPlantSunflowerSeed"
+            },
+            "rect": [
+              168,
+              334,
+              55,
+              53.075
+            ]
+          },
+          {
+            "minimumGrowth": 15,
+            "artwork": {
+              "asset": "GardenPlantSunflowerSprout"
+            },
+            "rect": [
+              162,
+              322,
+              67.5,
+              65.1375
+            ]
+          },
+          {
+            "minimumGrowth": 40,
+            "artwork": {
+              "asset": "GardenPlantSunflowerSapling"
+            },
+            "rect": [
+              156,
+              318,
+              93,
+              73
+            ]
+          },
+          {
+            "minimumGrowth": 80,
+            "artwork": {
+              "asset": "GardenPlantSunflowerMature"
+            },
+            "rect": [
+              142,
+              296,
+              108,
+              99
+            ]
+          }
+        ],
+        "demoMatureScale": 1,
+        "seedPrice": 40,
+        "environmentArtworks": {
+          "problem": {
+            "asset": "V6DemoTwoSunflowerWilted"
+          },
+          "recovered": {
+            "asset": "V6DemoTwoSunflowerHealthy"
+          }
+        }
+      },
+      "twinAssets": {
+        "overview": {
+          "asset": "V6Twin13SunflowerFlower"
+        }
+      },
+      "twinStages": [
+        {
+          "id": "sapling",
+          "label": "幼株",
+          "caption": "数字分身 · 幼株",
+          "title": "幼株时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13SunflowerSapling"
+          },
+          "dimension": "growth",
+          "state": "sapling",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:19746",
+          "groundAnchor": [
+            183,
+            359
+          ]
+        },
+        {
+          "id": "bud",
+          "label": "花苞",
+          "caption": "数字分身 · 花苞",
+          "title": "花苞时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13SunflowerBud"
+          },
+          "dimension": "flower",
+          "state": "bud",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:19765",
+          "groundAnchor": [
+            177.5,
+            363
+          ]
+        },
+        {
+          "id": "opening",
+          "label": "初开",
+          "caption": "数字分身 · 初开",
+          "title": "初开时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13SunflowerOpening"
+          },
+          "dimension": "flower",
+          "state": "opening",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:19803",
+          "groundAnchor": [
+            167,
+            363
+          ]
+        },
+        {
+          "id": "flower",
+          "label": "盛花",
+          "caption": "数字分身 · 盛花",
+          "title": "盛花时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13SunflowerFlower"
+          },
+          "dimension": "flower",
+          "state": "flower",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:19995",
+          "groundAnchor": [
+            190,
+            347
+          ]
+        },
+        {
+          "id": "seed",
+          "label": "籽实",
+          "caption": "数字分身 · 籽实",
+          "title": "籽实时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13SunflowerSeed"
+          },
+          "dimension": "reproductive",
+          "state": "seed",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:20187",
+          "groundAnchor": [
+            189,
+            353
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dandelion",
+      "name": "蒲公英",
+      "scientificName": "",
+      "category": "flower",
+      "modelIDs": [
+        "taraxacum_mongolicum"
+      ],
+      "summary": "贴地叶丛 · 黄色花头 · 白色绒球",
+      "habitat": "常见于草地、路边等有阳光的地方，叶片贴近地面围成一圈。",
+      "season": "春季常能看到黄花，开花后会形成白色绒球；温暖地区的花期可能更长。",
+      "observationTip": "从旁边观察同一株：先找贴地叶丛，再比较黄色花头和后来出现的白色绒球。",
+      "traits": [
+        {
+          "title": "贴地叶丛",
+          "detail": "叶片从植株基部向四周展开，叶缘有深浅不一的齿或裂片。"
+        },
+        {
+          "title": "黄色花头",
+          "detail": "看似一朵黄花，实际上由许多很小的花聚在一起。"
+        },
+        {
+          "title": "带冠毛的果实",
+          "detail": "开花后常形成白色绒球，轻细的冠毛帮助小果实随风传播。"
+        }
+      ],
+      "capabilities": {
+        "recognition": true,
+        "planting": true,
+        "twin": true
+      },
+      "thumbnail": {
+        "asset": "GardenPlantDandelionMature"
+      },
+      "garden": {
+        "footprint": {
+          "columns": 1,
+          "rows": 1
+        },
+        "groundCenter": [
+          196,
+          375
+        ],
+        "referenceCellWidth": 80,
+        "stages": [
+          {
+            "minimumGrowth": 0,
+            "artwork": {
+              "asset": "GardenPlantDandelionSeed"
+            },
+            "rect": [
+              98,
+              227.5,
+              196,
+              228
+            ]
+          },
+          {
+            "minimumGrowth": 15,
+            "artwork": {
+              "asset": "GardenPlantDandelionSprout"
+            },
+            "rect": [
+              98,
+              227.5,
+              196,
+              228
+            ]
+          },
+          {
+            "minimumGrowth": 40,
+            "artwork": {
+              "asset": "GardenPlantDandelionSapling"
+            },
+            "rect": [
+              98,
+              227.5,
+              196,
+              228
+            ]
+          },
+          {
+            "minimumGrowth": 80,
+            "artwork": {
+              "asset": "GardenPlantDandelionMature"
+            },
+            "rect": [
+              98,
+              192,
+              196,
+              228
+            ]
+          }
+        ],
+        "demoMatureScale": 1,
+        "seedPrice": 30
+      },
+      "twinAssets": {
+        "overview": {
+          "asset": "V6Twin13DandelionFlower"
+        }
+      },
+      "twinStages": [
+        {
+          "id": "sapling",
+          "label": "幼株",
+          "caption": "数字分身 · 幼株",
+          "title": "幼株时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13DandelionSapling"
+          },
+          "dimension": "growth",
+          "state": "sapling",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:3",
+          "groundAnchor": [
+            178.5,
+            352
+          ]
+        },
+        {
+          "id": "bud",
+          "label": "花苞",
+          "caption": "数字分身 · 花苞",
+          "title": "花苞时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13DandelionBud"
+          },
+          "dimension": "flower",
+          "state": "bud",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:34",
+          "groundAnchor": [
+            186.0,
+            355
+          ]
+        },
+        {
+          "id": "flower",
+          "label": "黄花",
+          "caption": "数字分身 · 黄花",
+          "title": "黄花时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13DandelionFlower"
+          },
+          "dimension": "flower",
+          "state": "flower",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:74",
+          "groundAnchor": [
+            185.5,
+            353
+          ]
+        },
+        {
+          "id": "seedhead",
+          "label": "绒球",
+          "caption": "数字分身 · 绒球",
+          "title": "绒球时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13DandelionSeedhead"
+          },
+          "dimension": "reproductive",
+          "state": "seedhead",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:282",
+          "groundAnchor": [
+            185.5,
+            351
+          ]
+        },
+        {
+          "id": "dispersal",
+          "label": "散种",
+          "caption": "数字分身 · 散种",
+          "title": "散种时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13DandelionDispersal"
+          },
+          "dimension": "reproductive",
+          "state": "dispersal",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:559",
+          "groundAnchor": [
+            190.0,
+            344
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rose",
+      "name": "月季",
+      "scientificName": "",
+      "category": "flower",
+      "modelIDs": [
+        "rosa_chinensis"
+      ],
+      "summary": "多片小叶 · 锯齿叶缘 · 枝上有刺",
+      "habitat": "常栽在阳光充足、通风且排水良好的花坛里。",
+      "season": "许多栽培月季会在温暖季节多次开花；花期和花色随品种及养护条件变化。",
+      "observationTip": "看一片叶由几片小叶组成，并观察枝上有没有刺；只看不摸，避免划伤。",
+      "traits": [
+        {
+          "title": "复叶",
+          "detail": "一片叶通常由几片小叶组成，小叶边缘带有锯齿。"
+        },
+        {
+          "title": "枝条上的刺",
+          "detail": "枝条常有向外突出的刺，观察时保持距离，不用手触碰。"
+        },
+        {
+          "title": "花形多样",
+          "detail": "不同品种的花瓣数、颜色和开放形态差别很大，不宜只凭花色判断。"
+        }
+      ],
+      "capabilities": {
+        "recognition": true,
+        "planting": true,
+        "twin": true
+      },
+      "thumbnail": {
+        "asset": "GardenPlantRoseMature"
+      },
+      "garden": {
+        "footprint": {
+          "columns": 2,
+          "rows": 2
+        },
+        "groundCenter": [
+          196,
+          375
+        ],
+        "referenceCellWidth": 80,
+        "stages": [
+          {
+            "minimumGrowth": 0,
+            "artwork": {
+              "asset": "GardenPlantRoseSeed"
+            },
+            "rect": [
+              65.33333,
+              151.66666,
+              262,
+              304
+            ]
+          },
+          {
+            "minimumGrowth": 15,
+            "artwork": {
+              "asset": "GardenPlantRoseSprout"
+            },
+            "rect": [
+              65.33333,
+              151.66666,
+              262,
+              304
+            ]
+          },
+          {
+            "minimumGrowth": 40,
+            "artwork": {
+              "asset": "GardenPlantRoseSapling"
+            },
+            "rect": [
+              65.33333,
+              151.66666,
+              262,
+              304
+            ]
+          },
+          {
+            "minimumGrowth": 80,
+            "artwork": {
+              "asset": "GardenPlantRoseMature"
+            },
+            "rect": [
+              62,
+              134,
+              206,
+              267
+            ]
+          }
+        ],
+        "demoMatureScale": 1,
+        "seedPrice": 40
+      },
+      "twinAssets": {
+        "overview": {
+          "asset": "V6Twin13RoseFlower"
+        }
+      },
+      "twinStages": [
+        {
+          "id": "sapling",
+          "label": "幼株",
+          "caption": "数字分身 · 幼株",
+          "title": "幼株时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13RoseSapling"
+          },
+          "dimension": "growth",
+          "state": "sapling",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:8505",
+          "groundAnchor": [
+            202.0,
+            349
+          ]
+        },
+        {
+          "id": "shoot",
+          "label": "抽梢",
+          "caption": "数字分身 · 抽梢",
+          "title": "抽梢时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13RoseShoot"
+          },
+          "dimension": "leaf",
+          "state": "shoot",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:8646",
+          "groundAnchor": [
+            169.0,
+            353
+          ]
+        },
+        {
+          "id": "bud",
+          "label": "花苞",
+          "caption": "数字分身 · 花苞",
+          "title": "花苞时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13RoseBud"
+          },
+          "dimension": "flower",
+          "state": "bud",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:8786",
+          "groundAnchor": [
+            180.5,
+            355
+          ]
+        },
+        {
+          "id": "flower",
+          "label": "盛花",
+          "caption": "数字分身 · 盛花",
+          "title": "盛花时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13RoseFlower"
+          },
+          "dimension": "flower",
+          "state": "flower",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:8936",
+          "groundAnchor": [
+            192.0,
+            337
+          ]
+        },
+        {
+          "id": "faded",
+          "label": "花谢",
+          "caption": "数字分身 · 花谢",
+          "title": "花谢时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13RoseFaded"
+          },
+          "dimension": "flower",
+          "state": "faded",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:9201",
+          "groundAnchor": [
+            189.5,
+            344
+          ]
+        }
+      ]
+    },
+    {
+      "id": "camphor",
+      "name": "香樟",
+      "scientificName": "Cinnamomum camphora",
+      "category": "tree",
+      "modelIDs": [
+        "cinnamomum_camphora"
+      ],
+      "summary": "常绿叶 · 叶基三脉 · 新叶带红",
+      "habitat": "温暖地区的校园道路和绿地常见，适合排水良好的土壤。",
+      "season": "四季常绿；春季新叶常带红褐色，旧叶也会在换叶时陆续脱落。",
+      "observationTip": "找一片还在枝上的叶子，拍清叶柄附近向外伸出的三条明显叶脉。",
+      "traits": [
+        {
+          "title": "叶基三脉",
+          "detail": "从叶片基部附近常能看到三条较明显的叶脉向上伸展。"
+        },
+        {
+          "title": "互生叶",
+          "detail": "叶片沿枝条交错生长，叶缘通常平滑，表面有光泽。"
+        },
+        {
+          "title": "新叶颜色",
+          "detail": "新长出的叶子有时带红褐色，随后逐渐转绿，可对照同一枝条。"
+        }
+      ],
+      "capabilities": {
+        "recognition": true,
+        "planting": true,
+        "twin": true
+      },
+      "thumbnail": {
+        "asset": "GardenPlantCamphorMature"
+      },
+      "garden": {
+        "footprint": {
+          "columns": 3,
+          "rows": 3
+        },
+        "groundCenter": [
+          196,
+          375
+        ],
+        "referenceCellWidth": 80,
+        "stages": [
+          {
+            "minimumGrowth": 0,
+            "artwork": {
+              "asset": "GardenPlantCamphorSeed"
+            },
+            "rect": [
+              49,
+              113.75,
+              294,
+              342
+            ]
+          },
+          {
+            "minimumGrowth": 15,
+            "artwork": {
+              "asset": "GardenPlantCamphorSprout"
+            },
+            "rect": [
+              49,
+              113.75,
+              294,
+              342
+            ]
+          },
+          {
+            "minimumGrowth": 40,
+            "artwork": {
+              "asset": "GardenPlantCamphorSapling"
+            },
+            "rect": [
+              49,
+              113.75,
+              294,
+              342
+            ]
+          },
+          {
+            "minimumGrowth": 80,
+            "artwork": {
+              "asset": "GardenPlantCamphorMature"
+            },
+            "rect": [
+              40.75,
+              97.25,
+              294,
+              341.25
+            ]
+          }
+        ],
+        "demoMatureScale": 1,
+        "seedPrice": 40
+      },
+      "twinAssets": {
+        "overview": {
+          "asset": "V6Twin13CamphorGreen"
+        }
+      },
+      "twinStages": [
+        {
+          "id": "sapling",
+          "label": "幼株",
+          "caption": "数字分身 · 幼株",
+          "title": "幼株时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13CamphorSapling"
+          },
+          "dimension": "growth",
+          "state": "sapling",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:9412",
+          "groundAnchor": [
+            183.0,
+            356
+          ]
+        },
+        {
+          "id": "shoot",
+          "label": "抽梢",
+          "caption": "数字分身 · 抽梢",
+          "title": "抽梢时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13CamphorShoot"
+          },
+          "dimension": "leaf",
+          "state": "shoot",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:9514",
+          "groundAnchor": [
+            173.5,
+            365
+          ]
+        },
+        {
+          "id": "green",
+          "label": "盛叶",
+          "caption": "数字分身 · 盛叶",
+          "title": "盛叶时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13CamphorGreen"
+          },
+          "dimension": "leaf",
+          "state": "green",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:9807",
+          "groundAnchor": [
+            168.5,
+            352
+          ]
+        },
+        {
+          "id": "flower",
+          "label": "小花",
+          "caption": "数字分身 · 小花",
+          "title": "小花时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13CamphorFlower"
+          },
+          "dimension": "flower",
+          "state": "flower",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:10151",
+          "groundAnchor": [
+            186.0,
+            357
+          ]
+        },
+        {
+          "id": "unripe",
+          "label": "青果",
+          "caption": "数字分身 · 青果",
+          "title": "青果时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13CamphorUnripe"
+          },
+          "dimension": "reproductive",
+          "state": "unripe",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:11615",
+          "groundAnchor": [
+            177.5,
+            359
+          ]
+        },
+        {
+          "id": "fruit",
+          "label": "熟果",
+          "caption": "数字分身 · 熟果",
+          "title": "熟果时可以看到什么？",
+          "artwork": {
+            "asset": "V6Twin13CamphorFruit"
+          },
+          "dimension": "reproductive",
+          "state": "fruit",
+          "referenceOnly": false,
+          "sourceNodeID": "1189:12029",
+          "groundAnchor": [
+            170.0,
+            357
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chinese-elm",
+      "name": "榆树",
+      "scientificName": "Ulmus parvifolia",
+      "category": "tree",
+      "modelIDs": [],
+      "summary": "卵形叶 · 不对称叶基 · 锯齿叶缘",
+      "habitat": "校园道路与庭院中常见，耐修剪。",
+      "season": "春季展叶，秋季部分叶片转黄。",
+      "observationTip": "先看叶基左右是否对称，再沿叶缘数一段锯齿。",
+      "traits": [
+        {
+          "title": "不太对称的叶基",
+          "detail": "叶柄两侧的叶片基部常高低不同，找一片完整叶子更容易看清。"
+        },
+        {
+          "title": "锯齿叶缘",
+          "detail": "叶片较小，边缘有细锯齿，侧面的叶脉会通向叶缘。"
+        },
+        {
+          "title": "斑驳树皮",
+          "detail": "较老的树干表皮可能片状脱落，露出深浅不同的斑块。"
+        }
+      ],
+      "capabilities": {
+        "recognition": false,
+        "planting": false,
+        "twin": false
+      },
+      "thumbnail": {
+        "symbol": "leaf"
+      },
+      "twinAssets": {}
+    },
+    {
+      "id": "plane-tree",
+      "name": "悬铃木",
+      "scientificName": "Platanus × acerifolia",
+      "category": "tree",
+      "modelIDs": [],
+      "summary": "掌状叶 · 球形果序 · 斑驳树皮",
+      "habitat": "常作为校园林荫道树种。",
+      "season": "春季展叶，秋冬常见悬挂的球形果序。",
+      "observationTip": "不用抬头太久，先找地面落叶，再核对树皮。",
+      "traits": [
+        {
+          "title": "掌状叶",
+          "detail": "叶片较大，常分出几个裂片，叶脉从叶柄附近向不同方向展开。"
+        },
+        {
+          "title": "斑驳树皮",
+          "detail": "树皮会片状脱落，树干表面可看到不同深浅的斑块。"
+        },
+        {
+          "title": "悬挂果球",
+          "detail": "枝上可能挂着圆球状果序，也可以留意落在地上的果球。"
+        }
+      ],
+      "capabilities": {
+        "recognition": false,
+        "planting": false,
+        "twin": false
+      },
+      "thumbnail": {
+        "symbol": "leaf"
+      },
+      "twinAssets": {}
+    },
+    {
+      "id": "magnolia",
+      "name": "玉兰",
+      "scientificName": "Yulania denudata",
+      "category": "tree",
+      "modelIDs": [],
+      "summary": "大型芽 · 先花后叶 · 叶片全缘",
+      "habitat": "校园庭院与建筑入口附近常见。",
+      "season": "早春花芽膨大，常在展叶前开花。",
+      "observationTip": "冬末到早春重点记录芽鳞松开程度，不触碰花芽。",
+      "traits": [
+        {
+          "title": "冬末花芽",
+          "detail": "枝上的花芽比叶芽显眼，等它慢慢膨大时可以连续拍照。"
+        },
+        {
+          "title": "先花后叶",
+          "detail": "常在早春叶片展开之前先开较大的花。"
+        },
+        {
+          "title": "平滑叶缘",
+          "detail": "花后长出的叶子多为椭圆形或倒卵形，边缘没有明显锯齿。"
+        }
+      ],
+      "capabilities": {
+        "recognition": false,
+        "planting": false,
+        "twin": false
+      },
+      "thumbnail": {
+        "symbol": "leaf"
+      },
+      "twinAssets": {}
+    },
+    {
+      "id": "osmanthus",
+      "name": "桂花",
+      "scientificName": "Osmanthus fragrans",
+      "category": "tree",
+      "modelIDs": [],
+      "summary": "对生叶 · 革质 · 细锯齿",
+      "habitat": "校园花坛、庭院与建筑周边常见。",
+      "season": "秋季常开小型芳香花，部分品种多季开花。",
+      "observationTip": "沿枝条确认两片叶是否成对出现，不要只看单叶。",
+      "traits": [
+        {
+          "title": "对生叶",
+          "detail": "两片叶常从枝条同一位置相对长出，叶面较厚且有光泽。"
+        },
+        {
+          "title": "小花成簇",
+          "detail": "小花常聚在叶片和枝条交接的地方，开花时会散出香气。"
+        },
+        {
+          "title": "叶缘会变化",
+          "detail": "有些植株的叶缘有细齿，有些较平滑；别只靠叶缘辨认。"
+        }
+      ],
+      "capabilities": {
+        "recognition": false,
+        "planting": false,
+        "twin": false
+      },
+      "thumbnail": {
+        "symbol": "leaf"
+      },
+      "twinAssets": {}
+    },
+    {
+      "id": "privet",
+      "name": "女贞",
+      "scientificName": "Ligustrum lucidum",
+      "category": "tree",
+      "modelIDs": [],
+      "summary": "对生叶 · 叶缘全缘 · 深色果实",
+      "habitat": "校园道路、庭院和绿篱附近常见。",
+      "season": "夏季开白花，秋冬可见蓝黑色果实。",
+      "observationTip": "同时找一段枝条和果序，单片落叶不足以判断。",
+      "traits": [
+        {
+          "title": "对生亮叶",
+          "detail": "叶片沿枝条成对生长，叶面有光泽，叶缘通常比较平滑。"
+        },
+        {
+          "title": "白色小花",
+          "detail": "夏季枝端常出现由许多小白花组成的花序。"
+        },
+        {
+          "title": "深色果实",
+          "detail": "秋冬可能结成串的蓝黑色小果实；只观察，不采摘食用。"
+        }
+      ],
+      "capabilities": {
+        "recognition": false,
+        "planting": false,
+        "twin": false
+      },
+      "thumbnail": {
+        "symbol": "leaf"
+      },
+      "twinAssets": {}
+    },
+    {
+      "id": "loquat",
+      "name": "枇杷",
+      "scientificName": "Eriobotrya japonica",
+      "category": "tree",
+      "modelIDs": [],
+      "summary": "大型厚叶 · 粗锯齿 · 叶背有绒毛",
+      "habitat": "校园庭院、食堂周边或温暖避风处常见。",
+      "season": "秋冬开花，春末夏初结果。",
+      "observationTip": "观察叶背颜色和绒毛时只看不摘，避免损伤植物。",
+      "traits": [
+        {
+          "title": "大型厚叶",
+          "detail": "叶片较长、较厚，表面叶脉明显，叶缘常有粗锯齿。"
+        },
+        {
+          "title": "叶背绒毛",
+          "detail": "叶片背面常有细小绒毛，可用照片放大观察，不必摘叶。"
+        },
+        {
+          "title": "花果季节",
+          "detail": "常在秋冬开花，温暖地区的果实可在春末到初夏成熟。"
+        }
+      ],
+      "capabilities": {
+        "recognition": false,
+        "planting": false,
+        "twin": false
+      },
+      "thumbnail": {
+        "symbol": "leaf"
+      },
+      "twinAssets": {}
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "revision": 0,
+  "snapshot": {
+    "layoutVersion": 3,
+    "points": 0,
+    "experience": 0,
+    "level": 1,
+    "dugCells": [],
+    "objects": [],
+    "inventory": [],
+    "archives": [],
+    "pendingPhotos": [],
+    "didCompleteGinkgoExample": false,
+    "didCompleteFirstGardenGuide": false,
+    "didRewardFirstRealGinkgo": false,
+    "earnedBadgeIDs": [],
+    "earnedBadgeDates": {},
+    "displayName": "小禾",
+    "city": "",
+    "isLocallySignedIn": false,
+    "invitedFriendNames": [],
+    "isGardenPublic": false,
+    "likedFriendGarden": false
+  },
+  "photoBackupEnabled": false,
+  "serverTime": 1793289600
+}
