@@ -1,0 +1,98 @@
+{
+  "fileKey": "o4BpFhCfUfxp28UIoXzK6L",
+  "nodeId": "1276:811",
+  "nodes": [
+    {
+      "nodeId": "1276:826",
+      "fallbackNodeId": "619:5008",
+      "nodeName": "02 / 耕地 · 现有组件",
+      "nodeType": "INSTANCE",
+      "codeSnippets": {
+        "css": "animation: kf_1276_826_opacity_0 0.28s linear, kf_1276_826_scale_0 0.28s linear; animation-iteration-count: infinite; @keyframes kf_1276_826_opacity_0 { 0% { opacity: 0; } 25% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0; } 35.714% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0.48; } 50% { opacity: 1; } 100% { opacity: 1; } } @keyframes kf_1276_826_scale_0 { 0% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); scale: 1 1; } 35.714% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); scale: 0.97 0.97; } 57.143% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); scale: 1.02 1.02; } 78.571% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); scale: 0.99 0.99; } 100% { scale: 1 1; } }"
+      }
+    },
+    {
+      "nodeId": "1276:828",
+      "nodeName": "03 / 目标格高亮",
+      "nodeType": "VECTOR",
+      "codeSnippets": {
+        "css": "animation: kf_1276_828_opacity_0 0.28s linear; animation-iteration-count: infinite; @keyframes kf_1276_828_opacity_0 { 0% { opacity: 1; } 14.286% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 1; } 35.714% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0.65; } 57.143% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0.3; } 78.571% { opacity: 0; } 100% { opacity: 0; } }"
+      }
+    },
+    {
+      "nodeId": "1276:829",
+      "nodeName": "04 / 泥粒 1",
+      "nodeType": "ELLIPSE",
+      "codeSnippets": {
+        "css": "animation: kf_1276_829_opacity_0 0.28s linear, kf_1276_829_translate_0 0.28s linear; animation-iteration-count: infinite; @keyframes kf_1276_829_opacity_0 { 0% { opacity: 0; } 32.143% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0; } 35.714% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0.7; } 50% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0.8; } 71.429% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0.3; } 85.714% { opacity: 0; } 100% { opacity: 0; } } @keyframes kf_1276_829_translate_0 { 0% { translate: 0px 0px; } 35.714% { translate: -14px -7px; } 57.143% { translate: -56px -28px; } 78.571% { translate: -64.4px -26.2px; } 100% { translate: -64.4px -22.2px; } }"
+      }
+    },
+    {
+      "nodeId": "1276:830",
+      "nodeName": "04 / 泥粒 2",
+      "nodeType": "ELLIPSE",
+      "codeSnippets": {
+        "css": "animation: kf_1276_830_opacity_0 0.28s linear, kf_1276_830_translate_0 0.28s linear; animation-iteration-count: infinite; @keyframes kf_1276_830_opacity_0 { 0% { opacity: 0; } 32.143% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0; } 35.714% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0.7; } 50% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0.8; } 71.429% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0.3; } 85.714% { opacity: 0; } 100% { opacity: 0; } } @keyframes kf_1276_830_translate_0 { 0% { translate: 0px 0px; } 35.714% { translate: 10.5px -9.75px; } 57.143% { translate: 42px -39px; } 78.571% { translate: 48.3px -38.85px; } 100% { translate: 48.3px -34.85px; } }"
+      }
+    },
+    {
+      "nodeId": "1276:831",
+      "nodeName": "04 / 泥粒 3",
+      "nodeType": "ELLIPSE",
+      "codeSnippets": {
+        "css": "animation: kf_1276_831_opacity_0 0.28s linear, kf_1276_831_translate_0 0.28s linear; animation-iteration-count: infinite; @keyframes kf_1276_831_opacity_0 { 0% { opacity: 0; } 32.143% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0; } 35.714% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0.7; } 50% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0.8; } 71.429% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0.3; } 85.714% { opacity: 0; } 100% { opacity: 0; } } @keyframes kf_1276_831_translate_0 { 0% { translate: 0px 0px; } 35.714% { translate: 17px 0.75px; } 57.143% { translate: 68px 3px; } 78.571% { translate: 78.2px 9.45px; } 100% { translate: 78.2px 13.45px; } }"
+      }
+    },
+    {
+      "nodeId": "1276:832",
+      "nodeName": "04 / 泥粒 4",
+      "nodeType": "ELLIPSE",
+      "codeSnippets": {
+        "css": "animation: kf_1276_832_opacity_0 0.28s linear, kf_1276_832_translate_0 0.28s linear; animation-iteration-count: infinite; @keyframes kf_1276_832_opacity_0 { 0% { opacity: 0; } 32.143% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0; } 35.714% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0.7; } 50% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0.8; } 71.429% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0.3; } 85.714% { opacity: 0; } 100% { opacity: 0; } } @keyframes kf_1276_832_translate_0 { 0% { translate: 0px 0px; } 35.714% { translate: -16px 4.5px; } 57.143% { translate: -64px 18px; } 78.571% { translate: -73.6px 26.7px; } 100% { translate: -73.6px 30.7px; } }"
+      }
+    },
+    {
+      "nodeId": "1276:833",
+      "nodeName": "04 / 泥粒 5",
+      "nodeType": "ELLIPSE",
+      "codeSnippets": {
+        "css": "animation: kf_1276_833_opacity_0 0.28s linear, kf_1276_833_translate_0 0.28s linear; animation-iteration-count: infinite; @keyframes kf_1276_833_opacity_0 { 0% { opacity: 0; } 35.714% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0; } 50% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0.8; } 71.429% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0.3; } 85.714% { opacity: 0; } 100% { opacity: 0; } } @keyframes kf_1276_833_translate_0 { 0% { translate: 0px 0px; } 35.714% { translate: 6.25px 9.75px; } 57.143% { translate: 25px 39px; } 78.571% { translate: 28.75px 50.85px; } 100% { translate: 28.75px 54.85px; } }"
+      }
+    },
+    {
+      "nodeId": "1276:834",
+      "nodeName": "04 / 泥粒 6",
+      "nodeType": "ELLIPSE",
+      "codeSnippets": {
+        "css": "animation: kf_1276_834_opacity_0 0.28s linear, kf_1276_834_translate_0 0.28s linear; animation-iteration-count: infinite; @keyframes kf_1276_834_opacity_0 { 0% { opacity: 0; } 35.714% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0; } 50% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0.8; } 71.429% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0.3; } 85.714% { opacity: 0; } 100% { opacity: 0; } } @keyframes kf_1276_834_translate_0 { 0% { translate: 0px 0px; } 35.714% { translate: -5.5px 10.5px; } 57.143% { translate: -22px 42px; } 78.571% { translate: -25.3px 54.3px; } 100% { translate: -25.3px 58.3px; } }"
+      }
+    },
+    {
+      "nodeId": "1276:835",
+      "fallbackNodeId": "1276:447",
+      "nodeName": "05 / 锄头 · 单次落锄",
+      "nodeType": "INSTANCE",
+      "codeSnippets": {
+        "css": "@property --rotate-transform { syntax: '<angle>'; initial-value: 0rad; inherits: false; } transform: rotate(var(--rotate-transform, 0.105rad)); animation: kf_1276_835_opacity_0 0.28s linear, kf_1276_835_rotate_0 0.28s linear, kf_1276_835_translate_0 0.28s linear; animation-iteration-count: infinite; @keyframes kf_1276_835_opacity_0 { 0% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0; } 7.143% { opacity: 1; } 35.714% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 1; } 57.143% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); opacity: 0.32; } 71.429% { opacity: 0; } 100% { opacity: 0; } } @keyframes kf_1276_835_rotate_0 { 0% { --rotate-transform: 0.105rad; } 14.286% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); --rotate-transform: 0.105rad; } 35.714% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); --rotate-transform: 0rad; } 57.143% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); --rotate-transform: 0.087rad; } 78.571% { --rotate-transform: 0.105rad; } 100% { --rotate-transform: 0.105rad; } } @keyframes kf_1276_835_translate_0 { 0% { translate: 28px -48px; } 14.286% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); translate: 28px -48px; } 35.714% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); translate: 0px 0px; } 57.143% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); translate: 22px -35px; } 78.571% { translate: 28px -45px; } 100% { translate: 28px -45px; } }"
+      }
+    }
+  ],
+  "timelineCohorts": [
+    {
+      "rootNodeId": "1276:811",
+      "durationMs": 280,
+      "loopMode": "loop",
+      "memberNodeIds": [
+        "1276:826",
+        "1276:828",
+        "1276:829",
+        "1276:830",
+        "1276:831",
+        "1276:832",
+        "1276:833",
+        "1276:834",
+        "1276:835"
+      ]
+    }
+  ]
+}

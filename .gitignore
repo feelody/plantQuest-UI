@@ -75,3 +75,13 @@ xcuserdata/
 *.xcscmblueprint
 .swiftpm/
 .build/
+
+# Downloaded recognition weights and generated Core ML packages stay local.
+/model/
+/PlantQuest/Models/*.mlpackage/
+/scripts/__pycache__/
+
+/.venv-coreml/
+
+# tapflow runtime state, credentials, logs, and local process files.
+/Tools/tapflow/.tapflow/

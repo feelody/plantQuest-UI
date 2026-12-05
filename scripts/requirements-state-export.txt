@@ -1,0 +1,5 @@
+# Mac export environment; CUDA training uses the handoff environment instead.
+coremltools==9.0
+torch==2.7.1
+numpy>=1.26,<3
+Pillow>=10,<13
