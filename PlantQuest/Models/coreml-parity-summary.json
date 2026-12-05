@@ -1,0 +1,9 @@
+{
+  "precision": "float32",
+  "computeUnits": "cpuOnly",
+  "referenceCount": 10,
+  "outputTolerance": 1e-05,
+  "maxAbsoluteError": 7.212162017822266e-06,
+  "modelComparisons": 30,
+  "scope": "Same PIL-prepared RGB pixels supplied to TorchScript and Core ML; iOS camera preprocessing and Neural Engine not verified."
+}

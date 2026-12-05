@@ -1,0 +1,17 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="115" height="111.987" viewBox="0 0 115 111.987" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="&#233;&#128;&#137;&#228;&#184;&#173;&#229;&#133;&#137;&#230;&#153;&#149; / &#230;&#164;&#141;&#231;&#137;&#169;&#229;&#176;&#143;&#229;&#156;&#134;&#229;&#135;&#179;" clip-path="url(#clip0_0_4)">
+<path id="Vector" d="M57.5 111.987C89.2564 111.987 115 86.9175 115 55.9933C115 25.069 89.2564 0 57.5 0C25.7436 0 0 25.069 0 55.9933C0 86.9175 25.7436 111.987 57.5 111.987Z" fill="url(#paint0_radial_0_4)"/>
+</g>
+<defs>
+<radialGradient id="paint0_radial_0_4" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(57.5 55.9933) scale(57.5 55.9933)">
+<stop stop-color="#FFF9ED" stop-opacity="0.95"/>
+<stop offset="0.3" stop-color="#FFD36E" stop-opacity="0.76"/>
+<stop offset="0.64" stop-color="#FFC43D" stop-opacity="0.4"/>
+<stop offset="0.84" stop-color="#FFC43D" stop-opacity="0.13"/>
+<stop offset="1" stop-color="#FFC43D" stop-opacity="0"/>
+</radialGradient>
+<clipPath id="clip0_0_4">
+<rect width="115" height="111.987" fill="white"/>
+</clipPath>
+</defs>
+</svg>

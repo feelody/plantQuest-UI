@@ -1,0 +1,304 @@
+{
+  "version": 1,
+  "referenceCellWidth": 72.8,
+  "visitHours": 48,
+  "minArrivalDays": 3,
+  "maxArrivalDays": 5,
+  "materials": [
+    {
+      "id": "ginkgo",
+      "title": "银杏种实",
+      "amount": 3,
+      "intervalHours": 72,
+      "windows": {
+        "default": [
+          [
+            901,
+            1031
+          ]
+        ],
+        "杭州": [
+          [
+            901,
+            1031
+          ]
+        ],
+        "上海": [
+          [
+            901,
+            1031
+          ]
+        ]
+      },
+      "sourceURLs": [
+        "https://www.iplant.cn/info/Ginkgo%20biloba?t=focn"
+      ]
+    },
+    {
+      "id": "maple",
+      "title": "枫树翅果",
+      "amount": 3,
+      "intervalHours": 72,
+      "windows": {
+        "default": [
+          [
+            901,
+            1031
+          ]
+        ],
+        "杭州": [
+          [
+            901,
+            1031
+          ]
+        ],
+        "上海": [
+          [
+            901,
+            1031
+          ]
+        ]
+      },
+      "sourceURLs": [
+        "https://tian.nju.edu.cn/plantae/5f/f6/c24863a417782/page.htm"
+      ]
+    },
+    {
+      "id": "sunflower",
+      "title": "向日葵籽",
+      "amount": 4,
+      "intervalHours": 48,
+      "windows": {
+        "default": [
+          [
+            801,
+            1031
+          ]
+        ],
+        "杭州": [
+          [
+            801,
+            1031
+          ]
+        ],
+        "上海": [
+          [
+            801,
+            1031
+          ]
+        ]
+      },
+      "sourceURLs": [
+        "https://www.iplant.cn/fsz/info/Helianthus%20annuus"
+      ]
+    },
+    {
+      "id": "camphor",
+      "title": "香樟果",
+      "amount": 3,
+      "intervalHours": 72,
+      "windows": {
+        "default": [
+          [
+            901,
+            1130
+          ]
+        ],
+        "杭州": [
+          [
+            901,
+            1130
+          ]
+        ],
+        "上海": [
+          [
+            901,
+            1130
+          ]
+        ]
+      },
+      "sourceURLs": [
+        "https://kmweb.moa.gov.tw/subject/subject.php?id=27038"
+      ]
+    },
+    {
+      "id": "dandelion",
+      "title": "蒲公英种实",
+      "amount": 2,
+      "intervalHours": 24,
+      "windows": {
+        "default": [
+          [
+            501,
+            1031
+          ]
+        ],
+        "杭州": [
+          [
+            501,
+            1031
+          ]
+        ],
+        "上海": [
+          [
+            501,
+            1031
+          ]
+        ]
+      },
+      "sourceURLs": [
+        "https://sthj.sh.gov.cn/cmsres/45/4563e2504a2b44aa9ffc1755b1029640/5ff095bf00a1de4e7dcdca02c119d463.pdf"
+      ]
+    }
+  ],
+  "furniture": [
+    {
+      "id": "ginkgoLantern",
+      "title": "银杏纸灯",
+      "asset": "GardenFurnitureGinkgoLantern",
+      "columns": 2,
+      "rows": 2,
+      "recipe": {
+        "ginkgo": 6
+      },
+      "leftNode": "1350:77",
+      "rightNode": "1350:92",
+      "leftRect": [
+        32.608013916015636,
+        -89.20277709960936,
+        82.85201263427734,
+        143.5154266357422
+      ],
+      "rightRect": [
+        30.13996582031251,
+        -89.20277709960936,
+        82.85201263427734,
+        143.5154266357422
+      ]
+    },
+    {
+      "id": "mapleCabinet",
+      "title": "枫翼收纳柜",
+      "asset": "GardenFurnitureMapleCabinet",
+      "columns": 2,
+      "rows": 2,
+      "recipe": {
+        "maple": 6
+      },
+      "leftNode": "1350:119",
+      "rightNode": "1350:134",
+      "leftRect": [
+        22.02613525390626,
+        -62.6281768798828,
+        102.01053619384766,
+        115.69659423828125
+      ],
+      "rightRect": [
+        21.563336181640636,
+        -62.6281768798828,
+        102.01053619384766,
+        115.69659423828125
+      ]
+    },
+    {
+      "id": "ginkgoRocker",
+      "title": "银杏摇椅",
+      "asset": "GardenFurnitureGinkgoRocker",
+      "columns": 3,
+      "rows": 3,
+      "recipe": {
+        "ginkgo": 12,
+        "camphor": 4
+      },
+      "leftNode": "1350:167",
+      "rightNode": "1350:187",
+      "leftRect": [
+        29.005084228515614,
+        -67.56870727539064,
+        158.23028564453125,
+        161.1864013671875
+      ],
+      "rightRect": [
+        31.164630126953114,
+        -67.56870727539064,
+        158.23028564453125,
+        161.1864013671875
+      ]
+    },
+    {
+      "id": "sunflowerTable",
+      "title": "向日葵茶桌",
+      "asset": "GardenFurnitureSunflowerTable",
+      "columns": 3,
+      "rows": 3,
+      "recipe": {
+        "sunflower": 10,
+        "maple": 4
+      },
+      "leftNode": "1350:219",
+      "rightNode": "1350:239",
+      "leftRect": [
+        41.557818603515614,
+        -21.869305419921886,
+        138.50230407714844,
+        112.58078002929688
+      ],
+      "rightRect": [
+        38.339862060546864,
+        -21.869305419921886,
+        138.50230407714844,
+        112.58078002929688
+      ]
+    },
+    {
+      "id": "hydrangeaChair",
+      "title": "绣球软椅",
+      "asset": "GardenFurnitureHydrangeaChair",
+      "columns": 2,
+      "rows": 2,
+      "recipe": {
+        "dandelion": 8,
+        "camphor": 4
+      },
+      "leftNode": "1350:267",
+      "rightNode": "1350:282",
+      "leftRect": [
+        28.721905517578136,
+        -42.657672119140614,
+        92.0786361694336,
+        101.6723403930664
+      ],
+      "rightRect": [
+        24.79945068359376,
+        -42.657672119140614,
+        92.0786361694336,
+        101.6723403930664
+      ]
+    },
+    {
+      "id": "cherryScreen",
+      "title": "樱花木屏风",
+      "asset": "GardenFurnitureCherryScreen",
+      "columns": 4,
+      "rows": 2,
+      "recipe": {
+        "maple": 8,
+        "camphor": 6
+      },
+      "leftNode": "1350:313",
+      "rightNode": "1350:332",
+      "leftRect": [
+        54.83122558593749,
+        -15.539746093750011,
+        109.44640350341797,
+        77.68993377685547
+      ],
+      "rightRect": [
+        54.12236328124999,
+        -15.539746093750011,
+        109.44640350341797,
+        77.68993377685547
+      ]
+    }
+  ]
+}

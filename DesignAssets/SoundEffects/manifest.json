@@ -1,0 +1,118 @@
+[
+  {
+    "id": "tap",
+    "title": "轻木点击",
+    "file": "pq-tap.wav",
+    "duration": 0.075,
+    "previewStart": 0.0,
+    "peak": 0.62
+  },
+  {
+    "id": "page",
+    "title": "纸页轻翻",
+    "file": "pq-page.wav",
+    "duration": 0.23,
+    "previewStart": 1.075,
+    "peak": 0.62
+  },
+  {
+    "id": "open",
+    "title": "展开花园",
+    "file": "pq-open.wav",
+    "duration": 0.17,
+    "previewStart": 2.305,
+    "peak": 0.62
+  },
+  {
+    "id": "dig",
+    "title": "落锄与松土",
+    "file": "pq-dig.wav",
+    "duration": 0.34,
+    "previewStart": 3.475,
+    "peak": 0.62
+  },
+  {
+    "id": "water",
+    "title": "壶嘴浇水",
+    "file": "pq-water.wav",
+    "duration": 0.65,
+    "previewStart": 4.815,
+    "peak": 0.341,
+    "source": "Sources/water-recorded.wav",
+    "recording": {
+      "title": "Watering Sound",
+      "author": "Nokta",
+      "url": "https://freesound.org/people/Nokta/sounds/625061/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "excerptStart": 7.3,
+      "excerptDuration": 0.65,
+      "processing": "mono 24 kHz PCM; 100 Hz high-pass; 6.5 kHz low-pass; short attack and soft release"
+    }
+  },
+  {
+    "id": "plant",
+    "title": "种子清脆落位",
+    "file": "pq-plant.wav",
+    "duration": 0.22,
+    "previewStart": 6.465,
+    "peak": 0.62
+  },
+  {
+    "id": "place",
+    "title": "木件落位",
+    "file": "pq-place.wav",
+    "duration": 0.17,
+    "previewStart": 7.685,
+    "peak": 0.62
+  },
+  {
+    "id": "harvest",
+    "title": "收获两声轻铃",
+    "file": "pq-harvest.wav",
+    "duration": 0.4,
+    "previewStart": 8.855,
+    "peak": 0.62
+  },
+  {
+    "id": "reward",
+    "title": "奖励三音小钟",
+    "file": "pq-reward.wav",
+    "duration": 0.68,
+    "previewStart": 10.255,
+    "peak": 0.62
+  },
+  {
+    "id": "success",
+    "title": "完成两音确认",
+    "file": "pq-success.wav",
+    "duration": 0.34,
+    "previewStart": 11.935,
+    "peak": 0.62
+  },
+  {
+    "id": "notice",
+    "title": "温和的未完成提示",
+    "file": "pq-notice.wav",
+    "duration": 0.18,
+    "previewStart": 13.275,
+    "peak": 0.62
+  },
+  {
+    "id": "companion",
+    "title": "种子伙伴，用户提供的音效",
+    "file": "pq-companion.wav",
+    "duration": 0.36,
+    "previewStart": 14.455,
+    "peak": 0.62,
+    "source": "Sources/companion-user.wav"
+  },
+  {
+    "id": "bird",
+    "title": "小鸟两声轻啾",
+    "file": "pq-bird.wav",
+    "duration": 0.31,
+    "previewStart": 15.815458,
+    "peak": 0.62
+  }
+]

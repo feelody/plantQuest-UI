@@ -1,0 +1,51 @@
+{
+  "modelVersion": "plantquest-state-20261104-v4",
+  "mode": "field-confirmation-required",
+  "automaticStateAcceptanceEnabled": false,
+  "newPhenologyRulesInstalled": false,
+  "coreML": {
+    "precision": "FP32",
+    "computeUnits": "CPU_ONLY",
+    "referenceInputs": 75,
+    "maxAbsoluteError": 4.291534423828125e-05
+  },
+  "speciesPreservation": {
+    "unchangedFiles": 12,
+    "changedFiles": [],
+    "nativeSpeciesPreprocessingUnchanged": true,
+    "referenceGraphComparisons": 27,
+    "maxError": 7.867813110351562e-06
+  },
+  "statePreprocessing": {
+    "photos": 23,
+    "crops": 2,
+    "beforeMeanPixelError": 0.1792903487449107,
+    "afterMeanPixelError": 0.02946760983246824,
+    "allStateBuffersHaveCorrectedRowOrder": true,
+    "remainingImageIODecoderAndResamplingDifferences": true
+  },
+  "verification": {
+    "iOSBuild": "passed",
+    "nativeStateAndInstalledModelChecks": 34,
+    "cloudChecks": 69,
+    "rhythmChecks": 108,
+    "speciesPolicyChecks": 14,
+    "simulatorOrDeviceLaunched": false
+  },
+  "localRelease": "model/plant-state-v4",
+  "localCoreMLPackage": "PlantQuest/Models/PQPlantState.mlpackage",
+  "cleanup": {
+    "outerV4ZipDeleted": true,
+    "nestedV3ZipDeleted": true,
+    "deletedZipBytes": 1429705841,
+    "obsoleteHandoffInstructionsRemoved": true,
+    "usefulSpecifications": "model/plant-state-v4/app-requirements",
+    "canonicalOriginalWeightsRetained": true
+  },
+  "limitations": [
+    "All 105 production combinations remain pending; suggestions require explicit confirmation.",
+    "ImageIO and PIL decoding/resampling are not pixel-identical.",
+    "No calibrated weather phenology parameters were supplied.",
+    "No simulator or iPhone execution was performed."
+  ]
+}

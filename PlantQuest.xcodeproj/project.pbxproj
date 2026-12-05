@@ -6,7 +6,21 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		A10000000000000000000001 /* PlantQuestContracts in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000004 /* PlantQuestContracts */; };
+		A10000000000000000000002 /* PlantQuestContracts in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000005 /* PlantQuestContracts */; };
+		A20000000000000000000001 /* PlantQuestIntegration in Frameworks */ = {isa = PBXBuildFile; productRef = A20000000000000000000004 /* PlantQuestIntegration */; };
+		A20000000000000000000002 /* PlantQuestIntegration in Frameworks */ = {isa = PBXBuildFile; productRef = A20000000000000000000005 /* PlantQuestIntegration */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
+		06DA2D533029AD720094BE15 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 06F294B430123713005732DC /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 06F294BB30123714005732DC;
+			remoteInfo = PlantQuest;
+		};
 		06F294CA30123714005732DC /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 06F294B430123713005732DC /* Project object */;
@@ -24,6 +38,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		06DA2D4D3029AD720094BE15 /* PlantQuestUITestsBun.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PlantQuestUITestsBun.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		06F294BC30123714005732DC /* PlantQuest.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PlantQuest.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		06F294C930123714005732DC /* PlantQuestTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PlantQuestTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		06F294D330123715005732DC /* PlantQuestUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PlantQuestUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -48,10 +63,19 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		06DA2D4A3029AD720094BE15 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		06F294B930123714005732DC /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000000000000000000001 /* PlantQuestContracts in Frameworks */,
+				A20000000000000000000001 /* PlantQuestIntegration in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -59,6 +83,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000000000000000000002 /* PlantQuestContracts in Frameworks */,
+				A20000000000000000000002 /* PlantQuestIntegration in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -88,6 +114,7 @@
 				06F294BC30123714005732DC /* PlantQuest.app */,
 				06F294C930123714005732DC /* PlantQuestTests.xctest */,
 				06F294D330123715005732DC /* PlantQuestUITests.xctest */,
+				06DA2D4D3029AD720094BE15 /* PlantQuestUITestsBun.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -95,6 +122,26 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		06DA2D4C3029AD720094BE15 /* PlantQuestUITestsBun */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 06DA2D553029AD720094BE15 /* Build configuration list for PBXNativeTarget "PlantQuestUITestsBun" */;
+			buildPhases = (
+				06DA2D493029AD720094BE15 /* Sources */,
+				06DA2D4A3029AD720094BE15 /* Frameworks */,
+				06DA2D4B3029AD720094BE15 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				06DA2D543029AD720094BE15 /* PBXTargetDependency */,
+			);
+			name = PlantQuestUITestsBun;
+			packageProductDependencies = (
+			);
+			productName = PlantQuestUITestsBun;
+			productReference = 06DA2D4D3029AD720094BE15 /* PlantQuestUITestsBun.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		06F294BB30123714005732DC /* PlantQuest */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 06F294DD30123715005732DC /* Build configuration list for PBXNativeTarget "PlantQuest" */;
@@ -112,6 +159,8 @@
 			);
 			name = PlantQuest;
 			packageProductDependencies = (
+				A10000000000000000000004 /* PlantQuestContracts */,
+				A20000000000000000000004 /* PlantQuestIntegration */,
 			);
 			productName = PlantQuest;
 			productReference = 06F294BC30123714005732DC /* PlantQuest.app */;
@@ -135,6 +184,8 @@
 			);
 			name = PlantQuestTests;
 			packageProductDependencies = (
+				A10000000000000000000005 /* PlantQuestContracts */,
+				A20000000000000000000005 /* PlantQuestIntegration */,
 			);
 			productName = PlantQuestTests;
 			productReference = 06F294C930123714005732DC /* PlantQuestTests.xctest */;
@@ -173,6 +224,10 @@
 				LastSwiftUpdateCheck = 2630;
 				LastUpgradeCheck = 2630;
 				TargetAttributes = {
+					06DA2D4C3029AD720094BE15 = {
+						CreatedOnToolsVersion = 26.3;
+						TestTargetID = 06F294BB30123714005732DC;
+					};
 					06F294BB30123714005732DC = {
 						CreatedOnToolsVersion = 26.3;
 					};
@@ -195,6 +250,10 @@
 			);
 			mainGroup = 06F294B330123713005732DC;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A10000000000000000000003 /* XCLocalSwiftPackageReference "Packages/PlantQuestContracts" */,
+				A20000000000000000000003 /* XCLocalSwiftPackageReference "Packages/PlantQuestIntegration" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 06F294BD30123714005732DC /* Products */;
 			projectDirPath = "";
@@ -203,11 +262,19 @@
 				06F294BB30123714005732DC /* PlantQuest */,
 				06F294C830123714005732DC /* PlantQuestTests */,
 				06F294D230123715005732DC /* PlantQuestUITests */,
+				06DA2D4C3029AD720094BE15 /* PlantQuestUITestsBun */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		06DA2D4B3029AD720094BE15 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		06F294BA30123714005732DC /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -232,6 +299,13 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		06DA2D493029AD720094BE15 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		06F294B830123714005732DC /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -256,6 +330,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		06DA2D543029AD720094BE15 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 06F294BB30123714005732DC /* PlantQuest */;
+			targetProxy = 06DA2D533029AD720094BE15 /* PBXContainerItemProxy */;
+		};
 		06F294CB30123714005732DC /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 06F294BB30123714005732DC /* PlantQuest */;
@@ -269,6 +348,48 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		06DA2D563029AD720094BE15 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LWP5G76SLT;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.thXie.PlantQuestUITestsBun;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = PlantQuest;
+			};
+			name = Debug;
+		};
+		06DA2D573029AD720094BE15 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LWP5G76SLT;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.thXie.PlantQuestUITestsBun;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = PlantQuest;
+			};
+			name = Release;
+		};
 		06F294DB30123715005732DC /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -395,13 +516,16 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = V4DH63JPJZ;
+				DEVELOPMENT_TEAM = LWP5G76SLT;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "相机用于记录植物线索并完成现场调查，照片默认只保存在本机。";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "位置仅用于显示附近校园调查点和估算距离，不会持续追踪或上传。";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "定位用于记录植物位置，保存到你的私人植物档案并随账号同步，方便下次找到同一株植物。";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "麦克风用于把你说出的植物发现写入观察手帐。";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "语音识别用于将你的观察描述转成文字。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
@@ -414,6 +538,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.thXie.PlantQuest;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -429,13 +554,16 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = V4DH63JPJZ;
+				DEVELOPMENT_TEAM = LWP5G76SLT;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "相机用于记录植物线索并完成现场调查，照片默认只保存在本机。";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "位置仅用于显示附近校园调查点和估算距离，不会持续追踪或上传。";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "定位用于记录植物位置，保存到你的私人植物档案并随账号同步，方便下次找到同一株植物。";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "麦克风用于把你说出的植物发现写入观察手帐。";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "语音识别用于将你的观察描述转成文字。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
@@ -448,6 +576,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.thXie.PlantQuest;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -545,6 +674,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		06DA2D553029AD720094BE15 /* Build configuration list for PBXNativeTarget "PlantQuestUITestsBun" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				06DA2D563029AD720094BE15 /* Debug */,
+				06DA2D573029AD720094BE15 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		06F294B730123713005732DC /* Build configuration list for PBXProject "PlantQuest" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -582,6 +720,40 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A10000000000000000000003 /* XCLocalSwiftPackageReference "Packages/PlantQuestContracts" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/PlantQuestContracts;
+		};
+		A20000000000000000000003 /* XCLocalSwiftPackageReference "Packages/PlantQuestIntegration" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/PlantQuestIntegration;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A10000000000000000000004 /* PlantQuestContracts */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000003 /* XCLocalSwiftPackageReference "Packages/PlantQuestContracts" */;
+			productName = PlantQuestContracts;
+		};
+		A10000000000000000000005 /* PlantQuestContracts */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000003 /* XCLocalSwiftPackageReference "Packages/PlantQuestContracts" */;
+			productName = PlantQuestContracts;
+		};
+		A20000000000000000000004 /* PlantQuestIntegration */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A20000000000000000000003 /* XCLocalSwiftPackageReference "Packages/PlantQuestIntegration" */;
+			productName = PlantQuestIntegration;
+		};
+		A20000000000000000000005 /* PlantQuestIntegration */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A20000000000000000000003 /* XCLocalSwiftPackageReference "Packages/PlantQuestIntegration" */;
+			productName = PlantQuestIntegration;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 06F294B430123713005732DC /* Project object */;
 }

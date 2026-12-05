@@ -1,0 +1,15 @@
+{
+  "images" : [
+    {
+      "filename" : "V6CompanionPurpleleafPlum.svg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  },
+  "properties" : {
+    "preserves-vector-representation" : true
+  }
+}

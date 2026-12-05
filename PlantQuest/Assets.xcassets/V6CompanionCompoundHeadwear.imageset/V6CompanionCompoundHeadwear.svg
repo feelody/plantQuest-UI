@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="80" viewBox="0 0 180 80" fill="none"><g transform="translate(0 -0.00018182) scale(4.09090909)"><g id="Crown">
+<rect id="Stem" x="19.1113" y="4.88892" width="1.71111" height="7.82222" rx="0.855556" fill="#58B66B" />
+<ellipse id="Leaf / Top" cx="19.8449" cy="3.66667" rx="4.88889" ry="3.66667" fill="#58B66B" />
+<ellipse id="Leaf / Left" cx="14.3735" cy="5.62908" rx="5.86667" ry="3.42222" transform="rotate(-24 14.3735 5.62908)" fill="#58B66B" />
+<ellipse id="Leaf / Right" cx="24.3005" cy="10.4015" rx="5.86667" ry="3.42222" transform="rotate(24 24.3005 10.4015)" fill="#58B66B" />
+</g>
+</g></svg>

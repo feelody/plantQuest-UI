@@ -1,0 +1,758 @@
+{
+  "modelVersion": "plantquest-state-20261104-v4",
+  "referenceCount": 75,
+  "precision": "float32",
+  "maxErrorLimit": 0.0001,
+  "results": [
+    {
+      "photo": "000.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.2911856174468994e-05
+    },
+    {
+      "photo": "000.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 9.47713851928711e-06
+    },
+    {
+      "photo": "001.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 8.344650268554688e-07
+    },
+    {
+      "photo": "001.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 8.046627044677734e-07
+    },
+    {
+      "photo": "002.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.6450881958007812e-05
+    },
+    {
+      "photo": "002.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.8835067749023438e-05
+    },
+    {
+      "photo": "003.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.4454126358032227e-05
+    },
+    {
+      "photo": "003.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 6.67572021484375e-06
+    },
+    {
+      "photo": "004.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 9.864568710327148e-06
+    },
+    {
+      "photo": "004.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 4.5299530029296875e-06
+    },
+    {
+      "photo": "005.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 2.002716064453125e-05
+    },
+    {
+      "photo": "005.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.8358230590820312e-05
+    },
+    {
+      "photo": "006.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 8.58306884765625e-06
+    },
+    {
+      "photo": "006.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 4.410743713378906e-06
+    },
+    {
+      "photo": "007.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 9.059906005859375e-06
+    },
+    {
+      "photo": "007.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 5.4836273193359375e-06
+    },
+    {
+      "photo": "008.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 7.271766662597656e-06
+    },
+    {
+      "photo": "008.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 6.973743438720703e-06
+    },
+    {
+      "photo": "009.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.633167266845703e-05
+    },
+    {
+      "photo": "009.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 6.198883056640625e-06
+    },
+    {
+      "photo": "010.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 2.09808349609375e-05
+    },
+    {
+      "photo": "010.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 2.491474151611328e-05
+    },
+    {
+      "photo": "011.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.2874603271484375e-05
+    },
+    {
+      "photo": "011.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.1444091796875e-05
+    },
+    {
+      "photo": "012.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.430511474609375e-05
+    },
+    {
+      "photo": "012.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 9.655952453613281e-06
+    },
+    {
+      "photo": "013.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.2874603271484375e-05
+    },
+    {
+      "photo": "013.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.6689300537109375e-05
+    },
+    {
+      "photo": "014.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 9.953975677490234e-06
+    },
+    {
+      "photo": "014.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 9.894371032714844e-06
+    },
+    {
+      "photo": "015.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.7642974853515625e-05
+    },
+    {
+      "photo": "015.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 9.298324584960938e-06
+    },
+    {
+      "photo": "016.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.811981201171875e-05
+    },
+    {
+      "photo": "016.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.6689300537109375e-05
+    },
+    {
+      "photo": "017.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 2.3245811462402344e-05
+    },
+    {
+      "photo": "017.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 2.193450927734375e-05
+    },
+    {
+      "photo": "018.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 8.106231689453125e-06
+    },
+    {
+      "photo": "018.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 9.953975677490234e-06
+    },
+    {
+      "photo": "019.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.4781951904296875e-05
+    },
+    {
+      "photo": "019.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.430511474609375e-05
+    },
+    {
+      "photo": "020.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.1920928955078125e-05
+    },
+    {
+      "photo": "020.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.4662742614746094e-05
+    },
+    {
+      "photo": "021.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.5735626220703125e-05
+    },
+    {
+      "photo": "021.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.0728836059570312e-05
+    },
+    {
+      "photo": "022.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 3.135204315185547e-05
+    },
+    {
+      "photo": "022.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 2.8133392333984375e-05
+    },
+    {
+      "photo": "023.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.2218952178955078e-05
+    },
+    {
+      "photo": "023.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 9.447336196899414e-06
+    },
+    {
+      "photo": "024.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.2218952178955078e-05
+    },
+    {
+      "photo": "024.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 9.447336196899414e-06
+    },
+    {
+      "photo": "025.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.2911856174468994e-05
+    },
+    {
+      "photo": "025.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 9.47713851928711e-06
+    },
+    {
+      "photo": "026.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 8.344650268554688e-07
+    },
+    {
+      "photo": "026.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 8.046627044677734e-07
+    },
+    {
+      "photo": "027.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.2218952178955078e-05
+    },
+    {
+      "photo": "027.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 9.447336196899414e-06
+    },
+    {
+      "photo": "028.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 5.245208740234375e-06
+    },
+    {
+      "photo": "028.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 2.6226043701171875e-06
+    },
+    {
+      "photo": "029.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 5.7220458984375e-06
+    },
+    {
+      "photo": "029.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 6.67572021484375e-06
+    },
+    {
+      "photo": "030.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 9.5367431640625e-06
+    },
+    {
+      "photo": "030.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 4.76837158203125e-06
+    },
+    {
+      "photo": "031.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.239776611328125e-05
+    },
+    {
+      "photo": "031.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 8.58306884765625e-06
+    },
+    {
+      "photo": "032.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.4781951904296875e-05
+    },
+    {
+      "photo": "032.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.239776611328125e-05
+    },
+    {
+      "photo": "033.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 7.569789886474609e-06
+    },
+    {
+      "photo": "033.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.049041748046875e-05
+    },
+    {
+      "photo": "034.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 6.9141387939453125e-06
+    },
+    {
+      "photo": "034.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.430511474609375e-05
+    },
+    {
+      "photo": "035.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 5.066394805908203e-06
+    },
+    {
+      "photo": "035.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 3.5762786865234375e-06
+    },
+    {
+      "photo": "036.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 2.09808349609375e-05
+    },
+    {
+      "photo": "036.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 2.3931264877319336e-05
+    },
+    {
+      "photo": "037.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 5.9604644775390625e-06
+    },
+    {
+      "photo": "037.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.239776611328125e-05
+    },
+    {
+      "photo": "038.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 3.814697265625e-06
+    },
+    {
+      "photo": "038.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 2.86102294921875e-06
+    },
+    {
+      "photo": "039.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 6.67572021484375e-06
+    },
+    {
+      "photo": "039.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 4.291534423828125e-06
+    },
+    {
+      "photo": "040.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 8.106231689453125e-06
+    },
+    {
+      "photo": "040.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 6.67572021484375e-06
+    },
+    {
+      "photo": "041.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 8.821487426757812e-06
+    },
+    {
+      "photo": "041.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 2.6226043701171875e-06
+    },
+    {
+      "photo": "042.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 5.7220458984375e-06
+    },
+    {
+      "photo": "042.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 8.58306884765625e-06
+    },
+    {
+      "photo": "043.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 5.4836273193359375e-06
+    },
+    {
+      "photo": "043.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 4.0531158447265625e-06
+    },
+    {
+      "photo": "044.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 8.821487426757812e-06
+    },
+    {
+      "photo": "044.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 8.58306884765625e-06
+    },
+    {
+      "photo": "045.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 8.58306884765625e-06
+    },
+    {
+      "photo": "045.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 5.180947482585907e-06
+    },
+    {
+      "photo": "046.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 8.165836334228516e-06
+    },
+    {
+      "photo": "046.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.52587890625e-05
+    },
+    {
+      "photo": "047.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 6.198883056640625e-06
+    },
+    {
+      "photo": "047.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 3.0994415283203125e-06
+    },
+    {
+      "photo": "048.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 4.5299530029296875e-06
+    },
+    {
+      "photo": "048.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 3.0994415283203125e-06
+    },
+    {
+      "photo": "049.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 8.58306884765625e-06
+    },
+    {
+      "photo": "049.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 5.7220458984375e-06
+    },
+    {
+      "photo": "050.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 3.2186508178710938e-06
+    },
+    {
+      "photo": "050.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 3.814697265625e-06
+    },
+    {
+      "photo": "051.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 7.808208465576172e-06
+    },
+    {
+      "photo": "051.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.5735626220703125e-05
+    },
+    {
+      "photo": "052.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.3709068298339844e-05
+    },
+    {
+      "photo": "052.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.6689300537109375e-05
+    },
+    {
+      "photo": "053.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 4.291534423828125e-06
+    },
+    {
+      "photo": "053.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 3.993511199951172e-06
+    },
+    {
+      "photo": "054.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 5.245208740234375e-06
+    },
+    {
+      "photo": "054.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 2.6226043701171875e-06
+    },
+    {
+      "photo": "055.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 5.0067901611328125e-06
+    },
+    {
+      "photo": "055.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 8.106231689453125e-06
+    },
+    {
+      "photo": "056.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.1444091796875e-05
+    },
+    {
+      "photo": "056.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 4.291534423828125e-06
+    },
+    {
+      "photo": "057.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.4781951904296875e-05
+    },
+    {
+      "photo": "057.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.430511474609375e-05
+    },
+    {
+      "photo": "058.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.8596649169921875e-05
+    },
+    {
+      "photo": "058.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 9.059906005859375e-06
+    },
+    {
+      "photo": "059.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.7642974853515625e-05
+    },
+    {
+      "photo": "059.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 9.298324584960938e-06
+    },
+    {
+      "photo": "060.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.430511474609375e-05
+    },
+    {
+      "photo": "060.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 9.655952453613281e-06
+    },
+    {
+      "photo": "061.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 4.291534423828125e-05
+    },
+    {
+      "photo": "061.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 3.2901763916015625e-05
+    },
+    {
+      "photo": "062.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.621246337890625e-05
+    },
+    {
+      "photo": "062.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.1682510375976562e-05
+    },
+    {
+      "photo": "063.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 6.67572021484375e-06
+    },
+    {
+      "photo": "063.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 2.86102294921875e-06
+    },
+    {
+      "photo": "064.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 2.574920654296875e-05
+    },
+    {
+      "photo": "064.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 3.4809112548828125e-05
+    },
+    {
+      "photo": "065.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.52587890625e-05
+    },
+    {
+      "photo": "065.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.7642974853515625e-05
+    },
+    {
+      "photo": "066.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.1920928955078125e-05
+    },
+    {
+      "photo": "066.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.4662742614746094e-05
+    },
+    {
+      "photo": "067.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.4543533325195312e-05
+    },
+    {
+      "photo": "067.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.0460615158081055e-05
+    },
+    {
+      "photo": "068.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.2874603271484375e-05
+    },
+    {
+      "photo": "068.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 2.2649765014648438e-05
+    },
+    {
+      "photo": "069.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.8596649169921875e-05
+    },
+    {
+      "photo": "069.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 2.288818359375e-05
+    },
+    {
+      "photo": "070.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 1.049041748046875e-05
+    },
+    {
+      "photo": "070.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 4.76837158203125e-06
+    },
+    {
+      "photo": "071.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 2.2172927856445312e-05
+    },
+    {
+      "photo": "071.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.5735626220703125e-05
+    },
+    {
+      "photo": "072.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 2.8848648071289062e-05
+    },
+    {
+      "photo": "072.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 2.384185791015625e-05
+    },
+    {
+      "photo": "073.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 3.4332275390625e-05
+    },
+    {
+      "photo": "073.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 9.059906005859375e-06
+    },
+    {
+      "photo": "074.npy",
+      "output": "stateLogits",
+      "maxAbsoluteError": 2.7418136596679688e-05
+    },
+    {
+      "photo": "074.npy",
+      "output": "visibilityLogits",
+      "maxAbsoluteError": 1.1920928955078125e-05
+    }
+  ]
+}
